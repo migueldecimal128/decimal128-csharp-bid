@@ -40,6 +40,10 @@ internal enum Verdict
 // the runner surfaces so the decision gets made. Excluded ops carry a reason.
 internal static class MsDispatch
 {
+    // .NET's IEEE §5.10 totalOrder vehicle (Decimal128.CompareTo is a value order; the
+    // comparer gained decimal cohort ordering in rc.1 via runtime PRs #131087/#131205).
+    private static readonly System.Numerics.TotalOrderIeee754Comparer<Sys> totalOrder = new();
+
     internal static (Verdict, string) Run(RosettaCase c)
     {
         // Reuse the shared per-line skip lists (dectest/intel out-of-scope vectors).
@@ -188,9 +192,22 @@ internal static class MsDispatch
             case "d128_compare_ctx": case "compare":
             case "d128_compareSignaling_ctx": case "comparesig":
                 return intCompare(c, static (a, b) => a < b ? -1 : a > b ? 1 : 0);
-            // NOTE: total-order ops (comparetotal/comparetotmag/d128_totalOrder/…Mag) are NOT
-            // here — see the exclude table. FINDING: MS CompareTo is a value order, not IEEE
-            // §5.10 totalOrder, so it cannot serve them.
+
+            // ---- total order (IEEE §5.10) ----
+            // rc.1 (runtime PRs #131087/#131205): TotalOrderIeee754Comparer<T> gained real
+            // decimal cohort ordering (exponent-ordered equal values, -0 < +0, NaN at both
+            // extremes). Decimal128.CompareTo itself remains a value order — the comparer is
+            // .NET's §5.10 vehicle. dectest comparetotal/…totmag are 3-way (-1/0/1);
+            // d128_totalOrder/…Mag are the boolean predicate x ≤(total) y. totalOrderMag =
+            // totalOrder(|x|, |y|) with §5.5.1 Abs (sign-bit only, sNaN preserved).
+            case "comparetotal":
+                return intCompare(c, static (a, b) => System.Math.Sign(totalOrder.Compare(a, b)));
+            case "comparetotmag":
+                return intCompare(c, static (a, b) => System.Math.Sign(totalOrder.Compare(Sys.Abs(a), Sys.Abs(b))));
+            case "d128_totalOrder":
+                return boolCompare(c, static (a, b) => totalOrder.Compare(a, b) <= 0);
+            case "d128_totalOrderMag":
+                return boolCompare(c, static (a, b) => totalOrder.Compare(Sys.Abs(a), Sys.Abs(b)) <= 0);
 
             // ---- derived / signaling boolean comparisons (value == quiet form) ----
             case "d128_isUnordered_ctx": case "d128_isUnorderedSignaling_ctx":
@@ -523,12 +540,6 @@ internal static class MsDispatch
     private const string RIlogbSpecial = "logB/quantexp of 0/Inf/NaN — MS ILogB is int-only (C99 sentinels), no decimal analog";
     private const string RIntSentinel = "invalid int-convert (NaN/Inf/out-of-range) — sentinel value impl-defined, invalid flag unobservable";
     private const string RDivImpossible = "decNumber Division_impossible (quotient exceeds precision) — MS remainderTrunc/remainderNear are total";
-    // FINDING (verified): .NET 11 Decimal128.CompareTo is a value-based order (IComparable,
-    // consistent with ==) — NOT the IEEE 754 §5.10 totalOrder predicate. It collapses cohort
-    // members (1 vs 1.0) and signed zeros (±0) to "equal" and orders NaNs differently, so it
-    // cannot implement totalOrder/comparetotal. §5.10 IS fully specified, so this is a genuine
-    // capability gap, not permitted latitude (contrast the min/max cohort NOTE).
-    private const string RNoTotalOrder = "MS CompareTo is value-order, not IEEE §5.10 totalOrder (cohort/±0/NaN)";
     private const string RNoLogical = "no logical/shift/rotate op (decNumber integer op, not IEEE decimal128)";
 
     private static readonly Dictionary<string, string> excludeReasons = new()
@@ -548,9 +559,6 @@ internal static class MsDispatch
         ["d128_from_bid64"] = RNoDec64, ["d128_from_dpd64"] = RNoDec64,
         // GDAS unary arithmetic 0±x — no MS op and no port dispatch arm
         ["plus"] = RGdasArith, ["minus"] = RGdasArith,
-        // total-order ops — MS has no IEEE §5.10 totalOrder (finding above)
-        ["comparetotal"] = RNoTotalOrder, ["comparetotmag"] = RNoTotalOrder,
-        ["d128_totalOrder"] = RNoTotalOrder, ["d128_totalOrderMag"] = RNoTotalOrder,
         // predicates with no MS API (IsCanonical exists but `canonical` is the canonicalize
         // OP, which MS lacks; isZero moved to an include arm via generic math)
         ["d128_isSignaling"] = RNoPred, ["d128_isQNaN"] = RNoPred,
