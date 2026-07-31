@@ -1,0 +1,82 @@
+// IEEE 754-2019 §5.4.1 squareRoot. Special classes per §6.3; the finite nonzero
+// magnitude is an exact integer square root in the unsigned-integer domain
+// (sqrtFloorScaled), correctly rounded for every input.
+
+using System;
+using System.Runtime.CompilerServices;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.Sign;
+using static Decimal128.Internal.Tier0;
+using static Decimal128.Internal.U128Arith;
+using static Decimal128.Internal.U256Sqrt;
+using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.U256Div;
+using static Decimal128.Internal.D128StripTrailingZeros;
+using static Decimal128.Internal.context;
+
+namespace Decimal128.Internal;
+
+internal static class D128Sqrt
+{
+    public static d128 d128_sqrt_tte(d128 x) => d128_sqrt_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+
+    public static d128 d128_sqrt_rnd(d128 x, Round rnd) => d128_sqrt_rnd_ctxnull(x, rnd, null);
+
+    public static d128 d128_sqrt_ctx(d128 x, context ctx) => d128_sqrt_rnd_ctxnull(x, ctx.round, ctx);
+
+    public static d128 d128_sqrt_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        if (d128.d128_isFIN(x))
+        {
+            if (d128.d128_isZER(x))
+            {
+                // §6.3: squareRoot(±0) = ±0, sign preserved; qExp = floor(Q/2).
+                return d128.d128_zero(d128.d128_signFlag(x), d128.d128_qExp(x) >> 1);
+            }
+            if (d128.d128_signFlag(x))
+            {
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO);
+            }
+            return sqrtMagnitudeFnz_ctxnull(x, rounding, ctxnull);
+        }
+        if (d128.d128_isNAN(x))
+        {
+            return ctxNanOperand1_ctxnull(ctxnull, x);
+        }
+        verify("", d128.d128_isINF(x));
+        if (d128.d128_signFlag(x))
+        {
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_INFINITY);
+        }
+        return d128.D128_POS_INFINITY;
+    }
+
+    private static d128 sqrtMagnitudeFnz_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        sqrtFloor f = sqrtFloorScaled(d128.d128_u128(x), d128.d128_qExp(x), d128.d128_digitLen(x));
+        d128 result = finalize_256_ctxnull(false, f.resultQExp, f.s, f.residue, rounding, ctxnull);
+
+        // GDAS ideal exponent floor(Q/2): reduce toward it ONLY for exact results
+        // (a perfect square whose root fits in <=34 digits). Inexact results keep
+        // full precision — their trailing zeros are significant.
+        bool isExact = f.residue == Residue.EXACT && isMultipleOfPow10_4(f.s);
+        if (isExact)
+        {
+            int maxToStrip = (d128.d128_qExp(x) >> 1) - d128.d128_qExp(result);
+            if (maxToStrip > 0)
+            {
+                return d128_stripTrailingZeros(result, maxToStrip);
+            }
+        }
+        return result;
+    }
+
+    // isMultipleOfPow10_4 is true iff s (always 38 digits) is divisible by 10^4 —
+    // i.e. its root reduces to <=34 significant digits.
+    private static bool isMultipleOfPow10_4(U256 s)
+    {
+        quot256Rem128 qr = u256DivRem128(s, U128.fromLoHi_128_64x64(10000, 0));
+        return isZero_bool_128(qr.remDw0, qr.remDw1);
+    }
+}

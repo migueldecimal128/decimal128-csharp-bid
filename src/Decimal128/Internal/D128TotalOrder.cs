@@ -1,0 +1,150 @@
+// IEEE 754 §5.10 totalOrder.
+// Ordering (least to greatest):
+// -qNaN < -sNaN < -Inf < -finite < -0 < +0 < +finite < +Inf < +sNaN < +qNaN
+// Within a finite cohort: for positives, smaller exponent comes first
+// (1.0 < 1.00); for negatives, larger exponent comes first (-1.00 < -1.0).
+// NaNs are ordered by payload (sign-adjusted).
+
+using System;
+using System.Runtime.CompilerServices;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.Sign;
+using static Decimal128.Internal.Tier0;
+using static Decimal128.Internal.U128Arith;
+using static Decimal128.Internal.CompareMag;
+
+namespace Decimal128.Internal;
+
+internal static class D128TotalOrder
+{
+    public static bool d128_isTotallyOrdered(d128 x, d128 other)
+    {
+        return d128_compareTotal(x, other) <= 0;
+    }
+
+    public static bool d128_isTotallyOrderedMag(d128 x, d128 other)
+    {
+        return d128_compareTotalMag(x, other) <= 0;
+    }
+
+    public static int d128_compareTotal(d128 x, d128 y)
+    {
+        int xSignMask = (int)d128.d128_signMask(x); // 0 or -1
+        int ySignMask = (int)d128.d128_signMask(y);
+        if (xSignMask != ySignMask)
+        {
+            // x negative, y non-negative -> x first (-1)
+            // x non-negative, y negative -> y first (+1)
+            return (xSignMask << 1) + 1;
+        }
+        int cmpMag = d128_compareTotalMag(x, y);
+        return negateForSign(cmpMag, xSignMask);
+    }
+
+    public static int d128_compareTotalMag(d128 x, d128 y)
+    {
+        // Classify at entry (work order §2): §5.10 orders representations, not
+        // encodings — non-canonical operands order as their canonical data
+        // (Case B zeros by their quantum, oversized payloads as payload 0).
+        x = d128.d128_canonicalized(x);
+        y = d128.d128_canonicalized(y);
+        bool xNaN = d128.d128_isNAN(x);
+        bool yNaN = d128.d128_isNAN(y);
+        if (!xNaN && !yNaN)
+        {
+            return compareTotalMagNonNaN(x, y);
+        }
+        return compareTotalMagNaN(x, y, xNaN, yNaN);
+    }
+
+    private static int compareTotalMagNonNaN(d128 x, d128 y)
+    {
+        if (d128.d128_isFNZ(x) && d128.d128_isFNZ(y))
+        {
+            return compareTotalMagFnzFnz(x, y);
+        }
+        // INF beats everything else in magnitude.
+        if (d128.d128_isINF(x))
+        {
+            if (d128.d128_isINF(y))
+            {
+                return 0;
+            }
+            return 1;
+        }
+        if (d128.d128_isINF(y))
+        {
+            return -1;
+        }
+        // No INF, no NaN. Remaining: FNZ vs ZER, ZER vs FNZ, ZER vs ZER.
+        // FNZ has greater magnitude than ZER.
+        if (d128.d128_isFNZ(x))
+        {
+            return 1;
+        }
+        if (d128.d128_isFNZ(y))
+        {
+            return -1;
+        }
+        // both ZER (possibly distinct cohorts)
+        verify("", d128.d128_isZER(x) && d128.d128_isZER(y));
+        return cmpInt(d128.d128_qExp(x), d128.d128_qExp(y));
+    }
+
+    private static int compareTotalMagFnzFnz(d128 x, d128 y)
+    {
+        int cmpMag = cmpMagFnzFnz(x, y);
+        if (cmpMag != 0)
+        {
+            return cmpMag;
+        }
+        // Equal magnitudes (same cohort): tie-break on exponent.
+        return cmpInt(d128.d128_qExp(x), d128.d128_qExp(y));
+    }
+
+    private static int compareTotalMagNaN(d128 x, d128 y, bool xNaN, bool yNaN)
+    {
+        verify("", xNaN || yNaN);
+        if (!xNaN)
+        {
+            return -1; // non-NaN < NaN in magnitude
+        }
+        if (!yNaN)
+        {
+            return 1;
+        }
+        // Both NaN. sNaN sorts after qNaN in the positive half (larger magnitude).
+        bool xSNAN = d128.d128_isSNAN(x);
+        bool ySNAN = d128.d128_isSNAN(y);
+        if (xSNAN != ySNAN)
+        {
+            if (xSNAN)
+            {
+                return -1;
+            }
+            return 1;
+        }
+        // Same NaN kind: order by payload.
+        U128 xPayload = d128.d128_nanPayload(x);
+        U128 yPayload = d128.d128_nanPayload(y);
+        return cmp_int_128x128(xPayload.dw0, xPayload.dw1, yPayload.dw0, yPayload.dw1);
+    }
+
+    private static int cmpInt(int a, int b)
+    {
+        if (a < b)
+        {
+            return -1;
+        }
+        if (a > b)
+        {
+            return 1;
+        }
+        return 0;
+    }
+
+    private static int negateForSign(int cmp, int signMask)
+    {
+        return (cmp ^ signMask) - signMask;
+    }
+}

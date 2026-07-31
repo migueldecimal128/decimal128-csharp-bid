@@ -1,0 +1,121 @@
+// The 192-bit-dividend (3x3) reciprocal-multiply divPow10 (1..77): taken when the
+// stripped dividend A = x>>(pow10-1) fits 3 limbs (A < 2^191). A narrowed sibling
+// of divPow10_q128res_256_recipmul (DivPow10RecipMul192WorkOrder.md): the
+// reciprocal M also fits 3 limbs, so the recip multiply is a 192x192->384 comba --
+// 9 64x64 macs vs the 4x4's 16. Only the multiply narrows; strip / shift / residue
+// reuse the 256 kernel's helpers. Backs div_256_pow10_q128res when
+// bitLen(x) <= 190 + pow10. Table (flat long[]) in DivPow10RecipMul192Tables.cs.
+
+using System;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.U256;
+using static Decimal128.Internal.DivPow10RecipMul192Tables;
+
+namespace Decimal128.Internal;
+
+internal static class DivPow10RecipMul192
+{
+    private static void macCol384(ulong a, ulong b, ref ulong acc0, ref ulong acc1, ref ulong acc2)
+    {
+        ulong hi = Math.BigMul(a, b, out ulong lo);
+        ulong sum0 = acc0 + lo;
+        ulong c = (sum0 < acc0) ? 1UL : 0UL;
+        ulong sum1 = acc1 + hi;
+        ulong carry1 = (sum1 < acc1) ? 1UL : 0UL;
+        ulong nextSum1 = sum1 + c;
+        ulong cOut = carry1 + ((nextSum1 < sum1) ? 1UL : 0UL);
+        acc0 = sum0;
+        acc1 = nextSum1;
+        acc2 += cOut;
+    }
+
+    // Full 192x192 -> 384 product as (pLo, pHi): the low / high 192 bits, each with
+    // a zero top limb (P < 2^383). 9 macs / 6 columns; mirrors mul512_256x256.
+    private static (U256, U256) mul384_192x192(ulong a0, ulong a1, ulong a2, ulong m0, ulong m1, ulong m2)
+    {
+        ulong acc0 = 0;
+        ulong acc1 = 0;
+        ulong acc2 = 0;
+
+        macCol384(a0, m0, ref acc0, ref acc1, ref acc2);
+        ulong r0 = acc0;
+        acc0 = acc1; acc1 = acc2; acc2 = 0;
+
+        macCol384(a1, m0, ref acc0, ref acc1, ref acc2);
+        macCol384(a0, m1, ref acc0, ref acc1, ref acc2);
+        ulong r1 = acc0;
+        acc0 = acc1; acc1 = acc2; acc2 = 0;
+
+        macCol384(a2, m0, ref acc0, ref acc1, ref acc2);
+        macCol384(a1, m1, ref acc0, ref acc1, ref acc2);
+        macCol384(a0, m2, ref acc0, ref acc1, ref acc2);
+        ulong r2 = acc0;
+        acc0 = acc1; acc1 = acc2; acc2 = 0;
+
+        macCol384(a2, m1, ref acc0, ref acc1, ref acc2);
+        macCol384(a1, m2, ref acc0, ref acc1, ref acc2);
+        ulong r3 = acc0;
+        acc0 = acc1; acc1 = acc2; acc2 = 0;
+
+        macCol384(a2, m2, ref acc0, ref acc1, ref acc2);
+        ulong r4 = acc0;
+        acc0 = acc1; acc1 = acc2; acc2 = 0;
+
+        ulong r5 = acc0;
+
+        U256 pLo = new U256((long)r0, (long)r1, (long)r2, 0);
+        U256 pHi = new U256((long)r3, (long)r4, (long)r5, 0);
+        return (pLo, pHi);
+    }
+
+    // The three 64-bit dwords of M = ceil(2^S192/5^k) ascending, from the flat
+    // table at rmp10_192_m[k*3 + 0..2] (m3 == 0 by the N=191 gate).
+    private static long rmp10_192_dw0(int k) => rmp10_192_m[k * 3];
+    private static long rmp10_192_dw1(int k) => rmp10_192_m[k * 3 + 1];
+    private static long rmp10_192_dw2(int k) => rmp10_192_m[k * 3 + 2];
+
+    public static quot128Residue divPow10_q128res_192_recipmul(U256 x, int pow10)
+    {
+        demand("recipmul192: pow10 outside [1, 77]", pow10 > 0 && pow10 <= 77);
+        int k = pow10;
+        long m0 = rmp10_192_dw0(k);
+        long m1 = rmp10_192_dw1(k);
+        long m2 = rmp10_192_dw2(k);
+        int s192 = rmp10_192_s192[k]; // = S192 - 192, in 1..173
+        int sh = k - 1;               // 0..76
+
+        // Strip k-1 low bits (the 2^(k-1) factor of 10^k); track them as sticky.
+        U256 a = U256.shr_256_256(x.dw0, x.dw1, x.dw2, x.dw3, sh);
+        bool stickyAlfa = DivPow10RecipMul256.lowBitsNonZero_256(x.dw0, x.dw1, x.dw2, x.dw3, sh);
+
+        // P = A * M  (384-bit), M = m2:m1:m0.
+        var (pLo, pHi) = mul384_192x192((ulong)a.dw0, (ulong)a.dw1, (ulong)a.dw2,
+            (ulong)m0, (ulong)m1, (ulong)m2);
+
+        // quotPlusRound = P >> S192 = pHi >> s192.
+        U256 quotPlusRound = U256.shr_256_256(pHi.dw0, pHi.dw1, pHi.dw2, pHi.dw3, s192);
+        U256 q = U256.shr_256_256(quotPlusRound.dw0, quotPlusRound.dw1, quotPlusRound.dw2, quotPlusRound.dw3, 1);
+        bool roundBit = (quotPlusRound.dw0 & 1) != 0;
+
+        // stickyBeta = (P mod 2^S192) >= M: low s192 bits of pHi nonzero
+        // (fraction >= 2^192 > M), else compare the low 192 bits (pLo) against M.
+        bool highFrac = DivPow10RecipMul256.lowBitsNonZero_256(pHi.dw0, pHi.dw1, pHi.dw2, pHi.dw3, s192);
+        bool pLoGeM = U256AddSub.cmp_int_256x256(pLo.dw0, pLo.dw1, pLo.dw2, pLo.dw3, m0, m1, m2, 0) >= 0;
+        bool sticky = stickyAlfa || highFrac || pLoGeM;
+
+        Residue res = Residue.EXACT;
+        if (roundBit && sticky)
+        {
+            res = Residue.GT_HALF;
+        }
+        else if (roundBit)
+        {
+            res = Residue.HALF;
+        }
+        else if (sticky)
+        {
+            res = Residue.LT_HALF;
+        }
+        return new quot128Residue(q.dw0, q.dw1, res);
+    }
+}

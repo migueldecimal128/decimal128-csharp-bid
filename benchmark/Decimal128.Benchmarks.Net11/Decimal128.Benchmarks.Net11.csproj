@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Head-to-head benchmark: the native decimal128 C# port vs .NET 11's built-in
+    System.Numerics.Decimal128 (the real IEEE 754-2019 decimal128, NEW in .NET 11).
+
+    Targets net11.0 because System.Numerics.Decimal128 ships in the .NET 11 runtime
+    (System.Private.CoreLib). It references the port project, which targets net10.0 —
+    a net11.0 consumer of a net10.0 library is a supported (backward-compatible)
+    reference, hence SuppressTfmSupportBuildWarnings.
+
+    Build/run with the .NET 11 preview SDK ONLY (SDK 10 cannot target net11.0):
+        DOTNET_ROOT="$HOME/dotnet/current" ~/dotnet/current/dotnet run -c Release
+    or just:  ./run.sh          (validates operands, then runs the matrix)
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Decimal128\Decimal128.csproj" />
+    <PackageReference Include="BenchmarkDotNet" Version="0.15.8" />
+    <!--
+      The swept harness is ONE shared source file. Compiled here under net11.0, its
+      NET11_0_OR_GREATER guards light up the System.Numerics.Decimal128 arm (the net10
+      Decimal128.Benchmarks build compiles the same file with that arm #if'd out).
+      [CallerFilePath] in SweptBench.ResourcesDir resolves to the file's REAL path, so
+      the resources/ corpus is found regardless of which project compiles it.
+    -->
+    <Compile Include="..\Decimal128.Benchmarks\SweptBench.cs" Link="SweptBench.cs" />
+  </ItemGroup>
+
+</Project>

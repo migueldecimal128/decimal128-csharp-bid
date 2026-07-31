@@ -1,0 +1,141 @@
+// IEEE 754-2019 §5.3.1 nextUp / nextDown.
+// Returns the immediately-larger (nextUp) or immediately-smaller (nextDown)
+// representable value. The two are duals: nextDown(x) == -nextUp(-x).
+// For finite values, the operation walks one ulp in the chosen direction. To
+// handle decade boundaries cleanly (so that nextUp(0.99999...) → 1.00000... in
+// the natural cohort), the coefficient is first promoted to full precision (34
+// digits) by absorbing headroom from the representation, then the ±1 step is
+// applied. Carry across a decade boundary increments the exponent; underflow
+// below the smallest subnormal collapses to zero or saturates by direction.
+
+using System;
+using System.Runtime.CompilerServices;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.Sign;
+using static Decimal128.Internal.Tier0;
+using static Decimal128.Internal.U128Arith;
+using static Decimal128.Internal.MulPow10;
+using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.context;
+using static Decimal128.Internal.PrimitiveTables;
+
+namespace Decimal128.Internal;
+
+internal static class D128NextUpDown
+{
+    public static d128 d128_nextUp_ctxnull(d128 x, context? ctxnull)
+    {
+        return nextUpOrDown_ctxnull(x, true, ctxnull);
+    }
+
+    public static d128 d128_nextDown_ctxnull(d128 x, context? ctxnull)
+    {
+        return nextUpOrDown_ctxnull(x, false, ctxnull);
+    }
+
+    private static d128 nextUpOrDown_ctxnull(d128 x, bool isUp, context? ctxnull)
+    {
+        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        bool signX = d128.d128_signFlag(x);
+        if (d128.d128_isFIN(x))
+        {
+            if (d128.d128_isZER(x))
+            {
+                // From signed zero, the next step is the smallest finite whose sign
+                // is opposite to the direction:
+                //   nextUp(±0)  → +minFinite
+                //   nextDown(±0) → -minFinite
+                return minFiniteMagnitude(!isUp);
+            }
+            // FNZ: walking "toward zero" when the sign matches the direction
+            // (positive nextDown, negative nextUp), else "away from zero".
+            if (signX == isUp)
+            {
+                return nextFnzTowardZero(x);
+            }
+            return nextFnzAwayFromZero(x);
+        }
+        if (d128.d128_isINF(x))
+        {
+            // signX==true, isUp==true:  -∞ nextUp   → maxFinite(-).
+            // signX==false, isUp==false: +∞ nextDown → maxFinite(+).
+            if (signX == isUp)
+            {
+                return maxFiniteMagnitude(signX);
+            }
+            return x;
+        }
+        // NaN: quiet returned as-is; signaling quieted (and signaled under a ctx).
+        verify("", d128.d128_isNAN(x));
+        if (d128.d128_isQNAN(x))
+        {
+            return x;
+        }
+        return ctxSignalSNanOperandFound_ctxnull(ctxnull, x);
+    }
+
+    private static d128 nextFnzAwayFromZero(d128 x)
+    {
+        verify("", d128.d128_isFNZ(x));
+        bool signX = d128.d128_signFlag(x);
+        int qExp = d128.d128_qExp(x);
+        U128 coeff = d128.d128_u128(x);
+
+        // Promote to full precision so the ±1 step lands at the smallest ulp the
+        // value's exponent permits.
+        int headroom = Math.Min(34 - d128.d128_digitLen(x), qExp - (-6176));
+        if (headroom > 0)
+        {
+            coeff = mulPow10_128_128(coeff.dw0, coeff.dw1, headroom);
+            qExp -= headroom;
+        }
+
+        coeff = add_128_128x128(coeff.dw0, coeff.dw1, 1, 0);
+
+        // Carry across the decade boundary: 10^34 → 10^33 with qExp+1.
+        if (cmp_int_128x128_pow10(coeff.dw0, coeff.dw1, 34) == 0)
+        {
+            coeff = U128.fromLoHi_128_64x64(pow10_128_dw0(33), pow10_128_dw1(33));
+            qExp += 1;
+            if (qExp > 6111)
+            {
+                return d128.d128_infinity(signX);
+            }
+        }
+        return d128.decimalFNZ_128(signX, qExp, coeff.dw0, coeff.dw1);
+    }
+
+    private static d128 nextFnzTowardZero(d128 x)
+    {
+        verify("", d128.d128_isFNZ(x));
+        bool signX = d128.d128_signFlag(x);
+        int qExp = d128.d128_qExp(x);
+        U128 coeff = d128.d128_u128(x);
+
+        // Promote to full precision when room exists. This makes the decade-boundary
+        // check below well-defined: full precision means the coefficient is in
+        // [10^33, 10^34), so a decrement may cross 10^33.
+        int headroom = Math.Min(34 - d128.d128_digitLen(x), qExp - (-6176));
+        if (headroom > 0)
+        {
+            coeff = mulPow10_128_128(coeff.dw0, coeff.dw1, headroom);
+            qExp -= headroom;
+        }
+
+        // If the coefficient is exactly 10^33 and there is exponent room below, drop
+        // a decade so we get the full 34-digit representation at the smaller exponent
+        // before decrementing.
+        if (cmp_int_128x128_pow10(coeff.dw0, coeff.dw1, 33) == 0 && qExp > -6176)
+        {
+            coeff = U128.fromLoHi_128_64x64(pow10_128_dw0(34), pow10_128_dw1(34));
+            qExp -= 1;
+        }
+        coeff = sub_128_128x128(coeff.dw0, coeff.dw1, 1, 0);
+        // Stepping from the smallest subnormal lands on zero.
+        if (isZero_bool_128(coeff.dw0, coeff.dw1))
+        {
+            return d128.d128_zero(signX, qExp);
+        }
+        return d128.decimalFNZ_128(signX, qExp, coeff.dw0, coeff.dw1);
+    }
+}

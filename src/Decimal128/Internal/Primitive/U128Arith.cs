@@ -1,0 +1,95 @@
+// The U128 core vocabulary (PrimitiveLayer.md §5, D5).
+// In C# we use native UInt128 operators for performant wrapping arithmetic.
+
+using System;
+using System.Runtime.CompilerServices;
+
+namespace Decimal128.Internal;
+
+internal static class U128Arith
+{
+    public static U128 add_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return new U128(x + y);
+    }
+
+    public static U128 sub_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return new U128(x - y);
+    }
+
+    public static U128 mul_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return new U128(x * y);
+    }
+
+    public static U128 shl_128_128(long xDw0, long xDw1, int n)
+    {
+        Verify.verify("", n >= 0 && n < 128);
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        return new U128(x << n);
+    }
+
+    public static U128 shr_128_128(long xDw0, long xDw1, int n)
+    {
+        Verify.verify("", n >= 0 && n < 128);
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        return new U128(x >> n);
+    }
+
+    public static U128 and_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return new U128(x & y);
+    }
+
+    public static U128 or_128_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return new U128(x | y);
+    }
+
+    public static U128 not_128_128(long xDw0, long xDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        return new U128(~x);
+    }
+
+    public static int cmp_int_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return x.CompareTo(y);
+    }
+
+    public static bool isZero_bool_128(long xDw0, long xDw1)
+    {
+        return (xDw0 | xDw1) == 0;
+    }
+
+    public static U128 mul_128_64x64(long x, long y)
+    {
+        return new U128((UInt128)(ulong)x * (ulong)y);
+    }
+
+    public static U128 shlU128(U128 x, int n) => new U128(x.Value << n);
+
+    public static U128 shrU128(U128 x, int n) => new U128(x.Value >> n);
+
+    public static U128 orU128(U128 a, U128 b) => new U128(a.Value | b.Value);
+
+    public static (U128, ulong) sub128Borrow(U128 x, U128 y)
+    {
+        UInt128 diff = x.Value - y.Value;
+        ulong borrow = y.Value > x.Value ? 1UL : 0UL;
+        return (new U128(diff), borrow);
+    }
+}

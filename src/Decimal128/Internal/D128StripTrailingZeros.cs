@@ -1,0 +1,60 @@
+// IEEE 754-2019 §5.3.3 stripTrailingZeros: remove trailing decimal zeros from a
+// finite coefficient, raising qExp correspondingly. The numeric value is
+// unchanged; only the cohort representation differs.
+
+using System;
+using System.Runtime.CompilerServices;
+using static Decimal128.Internal.d128;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.Sign;
+using static Decimal128.Internal.Tier0;
+using static Decimal128.Internal.U128Strip;
+using static Decimal128.Internal.context;
+
+namespace Decimal128.Internal;
+
+internal static class D128StripTrailingZeros
+{
+    public static d128 d128_stripTrailingZeros(d128 x, int maxToStrip)
+    {
+        return stripTrailingZerosImpl(x, maxToStrip, null);
+    }
+
+    public static d128 d128_stripTrailingZeros_ctx(d128 x, int maxToStrip, context ctx)
+    {
+        return stripTrailingZerosImpl(x, maxToStrip, ctx);
+    }
+
+    private static d128 stripTrailingZerosImpl(d128 x, int maxToStrip, context? ctxnull)
+    {
+        x = d128_canonicalized(x); // classify at entry (work order §2)
+        if (d128_isNAN(x))
+        {
+            return ctxNanOperand1_ctxnull(ctxnull, x);
+        }
+        if (d128_isINF(x))
+        {
+            return x;
+        }
+        if (d128_isZER(x))
+        {
+            return d128_zero(d128_signFlag(x), 0);
+        }
+        if (maxToStrip <= 0)
+        {
+            return x;
+        }
+        int xQ = d128_qExp(x);
+        int effectiveMax = Math.Min(maxToStrip, 6111 - xQ);
+        if (effectiveMax <= 0)
+        {
+            return x;
+        }
+        stripped128StripCount ss = strip_s128sc_128(d128_coeffLo64(x), d128_hi49(x), effectiveMax);
+        if (ss.stripCount == 0)
+        {
+            return x;
+        }
+        return d128.decimalFNZ_64x64(d128_signFlag(x), xQ + (int)ss.stripCount, ss.strippedDw0, ss.strippedDw1);
+    }
+}

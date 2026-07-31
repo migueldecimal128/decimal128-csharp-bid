@@ -1,0 +1,196 @@
+// Extension methods for the public Rounding enum to support modifier-as-receiver arithmetic.
+
+using Decimal128.Internal;
+
+namespace Decimal128;
+
+public static class RoundingExtensions
+{
+    internal static Round Core(this Rounding r) => (Round)r;
+
+    /// <summary>
+    /// Returns a + b rounded in this direction.
+    /// </summary>
+    public static Decimal128 Add(this Rounding r, Decimal128 a, Decimal128 b)
+    {
+        return new Decimal128(d128.d128_add_rnd(a.core, b.core, r.Core()));
+    }
+
+    /// <summary>
+    /// Returns a - b rounded in this direction.
+    /// </summary>
+    public static Decimal128 Subtract(this Rounding r, Decimal128 a, Decimal128 b)
+    {
+        return new Decimal128(d128.d128_subtract_rnd(a.core, b.core, r.Core()));
+    }
+
+    /// <summary>
+    /// Returns a * b rounded in this direction.
+    /// </summary>
+    public static Decimal128 Multiply(this Rounding r, Decimal128 a, Decimal128 b)
+    {
+        return new Decimal128(d128.d128_multiply_rnd(a.core, b.core, r.Core()));
+    }
+
+    /// <summary>
+    /// Returns a / b rounded in this direction.
+    /// </summary>
+    public static Decimal128 Divide(this Rounding r, Decimal128 a, Decimal128 b)
+    {
+        return new Decimal128(d128.d128_divide_rnd(a.core, b.core, r.Core()));
+    }
+
+    /// <summary>
+    /// Returns x quantized to the quantum of other, rounded in this direction.
+    /// </summary>
+    public static Decimal128 Quantize(this Rounding r, Decimal128 x, Decimal128 other)
+    {
+        return new Decimal128(D128Quantize.d128_quantize_rnd(x.core, other.core, r.Core()));
+    }
+
+    /// <summary>
+    /// Returns x rounded to an integral (no fractional digits) in this direction. Quiet.
+    /// </summary>
+    public static Decimal128 RoundToIntegral(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128ToIntegral.d128_roundToIntegral_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// Converts x to a signed 64-bit integer, rounding in this direction. Quiet:
+    /// out-of-range or non-finite input clamps/returns per the core contract without
+    /// raising any flag. Use <see cref="Context.ToInt64"/> to observe inexact/invalid.
+    /// </summary>
+    public static long ToInt64(this Rounding r, Decimal128 x)
+    {
+        return r switch
+        {
+            Rounding.TiesToEven => D128ToIntegral.d128_toInt64TiesToEven_ctxnull(x.core, null),
+            Rounding.TiesToAway => D128ToIntegral.d128_toInt64TiesToAway_ctxnull(x.core, null),
+            Rounding.TowardZero => D128ToIntegral.d128_toInt64TowardZero_ctxnull(x.core, null),
+            Rounding.TowardPositive => D128ToIntegral.d128_toInt64TowardPositive_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toInt64TowardNegative_ctxnull(x.core, null)
+        };
+    }
+
+    /// <summary>
+    /// Like <see cref="ToInt64"/>, but the signaling form (IEEE convertToIntegerExact*):
+    /// still flag-free here because there is no context sink, but it selects the
+    /// inexact-signaling core entry. Use <see cref="Context.ToInt64Exact"/> to capture
+    /// the raised inexact flag.
+    /// </summary>
+    public static long ToInt64SignalingInexact(this Rounding r, Decimal128 x)
+    {
+        return r switch
+        {
+            Rounding.TiesToEven => D128ToIntegral.d128_toInt64TiesToEvenSignalInexact_ctxnull(x.core, null),
+            Rounding.TiesToAway => D128ToIntegral.d128_toInt64TiesToAwaySignalInexact_ctxnull(x.core, null),
+            Rounding.TowardZero => D128ToIntegral.d128_toInt64TowardZeroSignalInexact_ctxnull(x.core, null),
+            Rounding.TowardPositive => D128ToIntegral.d128_toInt64TowardPositiveSignalInexact_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toInt64TowardNegativeSignalInexact_ctxnull(x.core, null)
+        };
+    }
+
+    /// <summary>
+    /// Converts x to an unsigned 64-bit integer, rounding in this direction. The
+    /// unsigned twin of <see cref="ToInt64"/>: quiet (no flag sink here). NaN,
+    /// infinity, a negative value rounding to a nonzero magnitude, or a magnitude
+    /// &gt;= 2^64 return 0. Use <see cref="Context.ToUInt64"/> to observe invalid.
+    /// </summary>
+    public static ulong ToUInt64(this Rounding r, Decimal128 x)
+    {
+        return r switch
+        {
+            Rounding.TiesToEven => D128ToIntegral.d128_toUInt64TiesToEven_ctxnull(x.core, null),
+            Rounding.TiesToAway => D128ToIntegral.d128_toUInt64TiesToAway_ctxnull(x.core, null),
+            Rounding.TowardZero => D128ToIntegral.d128_toUInt64TowardZero_ctxnull(x.core, null),
+            Rounding.TowardPositive => D128ToIntegral.d128_toUInt64TowardPositive_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toUInt64TowardNegative_ctxnull(x.core, null)
+        };
+    }
+
+    /// <summary>
+    /// Like <see cref="ToUInt64"/>, but the signaling form (IEEE convertToIntegerExact*):
+    /// still flag-free here, but selects the inexact-signaling core entry. Use
+    /// <see cref="Context.ToUInt64Exact"/> to capture the raised inexact flag.
+    /// </summary>
+    public static ulong ToUInt64SignalingInexact(this Rounding r, Decimal128 x)
+    {
+        return r switch
+        {
+            Rounding.TiesToEven => D128ToIntegral.d128_toUInt64TiesToEvenSignalInexact_ctxnull(x.core, null),
+            Rounding.TiesToAway => D128ToIntegral.d128_toUInt64TiesToAwaySignalInexact_ctxnull(x.core, null),
+            Rounding.TowardZero => D128ToIntegral.d128_toUInt64TowardZeroSignalInexact_ctxnull(x.core, null),
+            Rounding.TowardPositive => D128ToIntegral.d128_toUInt64TowardPositiveSignalInexact_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toUInt64TowardNegativeSignalInexact_ctxnull(x.core, null)
+        };
+    }
+
+    // MARK: - Math family on the rounding direction (flag-free)
+
+    /// <summary>Returns the square root of x, rounded in this direction.</summary>
+    public static Decimal128 Sqrt(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Sqrt.d128_sqrt_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns a * b + addend (fused multiply-add) with a single rounding in this direction.</summary>
+    public static Decimal128 FusedMultiplyAdd(this Rounding r, Decimal128 a, Decimal128 b, Decimal128 addend)
+    {
+        return new Decimal128(D128ArithFma.d128_fma_rnd(a.core, b.core, addend.core, r.Core()));
+    }
+
+    /// <summary>Returns x squared (x * x), rounded in this direction.</summary>
+    public static Decimal128 Square(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128ArithMul.d128_square_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns e^x, rounded in this direction.</summary>
+    public static Decimal128 Exp(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Exp.d128_exp_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns 10^x, rounded in this direction.</summary>
+    public static Decimal128 Exp10(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Exp.d128_exp10_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns ln x, rounded in this direction.</summary>
+    public static Decimal128 Ln(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Log.d128_ln_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns log10 x, rounded in this direction.</summary>
+    public static Decimal128 Log10(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Log.d128_log10_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns x raised to the decimal power y (pow), rounded in this direction.</summary>
+    public static Decimal128 Pow(this Rounding r, Decimal128 x, Decimal128 y)
+    {
+        return new Decimal128(D128Pow.d128_pow_rnd(x.core, y.core, r.Core()));
+    }
+
+    /// <summary>Returns x raised to the integer power n (pown), rounded in this direction.</summary>
+    public static Decimal128 Pow(this Rounding r, Decimal128 x, int n)
+    {
+        return new Decimal128(D128Pown.d128_pown_rnd(x.core, n, r.Core()));
+    }
+
+    /// <summary>Returns the nth root of x (rootn), rounded in this direction.</summary>
+    public static Decimal128 RootN(this Rounding r, Decimal128 x, int n)
+    {
+        return new Decimal128(D128Rootn.d128_rootn_rnd(x.core, n, r.Core()));
+    }
+
+    /// <summary>Returns (1 + x)^n (compound), rounded in this direction.</summary>
+    public static Decimal128 Compound(this Rounding r, Decimal128 x, int n)
+    {
+        return new Decimal128(D128Compound.d128_compound_rnd(x.core, n, r.Core()));
+    }
+}

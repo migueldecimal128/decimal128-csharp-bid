@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/benchmark/">
+    <Project Path="benchmark/Decimal128.Benchmarks/Decimal128.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Decimal128/Decimal128.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Decimal128.Tests/Decimal128.Tests.csproj" />
+  </Folder>
+</Solution>

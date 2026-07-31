@@ -1,0 +1,120 @@
+// The U256 magnitude type (CrossPlatformArchitecture.md §4.2).
+// A four-dword aggregate that represents a 256-bit unsigned integer.
+
+using System;
+using System.Runtime.CompilerServices;
+
+namespace Decimal128.Internal;
+
+internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
+{
+    public readonly long dw0;
+    public readonly long dw1;
+    public readonly long dw2;
+    public readonly long dw3;
+
+    public U256(long dw0, long dw1, long dw2, long dw3)
+    {
+        this.dw0 = dw0;
+        this.dw1 = dw1;
+        this.dw2 = dw2;
+        this.dw3 = dw3;
+    }
+
+    public static U256 @new(long dw0, long dw1, long dw2, long dw3)
+    {
+        return new U256(dw0, dw1, dw2, dw3);
+    }
+
+    // UInt128 half view (reconstructed from limbs)
+    public UInt128 lo
+    {
+        get => U128.fromLoHi_128_64x64(dw0, dw1).Value;
+    }
+
+    public UInt128 hi
+    {
+        get => U128.fromLoHi_128_64x64(dw2, dw3).Value;
+    }
+
+    public static U256 from_hi_lo(UInt128 hi, UInt128 lo)
+    {
+        return new U256((long)(ulong)lo, (long)(ulong)(lo >> 64), (long)(ulong)hi, (long)(ulong)(hi >> 64));
+    }
+
+    public static U256 from_lo(UInt128 lo)
+    {
+        return new U256((long)(ulong)lo, (long)(ulong)(lo >> 64), 0, 0);
+    }
+
+    public static U256 zero() => new U256(0, 0, 0, 0);
+
+    public static U256 one() => from_lo(1);
+
+    public bool Equals(U256 other)
+    {
+        return dw0 == other.dw0 && dw1 == other.dw1 && dw2 == other.dw2 && dw3 == other.dw3;
+    }
+
+    public override bool Equals(object? obj) => obj is U256 other && Equals(other);
+
+    public override int GetHashCode() => HashCode.Combine(dw0, dw1, dw2, dw3);
+
+    public int CompareTo(U256 other)
+    {
+        int cmpHi = hi.CompareTo(other.hi);
+        if (cmpHi != 0) return cmpHi;
+        return lo.CompareTo(other.lo);
+    }
+
+    public static bool operator ==(U256 left, U256 right) => left.Equals(right);
+
+    public static bool operator !=(U256 left, U256 right) => !left.Equals(right);
+
+    public static U256 shl1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
+    {
+        UInt128 lo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 hi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 newHi = (hi << 1) | (lo >> 127);
+        UInt128 newLo = lo << 1;
+        return U256.from_hi_lo(newHi, newLo);
+    }
+
+    public static U256 shr1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
+    {
+        UInt128 lo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 hi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 newLo = (lo >> 1) | (hi << 127);
+        UInt128 newHi = hi >> 1;
+        return U256.from_hi_lo(newHi, newLo);
+    }
+
+    public static U256 shr_256_256(long xDw0, long xDw1, long xDw2, long xDw3, long n)
+    {
+        Verify.verify("", n >= 0 && n < 256);
+        UInt128 lo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 hi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        if (n == 0)
+        {
+            return U256.from_hi_lo(hi, lo);
+        }
+        if (n < 128)
+        {
+            UInt128 newLo = (lo >> (int)n) | (hi << (128 - (int)n));
+            UInt128 newHi = hi >> (int)n;
+            return U256.from_hi_lo(newHi, newLo);
+        }
+        // 128 <= n < 256
+        return U256.from_hi_lo(0, hi >> ((int)n - 128));
+    }
+
+    public static U256 shr_256_256_typed(U256 x, long n)
+    {
+        return U256.shr_256_256(x.dw0, x.dw1, x.dw2, x.dw3, n);
+    }
+
+    public int bitLen()
+    {
+        return CalcBitLenDigitLen.bitLen_int_256(dw0, dw1, dw2, dw3);
+    }
+}

@@ -1,0 +1,66 @@
+// Residue classification (PrimitiveLayer.md §4; CrossPlatformArchitecture.md §6.4).
+// A residue classifies the remainder discarded by a truncating operation.
+
+using System;
+using System.Runtime.CompilerServices;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.Tier0;
+using static Decimal128.Internal.U128Arith;
+
+namespace Decimal128.Internal;
+
+internal static class ResidueClassify
+{
+    private const int digitResidueMap = 0b11_11_11_11_10_01_01_01_01_00;
+
+    public static Residue residueFromDecimalDigit(int digit)
+    {
+        verify("", digit < 10);
+        return (Residue)((digitResidueMap >> (digit << 1)) & 3);
+    }
+
+    public static Residue residueFromRemainderDivisor_64(long remainder, long divisor)
+    {
+        if (ushr_64_64(remainder, 63) == 0)
+        {
+            if (remainder == 0)
+            {
+                return Residue.EXACT;
+            }
+            long doubled = (long)((ulong)remainder << 1);
+            int c = ucmp_int_64x64(doubled, divisor);
+            int ge = (c >= 0) ? 1 : 0;
+            int eq = (c == 0) ? 1 : 0;
+            return (Residue)((ge << 1) | (1 ^ eq));
+        }
+        return Residue.GT_HALF;
+    }
+
+    public static Residue residueFromRemainderPow10_64(long remainder, int pow10)
+    {
+        return residueFromRemainderDivisor_64(remainder, PrimitiveTables.pow10_128_dw0(pow10));
+    }
+
+    public static Residue residueFromRemainderPow10_128(long remDw0, long remDw1, int pow10)
+    {
+        verify("", pow10 >= 0 && pow10 <= 38);
+        return residueFromRemainderDivisor_128(remDw0, remDw1, PrimitiveTables.pow10_128_dw0(pow10), PrimitiveTables.pow10_128_dw1(pow10));
+    }
+
+    public static Residue residueFromRemainderDivisor_128(long remDw0, long remDw1, long divDw0, long divDw1)
+    {
+        if ((remDw1 >> 63) == 0)
+        {
+            if (isZero_bool_128(remDw0, remDw1))
+            {
+                return Residue.EXACT;
+            }
+            U128 doubled = shl_128_128(remDw0, remDw1, 1);
+            int c = cmp_int_128x128(doubled.dw0, doubled.dw1, divDw0, divDw1);
+            int ge = (c >= 0) ? 1 : 0;
+            int eq = (c == 0) ? 1 : 0;
+            return (Residue)((ge << 1) | (1 ^ eq));
+        }
+        return Residue.GT_HALF;
+    }
+}

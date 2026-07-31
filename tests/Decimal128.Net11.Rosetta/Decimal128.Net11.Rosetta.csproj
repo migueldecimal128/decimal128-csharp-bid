@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!--
+    Rosetta conformance DIFF: the same corpora Rosetta runs against the port,
+    driven instead against .NET 11's built-in System.Numerics.Decimal128 (the
+    real IEEE 754-2019 decimal128, new in .NET 11). This is the conformance
+    sibling of benchmark/Decimal128.Benchmarks.Net11 (the performance arm).
+
+    NOT a test of the port. It is a SIBLING TOOL that happens to live in the
+    repo so it can reuse the Rosetta parsers + the port as a BID codec/oracle:
+      - deliberately EXCLUDED from Decimal128.slnx, so `dotnet test` on the
+        solution and the port's CI never see it;
+      - a console Exe with its own run.sh, invoked only on purpose;
+      - targets net11.0 (System.Numerics.Decimal128 ships in the .NET 11
+        runtime); SDK 10 CANNOT target net11.0, so even accidental inclusion
+        fails to build under CI's SDK rather than silently contaminating.
+
+    It references the port (net10.0) as a backward-compatible dependency — a
+    net11.0 consumer of a net10.0 library — hence SuppressTfmSupportBuildWarnings.
+
+    Build/run with the .NET 11 preview SDK ONLY:
+        DOTNET_ROOT="$HOME/dotnet/current" ~/dotnet/current/dotnet run -c Release
+    or just:  ./run.sh
+  -->
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net11.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <IsPackable>false</IsPackable>
+    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
+    <!-- Assembly name must match the InternalsVisibleTo grant in the port. -->
+    <AssemblyName>Decimal128.Net11.Rosetta</AssemblyName>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\Decimal128\Decimal128.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!--
+      The source-independent Rosetta front-end is SHARED, not forked: these two
+      files are compiled by the net10 Decimal128.Tests project (they live in its
+      directory) and LINKED here so the net11 diff runs the SAME parsers, model,
+      skip lists, operand codec, and rounding bridge. Only the dispatch differs.
+      [CallerFilePath] in RosettaFrontEnd.ResolveResourcesPath resolves to the
+      file's REAL path (in Decimal128.Tests), so resources/rosetta is found here too.
+    -->
+    <Compile Include="..\Decimal128.Tests\RosettaModel.cs" Link="shared\RosettaModel.cs" />
+    <Compile Include="..\Decimal128.Tests\RosettaFrontEnd.cs" Link="shared\RosettaFrontEnd.cs" />
+    <!-- Test-side hex-operand codec the front-end's decodeOperand depends on. -->
+    <Compile Include="..\Decimal128.Tests\SerdeHexParse.cs" Link="shared\SerdeHexParse.cs" />
+  </ItemGroup>
+
+</Project>

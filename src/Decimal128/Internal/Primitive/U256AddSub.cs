@@ -1,0 +1,174 @@
+// The add/sub/subAbs family (PrimitiveLayer.md §4.2).
+// In C# we use native UInt128 arithmetic and logic to implement carry/borrow chains.
+
+using System;
+using System.Runtime.CompilerServices;
+using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.Sign;
+using static Decimal128.Internal.U128Arith;
+
+namespace Decimal128.Internal;
+
+internal static class U256AddSub
+{
+    // add_256_128x128 returns x + y as a u256; cannot overflow.
+    public static U256 add_256_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 sum = x + y;
+        ulong carry = (sum < x) ? 1UL : 0UL;
+        return new U256((long)(ulong)sum, (long)(ulong)(sum >> 64), (long)carry, 0);
+    }
+
+    // add_256_256x64 returns x + y, trapping on 256-bit overflow.
+    public static U256 add_256_256x64(long xDw0, long xDw1, long xDw2, long xDw3, long y)
+    {
+        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 sumLo = xLo + (ulong)y;
+        ulong carry = (sumLo < xLo) ? 1UL : 0UL;
+        UInt128 sumHi = xHi + carry;
+        if (sumHi < xHi)
+        {
+            impossible("add_256_256x64 overflow");
+        }
+        return new U256((long)(ulong)sumLo, (long)(ulong)(sumLo >> 64), (long)(ulong)sumHi, (long)(ulong)(sumHi >> 64));
+    }
+
+    // add_256_256x128 returns x + y, trapping on 256-bit overflow.
+    public static U256 add_256_256x128(long xDw0, long xDw1, long xDw2, long xDw3, long yDw0, long yDw1)
+    {
+        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 sumLo = xLo + yLo;
+        ulong carry = (sumLo < xLo) ? 1UL : 0UL;
+        UInt128 sumHi = xHi + carry;
+        if (sumHi < xHi)
+        {
+            impossible("add_256_256x128 overflow");
+        }
+        return new U256((long)(ulong)sumLo, (long)(ulong)(sumLo >> 64), (long)(ulong)sumHi, (long)(ulong)(sumHi >> 64));
+    }
+
+    // add_256_256x256 returns x + y, trapping on 256-bit overflow.
+    public static U256 add_256_256x256(
+        long xDw0, long xDw1, long xDw2, long xDw3,
+        long yDw0, long yDw1, long yDw2, long yDw3)
+    {
+        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 yHi = U128.fromLoHi_128_64x64(yDw2, yDw3).Value;
+
+        UInt128 sumLo = xLo + yLo;
+        ulong carry = (sumLo < xLo) ? 1UL : 0UL;
+
+        UInt128 sumHiWithoutCarry = xHi + yHi;
+        bool overflow1 = sumHiWithoutCarry < xHi;
+        UInt128 sumHiWithCarry = sumHiWithoutCarry + carry;
+        bool overflow2 = sumHiWithCarry < sumHiWithoutCarry;
+
+        if (overflow1 || overflow2)
+        {
+            impossible("add_256_256x256 overflow");
+        }
+        return new U256((long)(ulong)sumLo, (long)(ulong)(sumLo >> 64), (long)(ulong)sumHiWithCarry, (long)(ulong)(sumHiWithCarry >> 64));
+    }
+
+    // sub_256_256x256 returns x - y, trapping on underflow.
+    public static U256 sub_256_256x256(
+        long xDw0, long xDw1, long xDw2, long xDw3,
+        long yDw0, long yDw1, long yDw2, long yDw3)
+    {
+        var (d, b) = sub256Borrow(
+            new U256(xDw0, xDw1, xDw2, xDw3),
+            new U256(yDw0, yDw1, yDw2, yDw3)
+        );
+        if (b != 0)
+        {
+            impossible("sub_256_256x256 underflow");
+        }
+        return d;
+    }
+
+    // subAbs_d128swap_128x128 returns |x - y| and whether the operands were swapped (y > x).
+    public static diff128Swap subAbs_d128swap_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
+    {
+        var (diff, borrow) = sub128Borrow(U128.fromLoHi_128_64x64(xDw0, xDw1), U128.fromLoHi_128_64x64(yDw0, yDw1));
+        bool swap = borrow != 0;
+        if (swap)
+        {
+            (diff, _) = sub128Borrow(U128.fromLoHi_128_64x64(0, 0), diff);
+        }
+        return new diff128Swap(diff.dw0, diff.dw1, swap);
+    }
+
+    // subAbs_d256swap_256x128 returns |x - y| and the swap flag (y > x).
+    public static diff256Swap subAbs_d256swap_256x128(long xDw0, long xDw1, long xDw2, long xDw3, long yDw0, long yDw1)
+    {
+        var (diff, borrow) = sub256Borrow(
+            new U256(xDw0, xDw1, xDw2, xDw3),
+            new U256(yDw0, yDw1, 0, 0)
+        );
+        return absDiff256(diff, borrow);
+    }
+
+    // subAbs_d256swap_256x256 returns |x - y| and the swap flag (y > x).
+    public static diff256Swap subAbs_d256swap_256x256(
+        long xDw0, long xDw1, long xDw2, long xDw3,
+        long yDw0, long yDw1, long yDw2, long yDw3)
+    {
+        var (diff, borrow) = sub256Borrow(
+            new U256(xDw0, xDw1, xDw2, xDw3),
+            new U256(yDw0, yDw1, yDw2, yDw3)
+        );
+        return absDiff256(diff, borrow);
+    }
+
+    // sub256Borrow returns x - y and the borrow-out (1 if y > x).
+    public static (U256, ulong) sub256Borrow(U256 x, U256 y)
+    {
+        UInt128 xLo = U128.fromLoHi_128_64x64(x.dw0, x.dw1).Value;
+        UInt128 xHi = U128.fromLoHi_128_64x64(x.dw2, x.dw3).Value;
+        UInt128 yLo = U128.fromLoHi_128_64x64(y.dw0, y.dw1).Value;
+        UInt128 yHi = U128.fromLoHi_128_64x64(y.dw2, y.dw3).Value;
+
+        UInt128 diffLo = xLo - yLo;
+        ulong borrow = (xLo < yLo) ? 1UL : 0UL;
+
+        UInt128 diffHi = xHi - yHi - borrow;
+        bool overflow1 = xHi < yHi;
+        bool overflow2 = (xHi - yHi) < borrow;
+        ulong finalBorrow = (overflow1 || overflow2) ? 1UL : 0UL;
+
+        return (new U256((long)(ulong)diffLo, (long)(ulong)(diffLo >> 64), (long)(ulong)diffHi, (long)(ulong)(diffHi >> 64)), finalBorrow);
+    }
+
+    // absDiff256 packages a 256-bit difference and its borrow into a diff256Swap.
+    private static diff256Swap absDiff256(U256 diff, ulong borrow)
+    {
+        bool swap = borrow != 0;
+        if (swap)
+        {
+            (diff, _) = sub256Borrow(new U256(0, 0, 0, 0), diff);
+        }
+        return new diff256Swap(diff.dw0, diff.dw1, diff.dw2, diff.dw3, swap);
+    }
+
+    // cmp_int_256x256 compares two 256-bit values as unsigned magnitudes, returning -1, 0, or 1.
+    public static int cmp_int_256x256(
+        long xDw0, long xDw1, long xDw2, long xDw3,
+        long yDw0, long yDw1, long yDw2, long yDw3)
+    {
+        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 yHi = U128.fromLoHi_128_64x64(yDw2, yDw3).Value;
+        int cmpHi = xHi.CompareTo(yHi);
+        if (cmpHi != 0) return cmpHi;
+
+        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        return xLo.CompareTo(yLo);
+    }
+}
