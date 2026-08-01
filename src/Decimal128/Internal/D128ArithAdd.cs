@@ -104,9 +104,11 @@ internal static class D128ArithAdd
     }
 
     // The finite ladder below the proof gates: zero rules, then the FNZ×FNZ
-    // kernels. Precondition (both callers establish it): finite, canonical.
+    // kernels. Precondition (every caller establishes it): finite, canonical.
+    // internal — subtract's proof-gated ladder rejoins here with y negated
+    // (subtraction(x,y) = addition(x, −y) exactly, once NaN is handled).
     // No MethodImpl attribute — small enough that RyuJIT decides placement.
-    private static d128 addFiniteCanonical_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 addFiniteCanonical_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (isZero_bool_128(d128_coeffLo64(x), d128_hi49(x)))
         {

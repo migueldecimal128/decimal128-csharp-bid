@@ -59,23 +59,67 @@ internal static class D128ArithSub
         return d128_subtract_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    // Cold entry: NaN, then negate-y and delegate to add's non-finite/zero/FNZ paths.
+    // Cold entry, proof-gated like add's (see d128_add_slow_rnd_ctxnull): the
+    // specials and per-operand magnitude-fold gates route every non-canonical
+    // and special pattern to the cold handlers, so the finite line runs on
+    // proven-canonical operands with no classifier call — negate y and rejoin
+    // add's finite ladder (subtraction(x,y) = addition(x, −y) exactly; NaN,
+    // the one exception, never reaches the finite line). The aligned leftovers
+    // the fast entry didn't consume (zero-diff, aligned magnitude-add
+    // overflow) fall through the kernels' shift-0 arm correctly, so this rung
+    // hoists no aligned arm of its own.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 d128_subtract_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        // Classify at entry (work order §2) — see d128_add_slow2_rnd_ctxnull.
+        long xSae = d128_qExpAndSignBit(x);
+        long ySae = d128_qExpAndSignBit(y);
+        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
+        {
+            return subSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        long xHi49 = d128_hi49(x);
+        long yHi49 = d128_hi49(y);
+        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
+        {
+            return subLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
+    }
+
+    // Cold handler for the specials gate — sub-specific because NaN
+    // propagation must see y VERBATIM (sign and payload; negating first would
+    // corrupt exactly the case this handler exists for). Everything else is
+    // the negate-then-add identity: canonical specials and the finite zeros a
+    // Case B pattern canonicalizes to re-enter through add's public entry,
+    // whose own gates cannot re-trip on canonical non-NaN operands this way.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 subSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
         x = d128_canonicalized(x);
         y = d128_canonicalized(y);
         if (d128_isNAN(x) || d128_isNAN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        d128 yNeg = d128_negate(y);
-        if (d128_isNonFinite(x) || d128_isNonFinite(yNeg) || d128_isZER(x) || d128_isZER(yNeg))
+        return d128_add_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
+    }
+
+    // Fold-fail arm, mirror of addLargeCoeff: exact-compare disambiguation
+    // (oversized reads as zero at its encoded quantum), then negate y and
+    // rejoin the finite ladder DIRECTLY — never re-enter, a canonical-large
+    // operand would re-trip the fold gate forever.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 subLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
         {
-            return d128_add_rnd_ctxnull(x, yNeg, rounding, ctxnull);
+            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
         }
-        return addFnzFnz_rnd_ctxnull(x, yNeg, rounding, ctxnull);
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
+        {
+            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
+        }
+        return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
     }
 
     public static d128 d128_subtract_tte(d128 x, d128 y) => d128_subtract_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
