@@ -14,6 +14,7 @@ using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U256Mul;
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.context;
+using static Decimal128.Internal.PrimitiveTables;
 
 namespace Decimal128.Internal;
 
@@ -43,40 +44,73 @@ internal static class D128ArithMul
         return d128_multiply_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    // Cold entry: wide 128×128->256 product (with its own fits-in-112 early-out
-    // before finalize), plus the FNZ and non-finite cases. Also called by
-    // square's fast entry.
+    // Cold entry, proof-gated like add's (see d128_add_slow_rnd_ctxnull): the
+    // specials gate (isSpecialTerm on either sae — every IEEE special and every
+    // Case B pattern) and the per-operand magnitude fold (hi49 < 2^48 ⟹
+    // coefficient < 2^112 < 10^34 ⟹ canonical) route the non-canonical and
+    // non-finite traffic to cold handlers, so the wide-product line runs on
+    // proven finite canonical operands: no d128_canonicalized calls, no
+    // bothFinite test, and — unlike the pre-fork shape — no 256-bit product
+    // computed for operands that turn out to be specials. Also called by
+    // square's fast entry (x == y makes both gate terms test one operand).
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 d128_multiply_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        // Classify at entry (work order §2) — before the wide product, so a
-        // treat-as-zero operand multiplies as the zero it represents.
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
+        long xSae = d128_qExpAndSignBit(x);
+        long ySae = d128_qExpAndSignBit(y);
+        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
+        {
+            return mulSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        long xHi49 = d128_hi49(x);
+        long yHi49 = d128_hi49(y);
+        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
+        {
+            return mulLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // The wide-product line below the proof gates. Precondition (every caller
+    // establishes it): both operands finite and canonical.
+    // No MethodImpl attribute — small enough that RyuJIT decides placement.
+    private static d128 mulFiniteCanonical_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
         long xHi49 = d128_hi49(x);
         long yHi49 = d128_hi49(y);
         U256 prod = mulProduct_256(d128_coeffLo64(x), xHi49, d128_coeffLo64(y), yHi49);
-        long hi49Sum = xHi49 + yHi49;
         bool prodSignFlag = d128_signFlag(x) != d128_signFlag(y);
+        int prodQExp = d128_qExp(x) + d128_qExp(y);
+        // Secondary fast return: coefficients too wide for the 64×64 guard, but
+        // the full product still fits in 112 bits canonical -> skip finalize.
+        // The slow path serves all quanta, so this keeps the full exponent-sum
+        // range check (no window); the gates above carry the classification.
+        if (ushr_64_64(xHi49 + yHi49, 48) == 0 &&
+            prodQExp >= -6176 && prodQExp <= 6111 &&
+            (prod.dw3 | prod.dw2) == 0 && ushr_64_64(prod.dw1, 48) == 0)
+        {
+            U128 lo = new U128(prod.lo);
+            return d128Pack(prodSignFlag, prodQExp, lo.dw0, lo.dw1);
+        }
+        // Reuse the product already computed above (no recompute) and round.
+        return finalize_256_ctxnull(prodSignFlag, prodQExp, prod, Residue.EXACT, rounding, ctxnull);
+    }
+
+    // Cold handler for the specials gate: every IEEE special and every Case B
+    // pattern. The classifier lives here (this arm and mulLargeCoeff are
+    // d128_canonicalized's homes on the multiply path). A Case B operand
+    // canonicalizes to a finite zero, so a pair that is finite after
+    // classification re-enters the finite line directly — never the public
+    // entry, whose window gate would send an out-of-window quantum straight
+    // back here.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 mulSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
         if (bothFinite(x, y))
         {
-            // qExp extraction sits behind the finiteness test — the naive
-            // extract is garbage for specials (d128_qExp verifies isFIN).
-            int prodQExp = d128_qExp(x) + d128_qExp(y);
-            // Secondary fast return: coefficients too wide for the 64×64 guard,
-            // but the full product still fits in 112 bits canonical -> skip
-            // finalize. The slow path serves all quanta, so this keeps the full
-            // exponent-sum range check (no window); bothFinite above carries
-            // the classification.
-            if (ushr_64_64(hi49Sum, 48) == 0 &&
-                prodQExp >= -6176 && prodQExp <= 6111 &&
-                (prod.dw3 | prod.dw2) == 0 && ushr_64_64(prod.dw1, 48) == 0)
-            {
-                U128 lo = new U128(prod.lo);
-                return d128Pack(prodSignFlag, prodQExp, lo.dw0, lo.dw1);
-            }
-            // Reuse the product already computed above (no recompute) and round.
-            return finalize_256_ctxnull(prodSignFlag, prodQExp, prod, Residue.EXACT, rounding, ctxnull);
+            return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
         }
         if (d128_isNAN(x) || d128_isNAN(y))
         {
@@ -87,7 +121,26 @@ internal static class D128ArithMul
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MUL_ZERO_BY_INFINITY);
         }
-        return d128_infinity(prodSignFlag);
+        return d128_infinity(d128_signFlag(x) != d128_signFlag(y));
+    }
+
+    // Fold-fail arm, mirror of addLargeCoeff: finite Case A with a coefficient
+    // ≥ 2^112 on either side. The exact compare disambiguates the fold's
+    // conservative fail set — oversized (≥ 10^34) reads as zero at its encoded
+    // quantum, the canonical top of the 34-digit range passes through — then
+    // rejoins the finite line directly (re-entering would re-trip the fold).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 mulLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
+        {
+            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
+        }
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
+        {
+            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
+        }
+        return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
     public static d128 d128_multiply_tte(d128 x, d128 y) => d128_multiply_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
