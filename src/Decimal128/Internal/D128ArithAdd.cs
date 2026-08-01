@@ -48,63 +48,69 @@ internal static class D128ArithAdd
         return d128_add_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    // Cold entry: non-finite, zero, and unaligned/rounding cases.
+    // Cold entry. Two proof gates up front, then a finite ladder that runs on
+    // PROVEN-canonical operands with no classifier on the path:
+    //   1. specials gate — isSpecialTerm on either sae routes every IEEE
+    //      special AND every Case B pattern to the cold handler; what falls
+    //      through is finite Case A.
+    //   2. per-operand magnitude fold — hi49 < 2^48 ⟺ coefficient < 2^112
+    //      < 10^34 ⟹ canonical. The fold is conservative: its fail set mixes
+    //      genuinely oversized patterns (≥ 10^34, treat-as-zero) with the
+    //      canonical top of the 34-digit range ([2^112, 10^34)); the
+    //      addLargeCoeff arm disambiguates with the exact compare. P-fin never
+    //      fails the fold; P-max fails it routinely, so that arm stays a
+    //      compare-and-rejoin, not a second ladder.
+    // Past both gates the finite machinery needs no d128_canonicalized calls
+    // and no Case B handling — that is this entry's entire point.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 d128_add_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        // Aligned unlike-sign magnitude subtraction, hoisted ahead of the cold
-        // ladder. The gate is the sign-masked twin of the fast entry's: equal
-        // exponent bits (saeExpOnly — unlike signs are the point of this arm),
-        // the magnitude fold, and isSpecialTerm carrying the finiteness
-        // guarantee (the magnitude fold cannot: specials carry small
-        // coefficients). isSpecialTerm on x covers y because the masked
-        // equality shares the exponent bits — and it reads no sign bit, which
-        // the masked equality does not constrain.
-        // The sole caller is the inline fast path, which consumed every aligned
-        // like-sign pair with this property — so the signs differ here. Both
-        // coefficients are canonical and unscaled, so the difference is < 10^34
-        // and packs raw; swapped means |x| < |y|, and the result takes the
-        // larger magnitude's sign. Mirror of the subtract fast path's subAbs arm.
-        long xHi49 = d128_hi49(x);
-        long yHi49 = d128_hi49(y);
-        long hi49Sum = xHi49 + yHi49;
         long xSae = d128_qExpAndSignBit(x);
         long ySae = d128_qExpAndSignBit(y);
-        if ((d128_saeExpOnly(xSae ^ ySae) | ushr_64_64(hi49Sum, 48) | d128_isSpecialTerm(xSae)) == 0)
+        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
         {
-            verify("", d128_signFlag(x) != d128_signFlag(y));
-            diff128Swap ds = subAbs_d128swap_128x128(d128_rawLo64(x), xHi49, d128_rawLo64(y), yHi49);
-            if (isZero_bool_128(ds.diffDw0, ds.diffDw1))
-            {
-                return d128_zero(rounding == Round.ROUND_TOWARD_NEGATIVE, d128_qExp(x));
-            }
-            long resultSae = d128_saeFlipSign(xSae, ds.swap);
-            return d128FromQExpSignBit(resultSae, ds.diffDw0, ds.diffDw1);
+            return addSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
         }
-        return d128_add_slow2_rnd_ctxnull(x, y, rounding, ctxnull);
+        long xHi49 = d128_hi49(x);
+        long yHi49 = d128_hi49(y);
+        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
+        {
+            return addLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        // Aligned arm, hoisted ahead of the kernels. Exponent-only equality
+        // (saeExpOnly): with specials and large coefficients excluded above,
+        // the gate needs neither the isSpecialTerm term nor the sum fold the
+        // pre-fork gate carried. Unlike signs → magnitude subtraction: both
+        // coefficients < 2^112, so the difference packs raw; swapped means
+        // |x| < |y| and the result takes the larger magnitude's sign. Like
+        // signs land here only when the coefficient sum overflowed 112 bits
+        // (the fast entry consumed the rest) — that pair falls through to the
+        // kernel dispatch, whose shift-0 arm finalizes it.
+        if (d128_saeExpOnly(xSae ^ ySae) == 0)
+        {
+            if ((xSae ^ ySae) != 0)
+            {
+                verify("", d128_signFlag(x) != d128_signFlag(y));
+                diff128Swap ds = subAbs_d128swap_128x128(d128_rawLo64(x), xHi49, d128_rawLo64(y), yHi49);
+                if (isZero_bool_128(ds.diffDw0, ds.diffDw1))
+                {
+                    return d128_zero(rounding == Round.ROUND_TOWARD_NEGATIVE, d128_qExp(x));
+                }
+                long resultSae = d128_saeFlipSign(xSae, ds.swap);
+                return d128FromQExpSignBit(resultSae, ds.diffDw0, ds.diffDw1);
+            }
+        }
+        return addFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    // The cold ladder past the hoisted subAbs arm, split into its own method so
-    // d128_add_slow stays small (RyuJIT codegen quality degrades with method
-    // growth; measured: the 22-line hoist inside the ladder cost ~11-16 ns/op on
-    // the deeper cold adds).
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 d128_add_slow2_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    // The finite ladder below the proof gates: zero rules, then the FNZ×FNZ
+    // kernels. Precondition (both callers establish it): finite, canonical.
+    // No MethodImpl attribute — small enough that RyuJIT decides placement.
+    private static d128 addFiniteCanonical_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        // Classify at entry (work order §2): non-canonical operands — which
-        // the fast gates route here — become the canonical encodings of the
-        // data they represent (treat-as-zero at their quantum, canonical
-        // specials), so every rung below, including verbatim NaN/operand
-        // propagation, sees and emits canonical values only.
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
-        if (d128_isNonFinite(x) || d128_isNonFinite(y))
+        if (isZero_bool_128(d128_coeffLo64(x), d128_hi49(x)))
         {
-            return addNonFinite_rnd_ctxnull(x, y, ctxnull);
-        }
-        if (d128_isZER(x))
-        {
-            if (d128_isZER(y))
+            if (isZero_bool_128(d128_coeffLo64(y), d128_hi49(y)))
             {
                 bool resultSign = (d128_signFlag(x) && d128_signFlag(y)) ||
                     (d128_signFlag(x) != d128_signFlag(y) && rounding == Round.ROUND_TOWARD_NEGATIVE);
@@ -112,11 +118,53 @@ internal static class D128ArithAdd
             }
             return preferMinimumQExp_exact(y, d128_qExp(x));
         }
-        if (d128_isZER(y))
+        if (isZero_bool_128(d128_coeffLo64(y), d128_hi49(y)))
         {
             return preferMinimumQExp_exact(x, d128_qExp(y));
         }
         return addFnzFnz_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // Cold handler for the specials gate: every IEEE special and every Case B
+    // pattern. The classifier lives HERE now — this arm and addLargeCoeff are
+    // d128_canonicalized's homes on the add path (work order §2 semantics
+    // unchanged: treat-as-zero at the encoded quantum, canonical specials).
+    // A Case B operand canonicalizes to a FINITE zero, so a (Case B, finite)
+    // pair comes out fully finite and must run the real add — re-entering
+    // through the public entry is safe: canonicalized operands cannot re-trip
+    // this gate unless they are true specials, which addNonFinite consumed.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 addSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_isNonFinite(x) || d128_isNonFinite(y))
+        {
+            return addNonFinite_rnd_ctxnull(x, y, ctxnull);
+        }
+        return d128_add_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // Fold-fail arm: finite Case A with a coefficient ≥ 2^112 on either side.
+    // Disambiguates with the exact canonical test: oversized (≥ 10^34) reads
+    // as zero at its encoded quantum (IEEE 754-2019 §3.5.2 treat-as-zero);
+    // the canonical top of the 34-digit range passes through untouched. Must
+    // NOT re-enter d128_add — a canonical-large operand would re-trip the fold
+    // gate forever — so it rejoins the finite ladder directly. P-max traffic
+    // lives here: the detour past the gates is two compares, then the same
+    // kernels as always.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 addLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
+        {
+            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
+        }
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
+        {
+            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
+        }
+        return addFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
     public static d128 d128_add_tte(d128 x, d128 y) => d128_add_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
