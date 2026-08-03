@@ -101,6 +101,7 @@ internal static class MsDispatch
             case "d128_logB_ctxnull": case "logb":      return logBArm(c);
             case "d128_quantexp":                       return quantExpArm(c);
             case "d128_isSameQuantum": case "samequantum": return boolCompare(c, static (a, b) => Sys.HaveSameQuantum(a, b));
+            case "d128_toString": case "toSci": case "tosci": case "apply": return toSciArm(c);
             case "d128_nextUp_ctxnull": case "nextplus":    return valueUnary(c, static a => Sys.BitIncrement(a), Nan.Oracle);
             case "d128_nextDown_ctxnull": case "nextminus": return valueUnary(c, static a => Sys.BitDecrement(a), Nan.Oracle);
             // remainderTrunc (GDAS `remainder` token) = MS %; remainderNear (IEEE §5.3.1,
@@ -483,6 +484,53 @@ internal static class MsDispatch
         return (Verdict.Fail, $"[VALUE] \"{s}\" -> got {D128Print.d128_format(got, D128Print.FORMAT_AUTO)} want {D128Print.d128_format(expected, D128Print.FORMAT_AUTO)}");
     }
 
+    // ---- GDAS to-scientific-string (clause 5.12) ----
+    // Un-excluded 2026-08-02, after dotnet/runtime #131422 ("Ensure that Decimal32/64/128
+    // ToString roundtrips and preserves the cohort") reached the rc.1 line in 26401.101.
+    // Before that PR the G/R path emitted fixed-point unconditionally, so a positive quantum
+    // exponent had no spelling and the result reparsed as a different cohort member — there was
+    // nothing to test but a known-bad answer, hence the blanket exclusion.
+    //
+    // The clause-5.12 requirement is that the STRING recover the quantum on reparse, so that is
+    // what is tested: exact spelling match passes; otherwise the MS string is reparsed and
+    // compared bit-for-bit against the corpus expectation. That splits the two failure modes
+    // that a plain string compare would conflate:
+    //   quantum recovered, spelling differs  -> RFmtSpelling  (conformant per 5.12, .NET style)
+    //   quantum NOT recovered               -> Fail          (the original finding, still live)
+    // GDAS writes a bare exponent (1E+7, 0E+1); .NET routes through the shared FormatExponent
+    // with minDigits:2 (1E+07, 0E+01), matching double/float/Half. IEEE 754-2019 §5.12.2
+    // constrains the syntax and requires the roundtrip to recover the quantum, but says nothing
+    // about exponent padding — so that divergence is permitted, and is recorded not failed.
+    private const string RFmtSpelling =
+        "FINDING: MS ToString recovers the quantum but pads the exponent to 2 digits (1E+07) where GDAS writes it bare (1E+7) — §5.12.2 constrains syntax + roundtrip, not padding";
+    private const string RFmtSpecial =
+        "MS ToString special-value spelling (Infinity / NaN payload) is not GDAS to-scientific-string vocabulary";
+
+    private static (Verdict, string) toSciArm(RosettaCase c)
+    {
+        if (c.Operands.Count != 1) return (Verdict.SkipUnsupported, "bad operand count");
+
+        d128 operand = SerdeXchk.decode(c.Operands[0]);
+        string got = MsBits.toMs(operand).ToString("R", CultureInfo.InvariantCulture);
+        if (got == c.Result) return (Verdict.Pass, "");
+
+        // Specials: MS spells Infinity/NaN in .NET vocabulary and drops NaN payloads, and its own
+        // output is not reparseable under NumberStyles.Float — a vocabulary gap, not a 5.12 defect.
+        if (d128.d128_isNAN(operand) || d128.d128_isINF(operand))
+            return (Verdict.SkipExcluded, RFmtSpecial);
+
+        Sys back;
+        try { back = Sys.Parse(got, NumberStyles.Float, CultureInfo.InvariantCulture); }
+        catch (FormatException) { return (Verdict.Fail, $"[VALUE] \"{c.Operands[0]}\" -> MS emitted \"{got}\", which MS itself cannot reparse"); }
+        catch (OverflowException) { return (Verdict.Fail, $"[VALUE] \"{c.Operands[0]}\" -> MS emitted \"{got}\", which overflows on reparse"); }
+
+        d128 expected = SerdeXchk.decode(c.Result);
+        if (d128.d128_bitwiseEQ(MsBits.toD128(back), expected))
+            return (Verdict.SkipExcluded, RFmtSpelling);
+
+        return (Verdict.Fail, $"[VALUE] \"{c.Operands[0]}\" -> got \"{got}\" want \"{c.Result}\" (reparse does not recover the quantum)");
+    }
+
     private static (Verdict, string) predicate(RosettaCase c, System.Func<Sys, bool> pred)
     {
         if (c.Operands.Count != 1) return (Verdict.SkipUnsupported, "bad operand count");
@@ -532,7 +580,8 @@ internal static class MsDispatch
     private const string RNoCompound = "no compound API (IPowerFunctions is pow-only)";
     private const string RNoDivInt = "no divide-integer API";
     private const string RNoReduce = "no reduce/stripTrailingZeros API";
-    private const string RNoFmt = "MS ToString is not GDAS-conformant formatting";
+    private const string RNoEng = "no engineering-notation format (MS has no exponent-multiple-of-3 spelling)";
+    private const string RNoFmtPortSpelling = "port-specific spelling (toExpString/toRawString), not a GDAS op";
     private const string RNoDec64 = "no decimal64 (bid64/dpd64) API";
     private const string RNoPred = "no signaling/quiet-NaN/class/canonical predicate";
     private const string RGdasArith = "GDAS arithmetic 0±x — port has no dispatch arm (Unsupported)";
@@ -548,10 +597,11 @@ internal static class MsDispatch
         ["d128_compound_ctx"] = RNoCompound,
         ["d128_divideInteger_ctx"] = RNoDivInt, ["divideint"] = RNoDivInt,
         ["d128_stripTrailingZeros"] = RNoReduce, ["reduce"] = RNoReduce,
-        // formatting / apply
-        ["d128_toString"] = RNoFmt, ["d128_toExpString"] = RNoFmt, ["d128_toEngString"] = RNoFmt,
-        ["d128_toRawString"] = RNoFmt, ["apply"] = RNoFmt,
-        ["toSci"] = RNoFmt, ["tosci"] = RNoFmt, ["toEng"] = RNoFmt, ["toeng"] = RNoFmt,
+        // formatting: to-scientific-string is now driven (see toSciArm). What stays excluded is
+        // the engineering-notation family (no MS analog: .NET has no exponent-multiple-of-3
+        // format) and the port's own raw/exp spellings, which are not GDAS ops.
+        ["d128_toExpString"] = RNoFmtPortSpelling, ["d128_toRawString"] = RNoFmtPortSpelling,
+        ["d128_toEngString"] = RNoEng, ["toEng"] = RNoEng, ["toeng"] = RNoEng,
         // decNumber logical / shift / rotate integer ops (not IEEE decimal128)
         ["shift"] = RNoLogical, ["rotate"] = RNoLogical, ["and"] = RNoLogical, ["or"] = RNoLogical,
         ["xor"] = RNoLogical, ["invert"] = RNoLogical,
