@@ -338,6 +338,10 @@ internal static class D128Parse
                 {
                     return finiteFailure(ParseStatus.PS_DOUBLE_DOT);
                 }
+                if (chPrev == ascii_underbar)
+                {
+                    return finiteFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+                }
                 hasDot = true;
             }
             else if (ch == ascii_underbar)
@@ -357,6 +361,10 @@ internal static class D128Parse
         if (!hasCoefficientDigit)
         {
             return finiteFailure(ParseStatus.PS_NO_COEFFICIENT_DIGIT);
+        }
+        if (chPrev == ascii_underbar)
+        {
+            return finiteFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
         }
         if ((ch | 0x20) == ascii_e)
         {
