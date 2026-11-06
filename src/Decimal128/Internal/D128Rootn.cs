@@ -9,6 +9,7 @@ using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128Sqrt;
 using static Decimal128.Internal.D128ArithDiv;
 using static Decimal128.Internal.D128Pow;
+using static Decimal128.Internal.Finalize;
 
 namespace Decimal128.Internal;
 
@@ -95,7 +96,7 @@ internal static class D128Rootn
         // General case: |x|^(1/n), with the sign restored for odd n.
         d128 absX = d128.d128_abs(x);
         d128 nReciprocal = d128_divide_tte(D128_ROOTN_ONE, d128.d128_fromInt64(n));
-        d128 z2 = d128_pow_rnd_ctxnull(absX, nReciprocal, rounding, ctxnull);
+        d128 z2 = d128_pow_rnd_ctxnull(absX, nReciprocal, forMagnitude(rounding, d128.d128_signFlag(x)), ctxnull);
         return d128.d128_signFlag(x) ? d128.d128_negate(z2) : z2;
     }
 }
