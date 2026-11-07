@@ -98,7 +98,7 @@ internal static class D128Log
 
         D38 zArg = d38_subtract(cPrime, D38_ONE);
         int sqrtCount = 0;
-        while (d38_cmpMag(zArg, Z_THRESHOLD) >= 0)
+        while (d38_cmpMag(zArg, D38_Z_THRESHOLD) >= 0)
         {
             cPrime = d38_sqrt(cPrime);
             zArg = d38_subtract(cPrime, D38_ONE);
@@ -114,14 +114,14 @@ internal static class D128Log
         if (isLog10)
         {
             // log10(x) = 2^N*r + log10(k) + e
-            r = d38_fma(r, twoPowN, LOG10_TABLE[k]);
+            r = d38_fma(r, twoPowN, D38_LOG10_TABLE[k]);
             r = d38_add(r, eVal);
         }
         else
         {
             // ln(x) = 2^N*r + ln(k) + e*ln(10)
-            r = d38_fma(r, twoPowN, LN_TABLE[k]);
-            r = d38_fma(eVal, LN10, r);
+            r = d38_fma(r, twoPowN, D38_LN_TABLE[k]);
+            r = d38_fma(eVal, D38_LN10, r);
         }
         return r;
     }

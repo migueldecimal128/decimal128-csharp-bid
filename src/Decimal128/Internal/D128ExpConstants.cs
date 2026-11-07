@@ -10,7 +10,7 @@ internal static class D128ExpConstants
     public static readonly D38 D38_EIGHT = new D38(0, 0x8, 0);  // 8
 
     // ln(10) to 50 significant digits, as a U256 coefficient * 10^-49 (LN10_50).
-    public static readonly U256 LN10_50_COEFF = new U256(
+    public static readonly U256 U256_LN10_50_COEFF = new U256(
         unchecked((long)15733924570658476943UL),   // dw0
         unchecked((long)10197472284333201977UL),   // dw1
         67666894227L,                               // dw2

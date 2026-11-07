@@ -71,14 +71,14 @@ internal static class D128Exp
         D38 xd = new D38(d128_signFlag(x), d128_qExp(x), d128_coeffLo64(x), d128_hi49(x));
 
         // Range reduction: n = round(x / ln10), r = x - n*ln10.
-        D38 nDec = d38_roundToIntegralTiesToAway(d38_divide(xd, LN10));
+        D38 nDec = d38_roundToIntegralTiesToAway(d38_divide(xd, D38_LN10));
         int n = (int)d38_toLongOrMin(nDec);
         D38 r = xd;
         if (n != 0)
         {
             long nMag = unchecked((long)(ulong)System.Math.Abs((long)n));
             U256 nLn10 = mul_256_256x256(
-                LN10_50_COEFF.dw0, LN10_50_COEFF.dw1, LN10_50_COEFF.dw2, LN10_50_COEFF.dw3,
+                U256_LN10_50_COEFF.dw0, U256_LN10_50_COEFF.dw1, U256_LN10_50_COEFF.dw2, U256_LN10_50_COEFF.dw3,
                 nMag, 0, 0, 0);
             r = d38_addWide(
                 d38_signFlag(xd), d38_qExp(xd), new U256(xd.coeffLo64, xd.coeffHi64, 0, 0),

@@ -37,7 +37,7 @@ internal static class D38Finalize
             verify("", cmp_int_128x128_pow10(rounded.dw0, rounded.dw1, 38) == 0);
             return new D38(sign, qExp + 1, pow10_128_dw0(37), pow10_128_dw1(37));
         }
-        // u128 >= POW10_38: scale down by 10, merging residues.
+        // u128 >= U128_POW10_38: scale down by 10, merging residues.
         quot128Residue qr = div1e1_q128res_128_magic(u128.dw0, u128.dw1);
         Residue totalResidue = residueMerge(qr.residue, residue);
         return d38_scaleDownTail(sign, qExp + 1, qr.quotDw0, qr.quotDw1, totalResidue);
@@ -74,7 +74,7 @@ internal static class D38Finalize
             return new D38(sign, qExp, candidate.dw0, candidate.dw1);
         }
         verify("", cmp_int_128x128_pow10(candidate.dw0, candidate.dw1, 38) == 0);
-        // Round pushed us to == POW10_38: scale down by 10 (exact).
+        // Round pushed us to == U128_POW10_38: scale down by 10 (exact).
         return new D38(sign, qExp + 1, pow10_128_dw0(37), pow10_128_dw1(37));
     }
 }

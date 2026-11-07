@@ -10,7 +10,7 @@ internal static class D128LogConstants
     public static readonly D38 D38_ONE = new D38(0, 0x1, 0);  // 1
 
     /// The square-root reduction stops once |c' - 1| < this (0.02).
-    public static readonly D38 Z_THRESHOLD = new D38(-4, 0x2, 0);
+    public static readonly D38 D38_Z_THRESHOLD = new D38(-4, 0x2, 0);
 
     /// D38 from a signed integer (exact, qExp 0).
     public static D38 d38_fromInt32(int n)
@@ -23,7 +23,7 @@ internal static class D128LogConstants
     public static int d38_sciExp(D38 x) => d38_qExp(x) + d38_digitLen(x) - 1;
 
     // ln(10), 38 significant digits.
-    public static readonly D38 LN10 = new D38(-74, 0x00f92d091faa68dc, 0x11529e19baaed959);
+    public static readonly D38 D38_LN10 = new D38(-74, 0x00f92d091faa68dc, 0x11529e19baaed959);
 
     // [9,9] Padé numerator weights for ln(1+z).
     public static readonly D38[] padeLnPWeights = new D38[]
@@ -69,7 +69,7 @@ internal static class D128LogConstants
     };
 
     // ln(k) for the leading digit k in [1,9]; indices 0 and 1 are zero.
-    public static readonly D38[] LN_TABLE = new D38[]
+    public static readonly D38[] D38_LN_TABLE = new D38[]
     {
         new D38(0, 0, 0),
         new D38(0, 0, 0),
@@ -84,7 +84,7 @@ internal static class D128LogConstants
     };
 
     // log10(k) for the leading digit k in [1,9]; indices 0 and 1 are zero.
-    public static readonly D38[] LOG10_TABLE = new D38[]
+    public static readonly D38[] D38_LOG10_TABLE = new D38[]
     {
         new D38(0, 0, 0),
         new D38(0, 0, 0),
