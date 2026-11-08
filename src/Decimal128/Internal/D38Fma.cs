@@ -35,7 +35,7 @@ internal static class D38Fma
                          new U256(c.coeffLo64, c.coeffHi64, 0, 0));
     }
 
-    // Adds two wide signed values (sign, qExp, <=77-digit U256 coeff), rounding the
+    // Adds two wide signed values (sign, qExp, <=76-digit U256 coeff), rounding the
     // sum to a 38-digit D38 (round-half-even). Shared by FMA and exp range reduction.
     public static D38 d38_addWide(
         bool prodSign, int prodQ, U256 prodCoeff,
@@ -61,13 +61,25 @@ internal static class D38Fma
         return d38_addWideUnlikeSign(mSign, mQ, mCoeff, nSign, nQ, nCoeff);
     }
 
+    // D38_EXACT_ALIGN_DIGITS bounds how far m may be scaled up so that alignment is exact.
+    // Both operands are then below 10^76 (callers pass at most 76-digit coefficients),
+    // so their sum is below 2*10^76 < 2^256.
+    private const int D38_EXACT_ALIGN_DIGITS = 76;
+
+    // |m| + |n| >= |m|; no cancellation. If scaling m by the whole exponent gap keeps it
+    // within D38_EXACT_ALIGN_DIGITS, the alignment is exact and d38_finalize_256 does the
+    // only divide. Otherwise m is scaled toward 38 digits and n is aligned down (its
+    // truncated tail captured as residue).
     private static D38 d38_addWideLikeSign(bool sign, int mQ, U256 mCoeff, int nQ, U256 nCoeff)
     {
         int qDelta = mQ - nQ;
         verify("", qDelta >= 0);
         int mDigitLen = digitLen_int_256(mCoeff.dw0, mCoeff.dw1, mCoeff.dw2, mCoeff.dw3);
-        int headroom = System.Math.Max(0, 38 - mDigitLen);
-        int shiftLeft = System.Math.Min(qDelta, headroom);
+        int shiftLeft = qDelta;
+        if (qDelta > D38_EXACT_ALIGN_DIGITS - mDigitLen)
+        {
+            shiftLeft = System.Math.Min(qDelta, System.Math.Max(0, 38 - mDigitLen));
+        }
 
         U256 mAligned = shiftLeft == 0 ? mCoeff : mulPow10_256_256(mCoeff.dw0, mCoeff.dw1, mCoeff.dw2, mCoeff.dw3, shiftLeft);
         int qAlign = mQ - shiftLeft;
