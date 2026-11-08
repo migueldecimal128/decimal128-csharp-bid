@@ -101,6 +101,7 @@ internal static class DivPow10RecipMul256
         93, 94, 95, 97, 98, 99, 101, 102, 103
     };
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void macCol512(ulong a, ulong b, ref ulong acc0, ref ulong acc1, ref ulong acc2)
     {
         ulong hi = Math.BigMul(a, b, out ulong lo);
