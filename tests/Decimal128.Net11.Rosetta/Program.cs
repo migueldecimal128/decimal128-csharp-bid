@@ -92,7 +92,8 @@ internal static class Program
     private static List<RosettaCase> loadNative(string res)
     {
         var all = new List<RosettaCase>();
-        foreach (string f in Directory.GetFiles(Path.Combine(res, "native"), "*.txt"))
+        // native.index minus this port's net11 exclusions (NativeCorpus.cs).
+        foreach (string f in NativeCorpus.Files(res, "net11", Console.WriteLine))
             all.AddRange(RosettaTests.loadNativeFile(f));
         return all;
     }

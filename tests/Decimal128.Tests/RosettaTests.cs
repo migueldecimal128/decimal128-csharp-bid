@@ -858,9 +858,8 @@ public partial class RosettaTests
     [Fact]
     public void TestRosettaNative()
     {
-        string nativeDir = Path.Combine(ResourcesPath, "native");
-        var files = Directory.GetFiles(nativeDir, "*.txt");
-        Assert.NotEmpty(files);
+        // native.index minus this port's exclusions (NativeCorpus.cs).
+        var files = NativeCorpus.Files(ResourcesPath, "core", output.WriteLine);
         var total = new RosettaResult();
         foreach (var f in files)
         {

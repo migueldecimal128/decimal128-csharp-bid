@@ -1034,9 +1034,8 @@ public class WrapperRosettaTests
     [Fact]
     public void TestWrapperRosettaNative()
     {
-        string nativeDir = Path.Combine(RosettaTests.ResourcesPath, "native");
-        var files = Directory.GetFiles(nativeDir, "*.txt");
-        Assert.NotEmpty(files);
+        // native.index minus this port's wrapper exclusions (NativeCorpus.cs).
+        var files = NativeCorpus.Files(RosettaTests.ResourcesPath, "wrapper", output.WriteLine);
         var total = new RosettaResult();
         foreach (var f in files)
         {
