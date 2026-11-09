@@ -51,12 +51,21 @@ internal static class U256Div
 
     public static quot128Rem128 u256DivRem_128(U256 x, U128 y)
     {
+        // The D128 divide path (quotient <= 128 bits by contract) routes a one-word
+        // divisor through the 192/64 primitive (D54) and its class-N case
+        // (x > 2^128, y > 2^64) through the branch-light 2-step M&G divide;
+        // sqrt/D38 reach the wide-quotient loop via u256DivRem128 directly.
+        if (y.dw1 == 0)
+        {
+            // The 128-bit quotient bound means x.dw3 == 0 and x.dw2 <u y, so two
+            // chained 128/64 steps suffice.
+            verify("quotient exceeds 128 bits", x.dw3 == 0 && (ulong)x.dw2 < (ulong)y.dw0);
+            quot128Rem64 q = divRem_q128r64_192x64(x.dw0, x.dw1, x.dw2, y.dw0);
+            return new quot128Rem128(q.quotDw0, q.quotDw1, q.remDw0, 0);
+        }
         if (x.dw2 != 0 || x.dw3 != 0)
         {
-            if (y.dw1 != 0)
-            {
-                return div_256_128_q128r128_mg(x, y);
-            }
+            return div_256_128_q128r128_mg(x, y);
         }
         quot256Rem128 qr = u256DivRem128(x, y);
         verify("", (qr.quotDw2 | qr.quotDw3) == 0);
