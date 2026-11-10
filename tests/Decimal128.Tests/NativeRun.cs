@@ -22,10 +22,10 @@ internal static class NativeRun
     internal static readonly IReadOnlyDictionary<string, string> WrapperNotExposed =
         new Dictionary<string, string>();
 
-    // The active lines in the default selection, the same for both runners (Phase 0b:
-    // 36 files, the four D48 files excluded). A floor (>=), so a run with the
-    // exclusions removed still holds.
-    internal const int NativeLinesFloor = 2184;
+    // The active lines in the default selection, the same for both runners (all 40
+    // native files since the D48 switch, D48CsharpWorkOrder.md Phase 4; 2,184 in 36
+    // files before it). A floor (>=): exact today.
+    internal const int NativeLinesFloor = 30981;
 
     // Theory data: the selected files' names.
     internal static IEnumerable<object[]> Files(string runner) =>

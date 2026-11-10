@@ -14,8 +14,7 @@ namespace Decimal128.Tests;
 //   // pow-cohort: ...   // compound-1+x: ...   (punchlist bugs, same note shape)
 // C# must give exactly the recorded D48 answer on every such line (bitwise: value and
 // cohort), and the per-file tag counts must be the other ports'. A difference --
-// including a line C# now gets right -- is a bug in one of the ports. Returns early
-// unless D48 is on (`-p:D48=true`, D48Switch) until the Phase 4 switch.
+// including a line C# now gets right -- is a bug in one of the ports.
 public class D48GapLinesTests
 {
     private readonly ITestOutputHelper output;
@@ -51,11 +50,6 @@ public class D48GapLinesTests
     [InlineData("transcoracle.txt", 5, 16, 0)]
     public void everyRecordedD48AnswerMatches(string file, int gap, int powCohort, int compound)
     {
-        if (!D48Switch.USE_D48)
-        {
-            output.WriteLine("D38 build: the recorded answers are D48's (run with -p:D48=true)");
-            return;
-        }
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var diffs = new List<string>();
         foreach (string line in File.ReadLines(Path.Combine(RosettaTests.ResourcesPath, "native", file)))

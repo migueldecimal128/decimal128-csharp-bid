@@ -81,27 +81,6 @@ internal static class D128Parse
         return ok ? d : d128.D128_QNAN0;
     }
 
-    // d38_parse will be implemented when the D38 engine is ported (Phase G).
-    /*
-    public static d38 d38_parse(string s)
-    {
-        txt t = new txt(s);
-        byte ch = t.nextChar();
-        bool sign = ch == ascii_minus;
-        if (ch == ascii_plus || ch == ascii_minus)
-        {
-            ch = t.nextChar();
-        }
-        finiteParseResult r = parseFiniteValueText(sign, ch, ref t, 38);
-        if (r.status == ParseStatus.PS_SUCCESS && r.residue == Residue.EXACT)
-        {
-            return d38Pack(r.sign, r.qExp, r.coeff.dw0, r.coeff.dw1);
-        }
-        impossible("D38 parse error");
-        return D38_ZERO;
-    }
-    */
-
     // Parse a D48 exactly: an optional sign, digits with at most one '.', an optional
     // exponent; at most 48 significant digits. Fails fast on malformed or inexact input
     // (Swift / Zig d48_parse). A zero parses to D48_ZERO (no -0).

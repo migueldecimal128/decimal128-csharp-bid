@@ -1,7 +1,10 @@
 // IEEE 754-2019 §9.2 pown(x, n): x raised to a signed integer power. Left-to-right
-// binary exponentiation in the 38-digit D38 domain (4 guard digits over decimal128,
-// single final round), with exact fast paths for n in {0,1,2} and |x| in {1,10} and
-// the special classes. Transliterated from the Swift Core D128Pown.swift.
+// binary exponentiation in the 48-digit D48 domain with a single final round (n >= 3
+// and n <= -2; n <= -2 first tries the exact 2^a / 5^b rule), exact fast paths for
+// n in {0, +-1, 2} and |x| in {1, 10}, plus the special classes (zero / infinity /
+// NaN). Correctly rounded except in the documented 1-ulp gap for bases very close to 1
+// in directed modes (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Transliterated from the Swift Core D128Pown.swift.
 
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.Verify;
@@ -11,7 +14,6 @@ using static Decimal128.Internal.context;
 using static Decimal128.Internal.CompareMag;
 using static Decimal128.Internal.D128ArithMul;
 using static Decimal128.Internal.D128ArithDiv;
-using static Decimal128.Internal.D38;
 
 namespace Decimal128.Internal;
 
@@ -37,7 +39,7 @@ internal static class D128Pown
             {
                 return pownZER(x, n, ctxnull);
             }
-            return D48Switch.USE_D48 ? pownFNZ(x, n, rounding, ctxnull) : d38_pownFNZ(x, n, rounding, ctxnull);
+            return pownFNZ(x, n, rounding, ctxnull);
         }
         if (d128_isNAN(x))
         {
@@ -76,7 +78,7 @@ internal static class D128Pown
         return d128_fromInt64(1);
     }
 
-    // --- finite non-zero magnitude over D48 (Swift D128Pown.swift) ---
+    // --- finite non-zero magnitude (D48) ---
     //
     // n stays int (CS-9); |n| is a long (-(long)n), never -n on an int, and every
     // product with n or |n| is long.
@@ -136,8 +138,7 @@ internal static class D128Pown
     // coefficient is at most 48 digits, so a value with qExp > OVER has magnitude
     // >= 10^6200 and one with qExp < UNDER has magnitude < 10^-6203 -- both
     // unrepresentable in every decimal128 cohort. The ladder magnitude is monotonic, so
-    // the first band crossing is terminal. (The D38 ladder uses the same two values,
-    // POWN_QEXP_OVER / POWN_QEXP_UNDER.)
+    // the first band crossing is terminal.
 
     private static d128 pownFNZ_powGE3(d128 x, int n, Round rounding, context? ctxnull)
     {
@@ -258,74 +259,6 @@ internal static class D128Pown
         // The exact rule ran first, so 1/x^m is inexact.
         d128 r = D48Decide.finalizeD48_ctxnull(D48Div.d48_divide(D48.d48_fromInt32(1), z), rounding, ctxnull);
         return D48Decide.d48_forceInexact(r, ctxnull);
-    }
-
-    // --- finite non-zero magnitude over D38 (deleted at the switch, Phase 4) ---
-    private static d128 d38_pownFNZ(d128 x, int n, Round rounding, context? ctxnull)
-    {
-        if (n == 0) { return d128.d128_fromInt64(1); }
-        if (n == 1) { return x; }
-        if (n == 2) { return d128_square_rnd_ctxnull(x, rounding, ctxnull); }
-
-        bool negative = d128.d128_signFlag(x) && (n & 1) != 0;
-
-        // |x| == 1: result is ±1 carrying the preferred exponent n*Q(x), clamped to [-33, 0].
-        if (cmpMagFnzFnz(x, D128_ONE) == 0)
-        {
-            int resultQExp = (int)System.Math.Max(System.Math.Min((long)n * (long)d128_qExp(x), 0L), -33L);
-            return d128_oneWithQExp(negative, resultQExp);
-        }
-
-        // |x| == 10: an exact power of ten, carrying the preferred cohort exponent.
-        if (cmpMagFnzFnz(x, D128_TEN) == 0)
-        {
-            if (n > 6144) { return finalizeOverflow_ctxnull(negative, rounding, ctxnull); }
-            if (n < -6176) { return finalizeUnderflowFullySwamped(negative, rounding, ctxnull); }
-            long preferredQExpLong = (long)n * (long)d128_qExp(x);
-            long minPreferredQExp = System.Math.Min(System.Math.Max((long)n - 33, -32L), 0L);
-            int preferredQExp = (int)System.Math.Max(preferredQExpLong, minPreferredQExp);
-            return tenPowN(negative, n, preferredQExp, rounding, ctxnull);
-        }
-
-        // Negative power: raise to |n| then reciprocate (order chosen to avoid a
-        // spurious subnormal underflow on the intermediate).
-        if (n < 0)
-        {
-            int absPow = -n;
-            long estimatedResultExp = (long)d128_sciExp(x) * (long)absPow;
-            if (estimatedResultExp < 6100)
-            {
-                d128 raised = d38_pownFNZ(x, absPow, rounding, ctxnull);
-                return d128_divide_rnd_ctxnull(D128_ONE, raised, rounding, ctxnull);
-            }
-            d128 reciprocal = d128_divide_rnd_ctxnull(D128_ONE, x, rounding, ctxnull);
-            return d38_pownFNZ(reciprocal, absPow, rounding, ctxnull);
-        }
-
-        return d38_pownFNZ_powGE3(x, n, rounding, ctxnull);
-    }
-
-    private static d128 d38_pownFNZ_powGE3(d128 x, int n, Round rounding, context? ctxnull)
-    {
-        verify("", n >= 3);
-        bool resultSign = d128_signFlag(x) && (n & 1) != 0;
-        // Left-to-right binary exponentiation in the 38-digit D38 domain (4 guard
-        // digits over decimal128), lowered with a single final round.
-        D38 m = new D38(d128_signFlag(x), d128_qExp(x), d128_coeffLo64(x), d128_hi49(x));
-        D38 z = m;
-        long bit = 1L << (62 - System.Numerics.BitOperations.LeadingZeroCount((ulong)(long)n));
-        while (bit != 0)
-        {
-            z = d38_square(z);
-            if (((long)n & bit) != 0)
-            {
-                z = d38_multiply(z, m);
-            }
-            if (d38_qExp(z) > POWN_QEXP_OVER) { return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull); }
-            if (d38_qExp(z) < POWN_QEXP_UNDER) { return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull); }
-            bit >>= 1;
-        }
-        return finalize_128_ctxnull(d38_signFlag(z), d38_qExp(z), d38_u128(z), Residue.EXACT, rounding, ctxnull);
     }
 
     // --- exact builders ---

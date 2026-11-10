@@ -279,8 +279,6 @@ internal static class PrimitiveTables
         return new U128(POW10[p & POW10_BCE]);
     }
 
-    public static readonly U128 U128_POW10_38 = pow10U128(38);
-
     public static bool isLt_pow10_34_bool_128(long dw0, long dw1)
     {
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(34), pow10_128_dw1(34)) < 0;

@@ -60,6 +60,25 @@ public class NativeCorpusTests
         Assert.Equal("native.exclude:1: exclusion has no reason", e.Message);
     }
 
+    // The net11 runner drives .NET 11's own Decimal128, not this port's D48, so the
+    // four D48 files stay excluded for it alone (csharp:net11 lines,
+    // D48CsharpWorkOrder.md CS-18); core and wrapper run all of them.
+    [Fact]
+    public void RealIndexNet11OmitsOnlyTheD48Files()
+    {
+        string[] d48Files = { "transcsweep.txt", "transcstress.txt", "transcfix.txt", "transcoracle.txt" };
+        var core = NativeCorpus.Files(RosettaTests.ResourcesPath, "core", _ => { });
+        var wrapper = NativeCorpus.Files(RosettaTests.ResourcesPath, "wrapper", _ => { });
+        var net11 = NativeCorpus.Files(RosettaTests.ResourcesPath, "net11", _ => { });
+        Assert.Equal(core, wrapper);
+        foreach (string f in d48Files)
+        {
+            Assert.Contains(core, p => p.EndsWith(f));
+            Assert.DoesNotContain(net11, p => p.EndsWith(f));
+        }
+        Assert.Equal(core.Count - d48Files.Length, net11.Count);
+    }
+
     [Fact]
     public void RealIndexLoadsAndEveryFileExists()
     {

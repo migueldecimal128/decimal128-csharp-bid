@@ -104,19 +104,31 @@ public class Context
         return new Decimal128(D128ArithMul.d128_square_ctx(x.core, core));
     }
 
-    /// <summary>x raised to a decimal power y (IEEE 754-2019 §9.2 pow).</summary>
+    /// <summary>x raised to a decimal power y (IEEE 754-2019 §9.2 pow).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Pow(Decimal128 x, Decimal128 y)
     {
         return new Decimal128(D128Pow.d128_pow_ctx(x.core, y.core, core));
     }
 
-    /// <summary>x raised to a signed integer power n (IEEE 754-2019 §9.2 pown).</summary>
+    /// <summary>x raised to a signed integer power n (IEEE 754-2019 §9.2 pown).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Pow(Decimal128 x, int n)
     {
         return new Decimal128(D128Pown.d128_pown_ctx(x.core, n, core));
     }
 
-    /// <summary>The n-th root x^(1/n) for integer n != 0 (IEEE 754-2019 §9.2 rootn).</summary>
+    /// <summary>The n-th root x^(1/n) for integer n != 0 (IEEE 754-2019 §9.2 rootn).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 RootN(Decimal128 x, int n)
     {
         return new Decimal128(D128Rootn.d128_rootn_ctx(x.core, n, core));
@@ -128,25 +140,41 @@ public class Context
         return new Decimal128(D128Compound.d128_compound_ctx(x.core, n, core));
     }
 
-    /// <summary>e raised to x (IEEE 754-2019 §9 exp).</summary>
+    /// <summary>e raised to x (IEEE 754-2019 §9 exp).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Exp(Decimal128 x)
     {
         return new Decimal128(D128Exp.d128_exp_ctx(x.core, core));
     }
 
-    /// <summary>10 raised to x (IEEE 754-2019 §9 exp10).</summary>
+    /// <summary>10 raised to x (IEEE 754-2019 §9 exp10).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Exp10(Decimal128 x)
     {
         return new Decimal128(D128Exp.d128_exp10_ctx(x.core, core));
     }
 
-    /// <summary>Natural log of x (IEEE 754-2019 §9 log).</summary>
+    /// <summary>Natural log of x (IEEE 754-2019 §9 log).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Ln(Decimal128 x)
     {
         return new Decimal128(D128Log.d128_ln_ctx(x.core, core));
     }
 
-    /// <summary>Base-10 log of x (IEEE 754-2019 §9 log10).</summary>
+    /// <summary>Base-10 log of x (IEEE 754-2019 §9 log10).
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Log10(Decimal128 x)
     {
         return new Decimal128(D128Log.d128_log10_ctx(x.core, core));

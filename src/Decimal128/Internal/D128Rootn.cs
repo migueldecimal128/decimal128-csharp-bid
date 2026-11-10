@@ -1,8 +1,9 @@
-// IEEE 754-2019 §9.2 rootn(x, n) = x^(1/n) for integer n != 0. When |n| is a
-// power of two, take sqrt repeatedly (then reciprocal for n < 0); otherwise
-// |x|^(1/n) via pow, restoring the sign for odd n. (Intermediate sqrt steps are
-// done at the public correctly-rounded d128_sqrt.) Transliterated from the Swift
-// Core D128Rootn.swift.
+// IEEE 754-2019 §9.2 rootn(x, n) = x^(1/n) for integer n != 0. When |n| is a power of
+// two, take sqrt repeatedly (then the reciprocal for n < 0): in D48 with one final round
+// when that is two or more steps, as single D128 operations for n = 2 and n = +-1.
+// Otherwise |x|^(1/n) via pow, restoring the sign for odd n. Correctly rounded except in
+// the documented 1-ulp gap near 1 in directed modes (CrossPlatformArchitecture.md,
+// "Transcendental accuracy"). Transliterated from the Swift Core D128Rootn.swift.
 
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.context;
@@ -50,7 +51,7 @@ internal static class D128Rootn
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS);   // even root of a negative
             }
-            return D48Switch.USE_D48 ? rootnFNZ(x, n, rounding, ctxnull) : d38_rootnFNZ(x, n, rounding, ctxnull);
+            return rootnFNZ(x, n, rounding, ctxnull);
         }
         if (d128.d128_isNAN(x))
         {
@@ -200,38 +201,5 @@ internal static class D128Rootn
         }
         if (invert) { preferred = -preferred; }
         return D48Decide.d48_exactWithPreferred(false, new U128(ys.c), ys.q, preferred, rounding, ctxnull);
-    }
-
-    // --- D38 (deleted at the switch, Phase 4) ---
-
-    private static d128 d38_rootnFNZ(d128 x, int n, Round rounding, context? ctxnull)
-    {
-        // |n| as an unsigned magnitude (handles n == int.MinValue without overflow).
-        ulong nAbs = (n < 0) ? (0UL - (ulong)(long)n) : (ulong)(long)n;
-
-        if (System.Numerics.BitOperations.PopCount(nAbs) == 1)
-        {
-            // |n| is a power of two: x^(1/n) = sqrt applied `shifts` times. Intermediate
-            // roots are quiet/ties-to-even; the last honors the caller's rounding+flags.
-            int shifts = System.Numerics.BitOperations.TrailingZeroCount(nAbs);
-            d128 z = x;
-            int i = 0;
-            while (i < shifts)
-            {
-                z = (i == shifts - 1) ? d128_sqrt_rnd_ctxnull(z, rounding, ctxnull) : d128_sqrt_tte(z);
-                i += 1;
-            }
-            if (n < 0)
-            {
-                z = d128_divide_rnd_ctxnull(D128_ROOTN_ONE, z, rounding, ctxnull);
-            }
-            return z;
-        }
-
-        // General case: |x|^(1/n), with the sign restored for odd n.
-        d128 absX = d128.d128_abs(x);
-        d128 nReciprocal = d128_divide_tte(D128_ROOTN_ONE, d128.d128_fromInt64(n));
-        d128 z2 = d128_pow_rnd_ctxnull(absX, nReciprocal, forMagnitude(rounding, d128.d128_signFlag(x)), ctxnull);
-        return d128.d128_signFlag(x) ? d128.d128_negate(z2) : z2;
     }
 }

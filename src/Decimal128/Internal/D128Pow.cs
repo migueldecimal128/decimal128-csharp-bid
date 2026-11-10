@@ -1,12 +1,13 @@
-// IEEE 754-2019 §9.2 pow(x, y): x raised to a decimal power. Integer exponents
-// delegate to d128_pown; the finite-nonzero transcendental core computes
-// x^y = exp10(y * log10(x)) entirely in the 38-digit D38 intermediate (a single
-// final round), then applies the GDAS preferred exponent floor(y*Q(x)).
-// Transliterated from the Swift Core D128Pow.swift.
+// IEEE 754-2019 §9.2 pow(x, y): x raised to a decimal power. Integer exponents delegate
+// to d128_pown; the finite-nonzero transcendental core computes x^y = exp10(y*log10(x))
+// entirely in the 48-digit D48 intermediate (a single final round), with an integer
+// exactness test for results that are exact decimals, then applies the GDAS preferred
+// exponent floor(y*Q(x)). Correctly rounded except in the documented 1-ulp gap for
+// results very close to 1 in directed modes (CrossPlatformArchitecture.md,
+// "Transcendental accuracy"). Transliterated from the Swift Core D128Pow.swift.
 
 using System;
 using static Decimal128.Internal.d128;
-using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.context;
@@ -14,11 +15,6 @@ using static Decimal128.Internal.CompareMag;
 using static Decimal128.Internal.D128ToIntegral;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.D128Pown;
-using static Decimal128.Internal.D128Log;
-using static Decimal128.Internal.D128Exp;
-using static Decimal128.Internal.D38;
-using static Decimal128.Internal.D38RoundToIntegral;
-using static Decimal128.Internal.D128LogConstants;
 
 namespace Decimal128.Internal;
 
@@ -90,7 +86,7 @@ internal static class D128Pow
         {
             return powFnzInf(x, y);
         }
-        return D48Switch.USE_D48 ? powFnzFnz(x, y, rounding, ctxnull) : d38_powFnzFnz(x, y, rounding, ctxnull);
+        return powFnzFnz(x, y, rounding, ctxnull);
     }
 
     // --- special classes (non-integer y) ---
@@ -124,7 +120,7 @@ internal static class D128Pow
         return (xLessThanOne != yNeg) ? d128_zero(false, 0) : D128_POS_INFINITY;
     }
 
-    // --- finite non-zero core over D48 (Swift D128Pow.swift) ---
+    // --- finite non-zero core (D48) ---
 
     private static d128 powFnzFnz(d128 x, d128 y, Round rounding, context? ctxnull)
     {
@@ -316,48 +312,6 @@ internal static class D128Pow
     {
         U192 s = U320Isqrt.isqrt_320(new U320((long)(ulong)v, (long)(ulong)(v >> 64), 0L, 0L, 0L));
         return ((UInt128)(ulong)s.dw1 << 64) | (ulong)s.dw0;
-    }
-
-    // --- finite non-zero core over D38 (deleted at the switch, Phase 4) ---
-
-    private static d128 d38_powFnzFnz(d128 x, d128 y, Round rounding, context? ctxnull)
-    {
-        // Negative base with non-integer exponent -> invalid.
-        if (d128_signFlag(x))
-        {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT);
-        }
-        D38 xd = new D38(false, d128_qExp(x), d128_coeffLo64(x), d128_hi49(x));
-        D38 yd = new D38(d128_signFlag(y), d128_qExp(y), d128_coeffLo64(y), d128_hi49(y));
-
-        // x^y = exp10(y * log10(x)), full 38-digit precision through the product.
-        D38 log10X = d38_logMagnitude(xd, true);
-        D38 yLog10X = d38_multiply(yd, log10X);
-        d128 result = d128_exp10_from_d38(yLog10X, rounding, ctxnull);
-
-        // GDAS preferred exponent floor(y*Q(x)) (only for a finite-nonzero result).
-        if (d128_isFNZ(result))
-        {
-            return applyPreferredScale(result, d38_powPreferredQExp(x, y, yd));
-        }
-        return result;
-    }
-
-    private static int d38_powPreferredQExp(d128 x, d128 y, D38 yd)
-    {
-        int qX = d128_qExp(x);
-        if (qX == 0)
-        {
-            return 0;
-        }
-        if (d128_sciExp(y) >= 5)
-        {
-            return d128_signFlag(y) ? Q_TINY : Q_MAX;
-        }
-        D38 prod = d38_multiply(yd, d38_fromInt32(qX));
-        D38 floored = d38_roundToIntegralTowardNegative(prod);
-        long l = d38_toLongOrMin(floored);
-        return (int)System.Math.Max(System.Math.Min(l, (long)Q_MAX), (long)Q_TINY);
     }
 
     // Re-express a finite-nonzero result with quantum exponent `preferredQExp` when

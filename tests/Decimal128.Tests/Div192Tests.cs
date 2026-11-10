@@ -1,6 +1,6 @@
 // divRem_q128r64_192x64 (PrimitiveLayer.md D54) against a BigInteger oracle, and
 // the one-word-divisor branch of u256DivRem_128 / u256DivResidue_128 against the
-// old full-quotient path (u256DivRem128 + 128-bit residue) that sqrt/D38 keep.
+// old full-quotient path (u256DivRem128 + 128-bit residue) that sqrt keeps.
 
 using System.Numerics;
 using Xunit;

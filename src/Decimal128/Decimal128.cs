@@ -411,12 +411,47 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public Decimal128 Sqrt() => new Decimal128(D128Sqrt.d128_sqrt_tte(core));
     public Decimal128 Square() => new Decimal128(D128ArithMul.d128_square_tte(core));
     public Decimal128 FusedMultiplyAdd(Decimal128 a, Decimal128 b) => new Decimal128(D128ArithFma.d128_fma_tte(a.core, b.core, core));
+    /// <summary>e raised to this value (<c>e^x</c>), rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Exp() => new Decimal128(D128Exp.d128_exp_tte(core));
+    /// <summary>10 raised to this value (<c>10^x</c>), rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Exp10() => new Decimal128(D128Exp.d128_exp10_tte(core));
+    /// <summary>The natural logarithm (<c>ln x</c>), rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Ln() => new Decimal128(D128Log.d128_ln_tte(core));
+    /// <summary>The base-10 logarithm (<c>log10 x</c>), rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Log10() => new Decimal128(D128Log.d128_log10_tte(core));
+    /// <summary>This value raised to the decimal power <paramref name="exponent"/>, rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Pow(Decimal128 exponent) => new Decimal128(D128Pow.d128_pow_tte(core, exponent.core));
+    /// <summary>This value raised to the integer power <paramref name="n"/>, rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 Pow(int n) => new Decimal128(D128Pown.d128_pown_tte(core, n));
+    /// <summary>The <paramref name="n"/>th root of this value, rounded ties-to-even.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
+    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
+    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
+    /// accuracy”).</summary>
     public Decimal128 RootN(int n) => new Decimal128(D128Rootn.d128_rootn_tte(core, n));
     public Decimal128 Compound(int n) => new Decimal128(D128Compound.d128_compound_tte(core, n));
     public Decimal128 RemainderTrunc(Decimal128 other) => new Decimal128(D128ArithDiv.d128_remainderTrunc(core, other.core));
