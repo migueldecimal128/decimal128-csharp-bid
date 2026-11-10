@@ -11,4 +11,10 @@
     <DefineConstants>$(DefineConstants);VERIFY_ENABLED</DefineConstants>
   </PropertyGroup>
 
+  <!-- `-p:D48=true` runs the transcendentals on D48 (Internal/D48Switch.cs; Phase 3 to
+       Phase 4 of D48CsharpWorkOrder.md only). -->
+  <PropertyGroup Condition="'$(D48)' == 'true'">
+    <DefineConstants>$(DefineConstants);USE_D48</DefineConstants>
+  </PropertyGroup>
+
 </Project>

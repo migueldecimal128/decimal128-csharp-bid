@@ -4,6 +4,7 @@
 // final round), then applies the GDAS preferred exponent floor(y*Q(x)).
 // Transliterated from the Swift Core D128Pow.swift.
 
+using System;
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.MulPow10;
@@ -89,7 +90,7 @@ internal static class D128Pow
         {
             return powFnzInf(x, y);
         }
-        return powFnzFnz(x, y, rounding, ctxnull);
+        return D48Switch.USE_D48 ? powFnzFnz(x, y, rounding, ctxnull) : d38_powFnzFnz(x, y, rounding, ctxnull);
     }
 
     // --- special classes (non-integer y) ---
@@ -123,9 +124,203 @@ internal static class D128Pow
         return (xLessThanOne != yNeg) ? d128_zero(false, 0) : D128_POS_INFINITY;
     }
 
-    // --- finite non-zero core ---
+    // --- finite non-zero core over D48 (Swift D128Pow.swift) ---
 
     private static d128 powFnzFnz(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        // Negative base with non-integer exponent -> invalid.
+        if (d128.d128_signFlag(x))
+        {
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT);
+        }
+        // GDAS preferred exponent floor(y*Q(x)) (applied to a finite-nonzero result).
+        int preferred = powPreferredQExp(x, y);
+        d128 result = powFromD48(x, y, preferred, rounding, ctxnull);
+        if (d128.d128_isFNZ(result))
+        {
+            return applyPreferredScale(result, preferred);
+        }
+        return result;
+    }
+
+    private static int powPreferredQExp(d128 x, d128 y)
+    {
+        int qX = d128.d128_qExp(x);
+        if (qX == 0)
+        {
+            return 0;
+        }
+        if (d128.d128_sciExp(y) >= 5)
+        {
+            return d128.d128_signFlag(y) ? Q_TINY : Q_MAX;
+        }
+        // y*Q(x) is exact in D48 (34 + 5 digits).
+        D48 prod = D48.d48_multiply(D128LogD48.d48_fromD128(y, d128.d128_signFlag(y)), D48.d48_fromInt32(qX));
+        D48 floored = D48RoundToIntegral.d48_roundToIntegralTowardNegative(prod);
+        long l = D48RoundToIntegral.d48_toLongOrMin(floored);
+        return (int)System.Math.Max(System.Math.Min(l, (long)Q_MAX), (long)Q_TINY);
+    }
+
+    // pow(x, y) = 10^u, u = y*log10(x), over D48, rounded once. The D48 bound grows with
+    // |u|: log10(x)'s relative error ~E_LOG_D48 units becomes an absolute error
+    // |u|*1e-44 in u, a relative error ~2.3*|u|*1e-44 of 10^u: < 1000*|u| units. An
+    // ambiguous result goes to the exact rules (powExact, then the tiny-argument rule);
+    // one they don't decide is rounded as is (the documented 1-ulp gap).
+    private static d128 powFromD48(d128 x, d128 y, int preferred, Round rounding, context? ctxnull)
+    {
+        D48 log10X48 = D128LogD48.d48_logMagnitude(D128LogD48.d48_fromD128(x, false), true);
+        D48 u = D48.d48_multiply(D128LogD48.d48_fromD128(y, d128.d128_signFlag(y)), log10X48);
+        d128? t = D128ExpD48.exp10Trivial(u, rounding, ctxnull);
+        if (t.HasValue)
+        {
+            return t.Value;
+        }
+        Scaled s = D128ExpD48.exp10Scaled_d48(u);
+        U320 uMag = U320Mul.mulPow10_320(new U320(1000L), System.Math.Max(0, D48.d48_sciExp(u) + 1));
+        if (D128ExpD48.ambiguousScaled(s, U320.add_320_320x320(D128ExpD48.E_EXP_D48, uMag)))
+        {
+            d128? r = powExact(x, y, preferred, rounding, ctxnull);
+            if (r.HasValue)
+            {
+                return r.Value;
+            }
+            if (!D48.d48_isZero(u) && (D48.d48_sciExp(u) < D48Decide.TINY_SCI_EXP - 1))
+            {
+                return D48Decide.d48_forceInexact(D48Decide.d48_onePlusTiny(!D48.d48_signFlag(u), rounding, ctxnull), ctxnull);
+            }
+        }
+        return D128ExpD48.finalizeScaled(s.z, s.n, rounding, ctxnull);
+    }
+
+    private static readonly UInt128 POW10_34 = new UInt128(0x0001_ED09_BEAD_87C0UL, 0x378D_8E64_0000_0000UL);
+
+    // x^y when it is exactly a decimal128 value (D48ZigPrototypeWorkOrder.md §6.7), for
+    // x > 0 and y not an integer; null otherwise. Write y = m/n in lowest terms
+    // (n = 2^a2*5^a5 >= 2) and x = 2^A*5^B*w with w coprime to 10. x^y is a finite
+    // decimal iff n | A, n | B and w = r^n; then x^y = 2^(A*m/n)*5^(B*m/n)*r^m. For
+    // w > 1, r >= 3 and r^m < 10^34 bound n and m by 71, and m must be positive (a
+    // negative power of r doesn't terminate). Integer operations only (UInt128 /
+    // Int128, as Swift; off the hot path); the result takes the exponent closest to
+    // `preferred` (pow's preferred exponent).
+    private static d128? powExact(d128 x, d128 y, int preferred, Round rounding, context? ctxnull)
+    {
+        // y = +-cy*10^-k with cy free of trailing zeros, then reduced to m/n.
+        UInt128 cy = d128.d128_u128(y).Value;
+        int qy = d128.d128_qExp(y);
+        while (cy % 10 == 0)
+        {
+            cy /= 10;
+            qy += 1;
+        }
+        if (qy >= 0) { return null; }   // an integer y never reaches this path
+        int k = -qy;
+        int t2 = 0;
+        while ((t2 < k) && ((cy & 1) == 0)) { cy >>= 1; t2 += 1; }
+        int t5 = 0;
+        while ((t5 < k) && (cy % 5 == 0)) { cy /= 5; t5 += 1; }
+        UInt128 m = cy;
+        int a2 = k - t2;
+        int a5 = k - t5;
+        // |A|, |B| < 2^14: a larger n divides them only when x = 1 (decided elsewhere).
+        if ((a2 > 20) || (a5 > 10)) { return null; }
+        int n = 1 << a2;
+        for (int i = 0; i < a5; i++) { n *= 5; }
+
+        // x = 2^A*5^B*w.
+        UInt128 cx = d128.d128_u128(x).Value;
+        int p2 = (int)UInt128.TrailingZeroCount(cx);
+        cx >>= p2;
+        int p5 = 0;
+        while (cx % 5 == 0) { cx /= 5; p5 += 1; }
+        int bigA = p2 + d128.d128_qExp(x);
+        int bigB = p5 + d128.d128_qExp(x);
+        if (((bigA % n) != 0) || ((bigB % n) != 0)) { return null; }
+
+        // r^m, with w = r^n checked one root at a time (each step must be exact).
+        UInt128 rm = 1;
+        if (cx != 1)
+        {
+            if ((n > 71) || d128.d128_signFlag(y) || (m > 71)) { return null; }
+            UInt128 r = cx;
+            for (int i = 0; i < a5; i++)
+            {
+                UInt128? root = iroot5(r);
+                if (!root.HasValue) { return null; }
+                r = root.Value;
+            }
+            for (int i = 0; i < a2; i++)
+            {
+                UInt128 sq = isqrt_u128(r);
+                if (sq * sq != r) { return null; }   // sq < 2^64: no overflow
+                r = sq;
+            }
+            for (UInt128 j = 0; j < m; j++)
+            {
+                UInt128? t = mulBelow10e34(rm, r);
+                if (!t.HasValue) { return null; }
+                rm = t.Value;
+            }
+        }
+
+        // x^y = 2^ap*5^bp*r^m = coeff*10^min(ap, bp).
+        Int128 mS = d128.d128_signFlag(y) ? -(Int128)m : (Int128)m;
+        Int128 ap = (Int128)(bigA / n) * mS;
+        Int128 bp = (Int128)(bigB / n) * mS;
+        Int128 dd = ap - bp;
+        if ((dd > 112) || (dd < -48)) { return null; }   // 2^dd or 5^-dd alone is over 34 digits
+        Int128 e = Int128.Min(ap, bp);
+        if ((e < -6176 - 40) || (e > 6144 + 40)) { return null; }   // fully out of range: the D48 path decides
+        UInt128 f = 1;
+        if (dd >= 0)
+        {
+            f = (UInt128)1 << (int)dd;
+        }
+        else
+        {
+            for (int i = 0; i < (int)(-dd); i++) { f *= 5; }
+        }
+        UInt128? coeff = mulBelow10e34(rm, f);
+        if (!coeff.HasValue) { return null; }
+        return D48Decide.d48_exactWithPreferred(false, new U128(coeff.Value), (int)e, preferred, rounding, ctxnull);
+    }
+
+    // a*b when the product is below 10^34; null on a wider product (Java's spelling of
+    // Swift's multipliedReportingOverflow check).
+    private static UInt128? mulBelow10e34(UInt128 a, UInt128 b)
+    {
+        U256 p = U256Mul.mul_256_128x128((long)(ulong)a, (long)(ulong)(a >> 64), (long)(ulong)b, (long)(ulong)(b >> 64));
+        if ((p.dw2 | p.dw3) != 0L) { return null; }
+        UInt128 lo = p.lo;
+        if (lo >= POW10_34) { return null; }
+        return lo;
+    }
+
+    // The exact integer fifth root of v, or null: binary search over r < 7*10^6
+    // (r^5 < 10^34), so no floating point and at most 23 steps.
+    private static UInt128? iroot5(UInt128 v)
+    {
+        if (v >= POW10_34) { return null; }
+        UInt128 lo = 0;
+        UInt128 hi = 7_000_000;
+        while (lo < hi)
+        {
+            UInt128 mid = (lo + hi + 1) >> 1;
+            if (mid * mid * mid * mid * mid <= v) { lo = mid; } else { hi = mid - 1; }
+        }
+        return (lo * lo * lo * lo * lo == v) ? lo : null;
+    }
+
+    // floor(sqrt(v)) for a UInt128: the 320-bit isqrt takes <= 128-bit radicands on its
+    // 128-bit Newton path (Java's spelling).
+    private static UInt128 isqrt_u128(UInt128 v)
+    {
+        U192 s = U320Isqrt.isqrt_320(new U320((long)(ulong)v, (long)(ulong)(v >> 64), 0L, 0L, 0L));
+        return ((UInt128)(ulong)s.dw1 << 64) | (ulong)s.dw0;
+    }
+
+    // --- finite non-zero core over D38 (deleted at the switch, Phase 4) ---
+
+    private static d128 d38_powFnzFnz(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // Negative base with non-integer exponent -> invalid.
         if (d128_signFlag(x))
@@ -143,12 +338,12 @@ internal static class D128Pow
         // GDAS preferred exponent floor(y*Q(x)) (only for a finite-nonzero result).
         if (d128_isFNZ(result))
         {
-            return applyPreferredScale(result, powPreferredQExp(x, y, yd));
+            return applyPreferredScale(result, d38_powPreferredQExp(x, y, yd));
         }
         return result;
     }
 
-    private static int powPreferredQExp(d128 x, d128 y, D38 yd)
+    private static int d38_powPreferredQExp(d128 x, d128 y, D38 yd)
     {
         int qX = d128_qExp(x);
         if (qX == 0)

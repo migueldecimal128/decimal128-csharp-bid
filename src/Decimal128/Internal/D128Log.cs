@@ -52,7 +52,8 @@ internal static class D128Log
             {
                 return d128_fromInt64(d128_sciExp(x));       // log10(10^n) = n exactly
             }
-            return logImplFNZ(x, isLog10, rounding, ctxnull);
+            return D48Switch.USE_D48 ? logImplFNZ(x, isLog10, rounding, ctxnull)
+                                     : d38_logImplFNZ(x, isLog10, rounding, ctxnull);
         }
         if (d128_isNAN(x))
         {
@@ -66,7 +67,28 @@ internal static class D128Log
         return D128_POS_INFINITY;                              // log(+inf) = +inf
     }
 
+    // The D48 magnitude (D128LogD48), rounded once into D128 (Swift D128Log.swift
+    // logImplFNZ).
     private static d128 logImplFNZ(d128 x, bool isLog10, Round rounding, context? ctxnull)
+    {
+        D48 r = D128LogD48.d48_logMagnitude(D128LogD48.d48_fromD128(x, false), isLog10);
+        d128 result = D48Decide.finalizeD48_ctxnull(r, rounding, ctxnull);
+
+        // A non-zero ln/log10 of a finite value is irrational -- always INEXACT. The final
+        // round usually sets it, but when the 48-digit value lands on an exact-looking
+        // value the round sees no residue, so force the flag. (r == 0 is the lone exact
+        // case, ln(1) = 0; log10 exacts are power-of-10 fast-pathed in logDispatch.) ln /
+        // log10 have no exact rule beyond those, so they don't run the boundary test: a
+        // result near a rounding boundary is rounded as is (the documented 1-ulp gap near
+        // 1, CrossPlatformArchitecture.md).
+        if (D48.d48_isZero(r))
+        {
+            return result;
+        }
+        return D48Decide.d48_forceInexact(result, ctxnull);
+    }
+
+    private static d128 d38_logImplFNZ(d128 x, bool isLog10, Round rounding, context? ctxnull)
     {
         D38 xd = new D38(false, d128_qExp(x), d128_coeffLo64(x), d128_hi49(x));
         D38 r = d38_logMagnitude(xd, isLog10);
@@ -90,7 +112,7 @@ internal static class D128Log
     public static D38 d38_logMagnitude(D38 xd, bool isLog10)
     {
         int eExp = d38_sciExp(xd);
-        int k = extractKMostSigDigitRounded(xd);
+        int k = d38_extractKMostSigDigitRounded(xd);
         if (k == 10) { k = 1; eExp += 1; }
 
         D38 divisor = new D38(false, eExp, (long)k, 0);
@@ -140,7 +162,7 @@ internal static class D128Log
     }
 
     /// The leading decimal digit of x rounded to nearest (ties away), in [1,10].
-    private static int extractKMostSigDigitRounded(D38 x)
+    private static int d38_extractKMostSigDigitRounded(D38 x)
     {
         int digitLen = d38_digitLen(x);
         if (digitLen == 1)

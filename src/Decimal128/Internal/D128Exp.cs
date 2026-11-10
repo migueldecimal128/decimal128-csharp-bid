@@ -44,6 +44,12 @@ internal static class D128Exp
             {
                 return d128_fromInt64(1);                  // exp(±0) = 1 exactly
             }
+            if (D48Switch.USE_D48)
+            {
+                return isExp10
+                    ? D128ExpD48.exp10ImplFNZ_d48(x, rounding, ctxnull)
+                    : D128ExpD48.expImplFNZ_d48(x, rounding, ctxnull);
+            }
             return isExp10
                 ? exp10ImplFNZ(x, rounding, ctxnull)
                 : expImplFNZ(x, rounding, ctxnull);
