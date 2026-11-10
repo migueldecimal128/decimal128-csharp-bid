@@ -66,7 +66,7 @@ public class NativeCorpusTests
     [Fact]
     public void RealIndexNet11OmitsOnlyTheD48Files()
     {
-        string[] d48Files = { "transcsweep.txt", "transcstress.txt", "transcfix.txt", "transcoracle.txt" };
+        string[] d48Files = { "transcsweep.txt", "transcstress.txt", "transcfix.txt", "transcoracle.txt", "transccompound.txt" };
         var core = NativeCorpus.Files(RosettaTests.ResourcesPath, "core", _ => { });
         var wrapper = NativeCorpus.Files(RosettaTests.ResourcesPath, "wrapper", _ => { });
         var net11 = NativeCorpus.Files(RosettaTests.ResourcesPath, "net11", _ => { });

@@ -45,7 +45,8 @@ public class D48GapLinesTests
     private static readonly string[] Tags = { "gap", "pow-cohort", "compound-1+x" };
 
     [Theory]
-    [InlineData("transcsweep.txt", 49, 238, 1330)]
+    // The 1,330 compound-1+x lines moved to transccompound.txt (CompoundD48OnePlusXWorkOrder.md CX-6).
+    [InlineData("transcsweep.txt", 49, 238, 0)]
     [InlineData("transcstress.txt", 350, 36, 0)]
     [InlineData("transcoracle.txt", 5, 16, 0)]
     public void everyRecordedD48AnswerMatches(string file, int gap, int powCohort, int compound)

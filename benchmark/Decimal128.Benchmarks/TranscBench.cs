@@ -1,5 +1,6 @@
 // Transcendental microbenchmark (D48CsharpWorkOrder.md CS-12): exp, exp10, ln, log10,
-// pow and pown through the public ties-to-even methods, each over its 64-input pool
+// pow, pown and compound (CompoundD48OnePlusXWorkOrder.md) through the public
+// ties-to-even methods, each over its 64-input pool
 // from decimal128-resources/d48/bench_pool.txt (the same pools every port's D48 bench
 // runs). Outside CI; D38 numbers in Phase 0b, D48 in Phase 5.
 //
@@ -30,11 +31,13 @@ public class TranscBench
     readonly D[] powX = new D[Pool], powY = new D[Pool];
     readonly D[] pownPosX = new D[Pool], pownNegX = new D[Pool];
     readonly int[] pownPosN = new int[Pool], pownNegN = new int[Pool];
+    readonly D[] compoundX = new D[Pool];
+    readonly int[] compoundN = new int[Pool];
 
     static string PoolPath([CallerFilePath] string thisFile = "")
         => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "resources", "d48", "bench_pool.txt"));
 
-    static readonly string[] Ops = { "exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg" };
+    static readonly string[] Ops = { "exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg", "compound" };
 
     [GlobalSetup]
     public void Setup()
@@ -71,6 +74,7 @@ public class TranscBench
                 case "pow": powX[i] = x; powY[i] = D.Parse(f[2]); break;
                 case "pown_pos": pownPosX[i] = x; pownPosN[i] = int.Parse(f[2]); break;
                 case "pown_neg": pownNegX[i] = x; pownNegN[i] = int.Parse(f[2]); break;
+                case "compound": compoundX[i] = x; compoundN[i] = int.Parse(f[2]); break;
                 default: throw new InvalidOperationException($"no pool slot for {op}");
             }
         }
@@ -90,4 +94,5 @@ public class TranscBench
     [Benchmark] public D Pow() { int j = tick++ & Mask; return powX[j].Pow(powY[j]); }
     [Benchmark] public D PownPos() { int j = tick++ & Mask; return pownPosX[j].Pow(pownPosN[j]); }
     [Benchmark] public D PownNeg() { int j = tick++ & Mask; return pownNegX[j].Pow(pownNegN[j]); }
+    [Benchmark] public D Compound() { int j = tick++ & Mask; return compoundX[j].Compound(compoundN[j]); }
 }
