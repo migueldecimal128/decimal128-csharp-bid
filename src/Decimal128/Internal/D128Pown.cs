@@ -143,43 +143,78 @@ internal static class D128Pown
     private static d128 pownFNZ_powGE3(d128 x, int n, Round rounding, context? ctxnull)
     {
         verify("", n >= 3);
-        bool resultSign = d128.d128_signFlag(x) && (n & 1) != 0;
-        // Left-to-right binary exponentiation in the 48-digit D48 domain, rounded once
-        // into the result (the round-once discipline of pow).
-        D48 m = D128LogD48.d48_fromD128(x, d128.d128_signFlag(x));
+        return pown_d48Positive(D128LogD48.d48_fromD128(x, d128_signFlag(x)), n, pownPositiveExact(x, n), rounding, ctxnull);
+    }
+
+    // --- D48-base bodies (shared with compound, CompoundD48OnePlusXWorkOrder.md CX-2) ---
+
+    // Left-to-right binary exponentiation m^n (n >= 1; n = 1 returns m) in the
+    // 48-digit D48 domain. Stops at the first guard-band crossing and returns that
+    // value: the caller tests d48_qExp against POWN_QEXP_OVER / POWN_QEXP_UNDER.
+    internal static D48 pown_d48Ladder(D48 m, long n)
+    {
+        if (n == 1L) { return m; }   // the top-bit shift needs n >= 2
         D48 z = m;
-        long bit = 1L << (62 - System.Numerics.BitOperations.LeadingZeroCount((ulong)(long)n));
+        long bit = 1L << (62 - System.Numerics.BitOperations.LeadingZeroCount((ulong)n));
         while (bit != 0)
         {
             z = D48.d48_square(z);
-            if (((long)n & bit) != 0)
+            if ((n & bit) != 0)
             {
                 z = D48.d48_multiply(z, m);
             }
-            if (D48.d48_qExp(z) > POWN_QEXP_OVER) { return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull); }
-            if (D48.d48_qExp(z) < POWN_QEXP_UNDER) { return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull); }
+            if ((D48.d48_qExp(z) > POWN_QEXP_OVER) || (D48.d48_qExp(z) < POWN_QEXP_UNDER)) { return z; }
             bit >>= 1;
         }
-        // No boundary test: pown n >= 3 has no exact rule to gate (an exact x^n never
-        // leaves 48 digits, so the ladder never rounded it), so z is rounded as is (the
-        // documented 1-ulp gap near 1). Its tail can still fall below 48 digits and land
-        // z on a decimal128 point: Inexact comes from the operands, not z.
+        return z;
+    }
+
+    // m^n for n >= 2 over D48, rounded once into decimal128. `exact` says the true
+    // power is exact in decimal128 (pownPositiveExact): no exact rule gates the ladder
+    // (an exact power never leaves 48 digits, so the ladder never rounded it), so z is
+    // rounded as is -- the documented 1-ulp gap near 1. Its tail can still fall below
+    // 48 digits and land z on a decimal128 point: Inexact comes from the operands, not z.
+    internal static d128 pown_d48Positive(D48 m, long n, bool exact, Round rounding, context? ctxnull)
+    {
+        verify("", n >= 2);
+        bool resultSign = D48.d48_signFlag(m) && (n & 1) != 0;
+        D48 z = pown_d48Ladder(m, n);
+        if (D48.d48_qExp(z) > POWN_QEXP_OVER) { return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull); }
+        if (D48.d48_qExp(z) < POWN_QEXP_UNDER) { return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull); }
         d128 r = D48Decide.finalizeD48_ctxnull(z, rounding, ctxnull);
-        return pownPositiveExact(x, n) ? r : D48Decide.d48_forceInexact(r, ctxnull);
+        return exact ? r : D48Decide.d48_forceInexact(r, ctxnull);
+    }
+
+    // 1/m^absPow (absPow >= 1) over D48: ladder on absPow, one D48 divide 1/z, one
+    // final rounding. The caller has already run the exact rule, so the result is
+    // inexact. The guard bands are inverted: a huge z means 1/z fully underflows, a
+    // tiny z means 1/z overflows.
+    internal static d128 pown_d48Negative(D48 m, long absPow, Round rounding, context? ctxnull)
+    {
+        verify("", absPow >= 1);
+        bool resultSign = D48.d48_signFlag(m) && (absPow & 1) != 0;
+        D48 z = pown_d48Ladder(m, absPow);
+        if (D48.d48_qExp(z) > POWN_QEXP_OVER) { return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull); }
+        if (D48.d48_qExp(z) < POWN_QEXP_UNDER) { return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull); }
+        d128 r = D48Decide.finalizeD48_ctxnull(D48Div.d48_divide(D48.d48_fromInt32(1), z), rounding, ctxnull);
+        return D48Decide.d48_forceInexact(r, ctxnull);
     }
 
     private static readonly System.UInt128 POW10_34 = new System.UInt128(0x0001_ED09_BEAD_87C0UL, 0x378D_8E64_0000_0000UL);
 
-    // True if x^n (n >= 3) has at most 34 significant digits, i.e. is exact in
+    // True if x^n (n >= 2) has at most 34 significant digits, i.e. is exact in
     // decimal128 before range limits: c'^n < 10^34 with c' the coefficient of x
     // stripped of trailing zeros (c' not a multiple of 10, so neither is c'^n).
-    private static bool pownPositiveExact(d128 x, int n)
+    private static bool pownPositiveExact(d128 x, int n) => pown_positiveExactCoeff(d128_u128(x).Value, n);
+
+    // pownPositiveExact on a coefficient: c^n has at most 34 significant digits.
+    internal static bool pown_positiveExactCoeff(System.UInt128 cIn, long n)
     {
-        System.UInt128 c = d128.d128_u128(x).Value;
+        System.UInt128 c = cIn;
         while (c % 10 == 0) { c /= 10; }
         if (c == 1) { return true; }
         System.UInt128 p = 1;
-        for (int i = 0; i < n; i++)   // c >= 2: at most 113 rounds before p >= 10^34
+        for (long i = 0; i < n; i++)   // c >= 2: at most 113 rounds before p >= 10^34
         {
             U256 t = U256Mul.mul_256_128x128((long)(ulong)p, (long)(ulong)(p >> 64), (long)(ulong)c, (long)(ulong)(c >> 64));
             if (((t.dw2 | t.dw3) != 0L) || (t.lo >= POW10_34)) { return false; }
@@ -193,14 +228,20 @@ internal static class D128Pown
         return (int)System.Math.Max(-1_000_000_000L, System.Math.Min(1_000_000_000L, v));
     }
 
-    // Exact 1/x^m (m >= 2) when it exists in decimal128, else null. Strip x's trailing
+    // Exact 1/x^m (m >= 1) when it exists in decimal128, else null. Strip x's trailing
     // zeros: x = c'*10^e. 1/x^m is a terminating decimal iff c' = 2^a or 5^b (or 1), and
     // fits 34 digits iff a*m <= 48 (5^48 < 10^34) or b*m <= 112 (2^112 < 10^34). The
     // result takes the exponent closest to the preferred n*Q(x). m is |n| as a long
     // (CS-9: up to 2^31).
-    private static d128? pownNegativeExact(d128 x, long m, Round rounding, context? ctxnull)
+    private static d128? pownNegativeExact(d128 x, long m, Round rounding, context? ctxnull) =>
+        pown_negativeExactCoeff(d128_signFlag(x), d128_u128(x).Value, d128_qExp(x), d128_qExp(x), m, rounding, ctxnull);
+
+    // pownNegativeExact on a value +-c*10^qExp (m >= 1); an exact result takes the
+    // exponent nearest -m*preferredBaseQExp (the base's quantum exponent before any
+    // trailing zeros were stripped).
+    internal static d128? pown_negativeExactCoeff(bool xSign, System.UInt128 c, int qExp, int preferredBaseQExp, long m,
+                                                  Round rounding, context? ctxnull)
     {
-        System.UInt128 c = d128.d128_u128(x).Value;
         int p2 = (int)System.UInt128.TrailingZeroCount(c);
         System.UInt128 odd = c >> p2;
         int q5 = 0;
@@ -209,7 +250,7 @@ internal static class D128Pown
         int t = System.Math.Min(p2, q5);
         long a = p2 - t;                         // power of two left after stripping tens
         long b = q5 - t;                         // power of five left (a and b are not both > 0)
-        long e = (long)d128.d128_qExp(x) + t;
+        long e = (long)qExp + t;
         System.UInt128 coeff = 1;
         long k = 0;                              // 1/x^m = coeff * 10^(-k - e*m)
         if (a > 0)
@@ -224,14 +265,12 @@ internal static class D128Pown
             coeff = (System.UInt128)1 << (int)(b * m);
             k = b * m;
         }
-        bool sign = d128.d128_signFlag(x) && ((m & 1) != 0);
+        bool sign = xSign && ((m & 1) != 0);
         return D48Decide.d48_exactWithPreferred(sign, new U128(coeff), saturate(-k - e * m),
-                                                saturate(-m * (long)d128.d128_qExp(x)), rounding, ctxnull);
+                                                saturate(-m * (long)preferredBaseQExp), rounding, ctxnull);
     }
 
-    // pown for n <= -2 over D48: ladder on |n|, one D48 divide 1/z, one final rounding.
-    // The guard bands are inverted: a huge z means 1/z fully underflows, a tiny z means
-    // 1/z overflows.
+    // pown for n <= -2: the exact rule, else pown_d48Negative.
     private static d128 pownFNZ_negative_d48(d128 x, int n, Round rounding, context? ctxnull)
     {
         verify("", n <= -2);
@@ -241,24 +280,7 @@ internal static class D128Pown
         {
             return exact.Value;
         }
-        bool resultSign = d128.d128_signFlag(x) && (absPow & 1) != 0;
-        D48 m = D128LogD48.d48_fromD128(x, d128.d128_signFlag(x));
-        D48 z = m;
-        long bit = 1L << (62 - System.Numerics.BitOperations.LeadingZeroCount((ulong)absPow));
-        while (bit != 0)
-        {
-            z = D48.d48_square(z);
-            if ((absPow & bit) != 0)
-            {
-                z = D48.d48_multiply(z, m);
-            }
-            if (D48.d48_qExp(z) > POWN_QEXP_OVER) { return finalizeUnderflowFullySwamped(resultSign, rounding, ctxnull); }
-            if (D48.d48_qExp(z) < POWN_QEXP_UNDER) { return finalizeOverflow_ctxnull(resultSign, rounding, ctxnull); }
-            bit >>= 1;
-        }
-        // The exact rule ran first, so 1/x^m is inexact.
-        d128 r = D48Decide.finalizeD48_ctxnull(D48Div.d48_divide(D48.d48_fromInt32(1), z), rounding, ctxnull);
-        return D48Decide.d48_forceInexact(r, ctxnull);
+        return pown_d48Negative(D128LogD48.d48_fromD128(x, d128_signFlag(x)), absPow, rounding, ctxnull);
     }
 
     // --- exact builders ---
