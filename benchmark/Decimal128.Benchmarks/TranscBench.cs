@@ -1,0 +1,85 @@
+// Transcendental microbenchmark (D48CsharpWorkOrder.md CS-12): exp, exp10, ln, log10,
+// pow and pown through the public ties-to-even methods, each over its 64-input pool
+// from decimal128-resources/d48/bench_pool.txt (the same pools every port's D48 bench
+// runs). Outside CI; D38 numbers in Phase 0b, D48 in Phase 5.
+//
+// A loop-carried counter masked by 63 cycles one input per call, so the whole pool is
+// swept across BenchmarkDotNet's invocations and the JIT cannot hoist the call; each
+// method returns its result. [MemoryDiagnoser] reports bytes / op (CS-16).
+//
+// The job (4 warmup, 15 iterations, one launch) is set in Program.Main with the
+// InProcess toolchain: BenchmarkDotNet 0.15.8 can't name the 11.0 runtime that a
+// local roll-forward run uses, so it can't build its usual child process.
+//
+// Build & run:  dotnet run -c Release -- transc
+
+using System.IO;
+using System.Runtime.CompilerServices;
+using BenchmarkDotNet.Attributes;
+using D = Decimal128.Decimal128;
+
+[MemoryDiagnoser]
+public class TranscBench
+{
+    const int Pool = 64;            // inputs per op (a power of two, so `& Mask`)
+    const int Mask = Pool - 1;
+
+    int tick;
+
+    readonly D[] expX = new D[Pool], exp10X = new D[Pool], lnX = new D[Pool], log10X = new D[Pool];
+    readonly D[] powX = new D[Pool], powY = new D[Pool];
+    readonly D[] pownPosX = new D[Pool], pownNegX = new D[Pool];
+    readonly int[] pownPosN = new int[Pool], pownNegN = new int[Pool];
+
+    static string PoolPath([CallerFilePath] string thisFile = "")
+        => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "resources", "d48", "bench_pool.txt"));
+
+    [GlobalSetup]
+    public void Setup()
+    {
+        var count = new Dictionary<string, int>();
+        foreach (string raw in File.ReadLines(PoolPath()))
+        {
+            string line = raw.Trim();
+            if ((line.Length == 0) || line.StartsWith('#'))
+            {
+                continue;
+            }
+            string[] f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            string op = f[0];
+            int i = count.TryGetValue(op, out int c) ? c : 0;
+            if (i >= Pool)
+            {
+                throw new InvalidDataException($"bench_pool.txt: more than {Pool} {op} lines");
+            }
+            count[op] = i + 1;
+            D x = D.Parse(f[1]);
+            switch (op)
+            {
+                case "exp": expX[i] = x; break;
+                case "exp10": exp10X[i] = x; break;
+                case "ln": lnX[i] = x; break;
+                case "log10": log10X[i] = x; break;
+                case "pow": powX[i] = x; powY[i] = D.Parse(f[2]); break;
+                case "pown_pos": pownPosX[i] = x; pownPosN[i] = int.Parse(f[2]); break;
+                case "pown_neg": pownNegX[i] = x; pownNegN[i] = int.Parse(f[2]); break;
+                default: throw new InvalidDataException($"bench_pool.txt: unknown op {op}");
+            }
+        }
+        foreach (string op in new[] { "exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg" })
+        {
+            if (!count.TryGetValue(op, out int n) || (n != Pool))
+            {
+                throw new InvalidDataException($"bench_pool.txt: {op} has {(count.TryGetValue(op, out int m) ? m : 0)} lines, want {Pool}");
+            }
+        }
+    }
+
+    [Benchmark] public D Exp() => expX[tick++ & Mask].Exp();
+    [Benchmark] public D Exp10() => exp10X[tick++ & Mask].Exp10();
+    [Benchmark] public D Ln() => lnX[tick++ & Mask].Ln();
+    [Benchmark] public D Log10() => log10X[tick++ & Mask].Log10();
+    [Benchmark] public D Pow() { int j = tick++ & Mask; return powX[j].Pow(powY[j]); }
+    [Benchmark] public D PownPos() { int j = tick++ & Mask; return pownPosX[j].Pow(pownPosN[j]); }
+    [Benchmark] public D PownNeg() { int j = tick++ & Mask; return pownNegX[j].Pow(pownNegN[j]); }
+}

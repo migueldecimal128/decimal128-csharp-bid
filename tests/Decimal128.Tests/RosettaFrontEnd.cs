@@ -111,24 +111,41 @@ public partial class RosettaTests
         if (t.Length > 0 && t[t.Length - 1] == ']') t = t.Substring(0, t.Length - 1);
         return Convert.ToUInt64(t, 16);
     }
-    private static RosettaCase parseNativeLine(string line)
+    internal sealed class NativeParseException : Exception
+    {
+        internal NativeParseException(string message) : base(message) { }
+    }
+
+    // A native line is active unless blank or a // comment. Counted here without the
+    // parser, so a line the parser drops shows up as a count mismatch.
+    private static bool isActiveNativeLine(string line)
+    {
+        string t = line.Trim();
+        return (t.Length != 0) && !t.StartsWith("//");
+    }
+
+    // One active native line; `where` is "file:line". The case's Text is prefixed with
+    // it. A malformed active line throws with its location instead of being dropped.
+    private static RosettaCase parseNativeLine(string line, string where)
     {
         line = line.Trim();
-        if (line == "" || line.StartsWith("//"))
-        {
-            return null!;
-        }
         int arrow = line.IndexOf("->");
-        if (arrow < 0) return null!;
+        if (arrow < 0)
+        {
+            throw new NativeParseException($"{where}: native: missing '->' in line: {line}");
+        }
         string leftPart = line.Substring(0, arrow).Trim();
         string rightPart = line.Substring(arrow + 2).Trim();
         string[] left = leftPart.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         string[] right = rightPart.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
-        if (left.Length < 2 || right.Length < 1) return null!;
+        if ((left.Length < 2) || (right.Length < 1))
+        {
+            throw new NativeParseException($"{where}: native: need 'op rounding operands... -> result [flags]': {line}");
+        }
         var c = new RosettaCase
         {
             Src = Source.Native,
-            Text = line,
+            Text = where + ": " + line,
             Operation = left[0],
             Rounding = left[1],
             Result = right[0]
@@ -143,16 +160,29 @@ public partial class RosettaTests
 
     internal static List<RosettaCase> loadNativeFile(string path)
     {
+        string name = Path.GetFileName(path);
         var list = new List<RosettaCase>();
+        int number = 0;
         foreach (var line in File.ReadLines(path))
         {
-            var c = parseNativeLine(line);
-            if (c != null)
+            number++;
+            if (isActiveNativeLine(line))
             {
-                list.Add(c);
+                list.Add(parseNativeLine(line, $"{name}:{number}"));
             }
         }
         return list;
+    }
+
+    // The number of active lines in a native file, counted without the parser.
+    internal static int nativeActiveLines(string path)
+    {
+        int n = 0;
+        foreach (var line in File.ReadLines(path))
+        {
+            if (isActiveNativeLine(line)) n++;
+        }
+        return n;
     }
 
     private static string dectestConditionsToFlags(string[] words, int startIndex)

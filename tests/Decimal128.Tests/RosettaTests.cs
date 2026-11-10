@@ -2,6 +2,7 @@ using System;
 using System.IO;
 using System.Text;
 using System.Collections.Generic;
+using System.Linq;
 using System.Runtime.CompilerServices;
 using Xunit;
 using Xunit.Abstractions;
@@ -832,6 +833,8 @@ public partial class RosettaTests
             if (shouldSkip(c))
             {
                 res.Total--;
+                res.Skipped++;
+                res.SkippedCases.Add(c.Text);
                 continue;
             }
             var (outc, diag) = dispatch(c);
@@ -842,6 +845,7 @@ public partial class RosettaTests
                     break;
                 case Outcome.Fail:
                     res.Failed++;
+                    RosettaResult.tally(res.FailedByOp, c.Operation);
                     if (res.Failures.Count < 50)
                     {
                         res.Failures.Add(c.Text + " :: " + diag);
@@ -849,38 +853,27 @@ public partial class RosettaTests
                     break;
                 case Outcome.Unsupported:
                     res.Unsupported++;
+                    RosettaResult.tally(res.UnsupportedByOp, c.Operation);
                     break;
             }
         }
         return res;
     }
 
-    [Fact]
-    public void TestRosettaNative()
+    // native.index minus this port's exclusions (NativeCorpus.cs), one test per file.
+    public static IEnumerable<object[]> NativeFiles => NativeRun.Files("core");
+
+    [Theory]
+    [MemberData(nameof(NativeFiles))]
+    public void TestRosettaNative(string file)
     {
-        // native.index minus this port's exclusions (NativeCorpus.cs).
-        var files = NativeCorpus.Files(ResourcesPath, "core", output.WriteLine);
-        var total = new RosettaResult();
-        foreach (var f in files)
-        {
-            var cases = loadNativeFile(f);
-            var r = runRosetta(cases);
-            total.Total += r.Total;
-            total.Passed += r.Passed;
-            total.Failed += r.Failed;
-            total.Unsupported += r.Unsupported;
-            total.Failures.AddRange(r.Failures);
-        }
-        output.WriteLine($"native corpus: {total.Total} cases - {total.Passed} passed, {total.Unsupported} unsupported, {total.Failed} failed");
-        if (total.Failed != 0)
-        {
-            foreach (var fail in total.Failures)
-            {
-                output.WriteLine("FAIL: " + fail);
-            }
-        }
-        Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed > 0);
+        NativeRun.Check("core", file, runRosetta, NativeRun.CoreNotExposed, output.WriteLine);
+    }
+
+    [Fact]
+    public void TestRosettaNativeSelection()
+    {
+        NativeRun.CheckSelection("core", output.WriteLine);
     }
 
     [Fact]
@@ -898,7 +891,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed > 0);
+        Assert.True(r.Passed >= 368, $"dqEncode: {r.Passed} passed, floor 368"); // exact at D48 Phase 0b
     }
 
     [Fact]
@@ -910,6 +903,9 @@ public partial class RosettaTests
         {
             files.AddRange(Directory.GetFiles(dectestDir, ext));
         }
+        // On a case-insensitive filesystem (macOS) both patterns match every file; run
+        // each once, so the counts (and floors) are the same on every platform.
+        files = files.Distinct().ToList();
         Assert.NotEmpty(files);
         var total = new RosettaResult();
         foreach (var f in files)
@@ -933,7 +929,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed > 0);
+        Assert.True(total.Passed >= 10955, $"dectest: {total.Passed} passed, floor 10955"); // exact at D48 Phase 0b
     }
 
     [Fact]
@@ -967,7 +963,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed > 0);
+        Assert.True(total.Passed >= 24602, $"fptest: {total.Passed} passed, floor 24602"); // exact at D48 Phase 0b
     }
 
     [Fact]
@@ -990,6 +986,6 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed > 0);
+        Assert.True(r.Passed >= 19515, $"intel: {r.Passed} passed, floor 19515"); // exact at D48 Phase 0b
     }
 }

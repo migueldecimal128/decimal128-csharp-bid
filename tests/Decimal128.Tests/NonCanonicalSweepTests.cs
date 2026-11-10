@@ -83,6 +83,7 @@ public class NonCanonicalSweepTests
         ("max", D128MinMax.d128_maximum),
         ("minMag", D128MinMax.d128_minimumMagnitude),
         ("maxMagNum", D128MinMax.d128_maximumMagnitudeNumber),
+        ("pow", (x, y) => D128Pow.d128_pow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null)),
     };
 
     private static readonly (string name, Func<d128, d128> f)[] unaryOps =
@@ -96,6 +97,13 @@ public class NonCanonicalSweepTests
         ("scaleB+3", x => D128LogBScaleB.d128_scaleB_ctxnull(x, 3, null)),
         ("sqrt", x => D128Sqrt.d128_sqrt_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
         ("exp", x => D128Exp.d128_exp_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
+        ("exp10", x => D128Exp.d128_exp10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
+        ("ln", x => D128Log.d128_ln_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
+        ("log10", x => D128Log.d128_log10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
+        ("pown+3", x => D128Pown.d128_pown_rnd_ctxnull(x, 3, Round.ROUND_TIES_TO_EVEN, null)),
+        ("pown-2", x => D128Pown.d128_pown_rnd_ctxnull(x, -2, Round.ROUND_TIES_TO_EVEN, null)),
+        ("rootn+3", x => D128Rootn.d128_rootn_rnd_ctxnull(x, 3, Round.ROUND_TIES_TO_EVEN, null)),
+        ("rootn-2", x => D128Rootn.d128_rootn_rnd_ctxnull(x, -2, Round.ROUND_TIES_TO_EVEN, null)),
     };
 
     [Fact]

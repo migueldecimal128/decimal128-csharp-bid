@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <!-- verify (Internal/Verify.cs) is armed in Debug only; Release ships without it. -->
+  <PropertyGroup Condition="'$(Configuration)' == 'Debug'">
+    <DefineConstants>$(DefineConstants);VERIFY_ENABLED</DefineConstants>
+  </PropertyGroup>
+
 </Project>

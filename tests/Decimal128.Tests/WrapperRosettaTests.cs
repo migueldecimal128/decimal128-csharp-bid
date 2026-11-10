@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using System.IO;
 using System.Text;
 using Xunit;
@@ -994,6 +995,8 @@ public class WrapperRosettaTests
             if (RosettaTests.shouldSkip(c))
             {
                 res.Total--;
+                res.Skipped++;
+                res.SkippedCases.Add(c.Text);
                 continue;
             }
             var (outc, diag) = dispatch(c);
@@ -1004,6 +1007,7 @@ public class WrapperRosettaTests
                     break;
                 case Outcome.Fail:
                     res.Failed++;
+                    RosettaResult.tally(res.FailedByOp, c.Operation);
                     if (res.Failures.Count < 50)
                     {
                         res.Failures.Add(c.Text + " :: " + diag);
@@ -1011,6 +1015,7 @@ public class WrapperRosettaTests
                     break;
                 case Outcome.Unsupported:
                     res.Unsupported++;
+                    RosettaResult.tally(res.UnsupportedByOp, c.Operation);
                     break;
             }
         }
@@ -1031,24 +1036,20 @@ public class WrapperRosettaTests
 
     // MARK: - Gates (public API, gate 0 failures)
 
-    [Fact]
-    public void TestWrapperRosettaNative()
+    // native.index minus this port's wrapper exclusions (NativeCorpus.cs), one test per file.
+    public static IEnumerable<object[]> NativeFiles => NativeRun.Files("wrapper");
+
+    [Theory]
+    [MemberData(nameof(NativeFiles))]
+    public void TestWrapperRosettaNative(string file)
     {
-        // native.index minus this port's wrapper exclusions (NativeCorpus.cs).
-        var files = NativeCorpus.Files(RosettaTests.ResourcesPath, "wrapper", output.WriteLine);
-        var total = new RosettaResult();
-        foreach (var f in files)
-        {
-            var r = run(RosettaTests.loadNativeFile(f));
-            total.Total += r.Total;
-            total.Passed += r.Passed;
-            total.Failed += r.Failed;
-            total.Unsupported += r.Unsupported;
-            total.Failures.AddRange(r.Failures);
-        }
-        report("native", total);
-        Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed > 0);
+        NativeRun.Check("wrapper", file, run, NativeRun.WrapperNotExposed, output.WriteLine);
+    }
+
+    [Fact]
+    public void TestWrapperRosettaNativeSelection()
+    {
+        NativeRun.CheckSelection("wrapper", output.WriteLine);
     }
 
     [Fact]
@@ -1058,7 +1059,7 @@ public class WrapperRosettaTests
         var r = run(RosettaTests.loadDectestFile(path));
         report("dqEncode", r);
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed > 0);
+        Assert.True(r.Passed >= 368, $"wrapper dqEncode: {r.Passed} passed, floor 368"); // exact at D48 Phase 0b
     }
 
     [Fact]
@@ -1070,6 +1071,9 @@ public class WrapperRosettaTests
         {
             files.AddRange(Directory.GetFiles(dectestDir, ext));
         }
+        // On a case-insensitive filesystem (macOS) both patterns match every file; run
+        // each once, so the counts (and floors) are the same on every platform.
+        files = files.Distinct().ToList();
         Assert.NotEmpty(files);
         var total = new RosettaResult();
         foreach (var f in files)
@@ -1084,7 +1088,7 @@ public class WrapperRosettaTests
         }
         report("dectest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed > 0);
+        Assert.True(total.Passed >= 9942, $"wrapper dectest: {total.Passed} passed, floor 9942"); // exact at D48 Phase 0b
     }
 
     [Fact]
@@ -1111,7 +1115,7 @@ public class WrapperRosettaTests
         }
         report("fptest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed > 0);
+        Assert.True(total.Passed >= 20415, $"wrapper fptest: {total.Passed} passed, floor 20415"); // exact at D48 Phase 0b
     }
 
     [Fact]
@@ -1127,6 +1131,6 @@ public class WrapperRosettaTests
         var r = run(cases);
         report("intel", r);
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed > 0);
+        Assert.True(r.Passed >= 18838, $"wrapper intel: {r.Passed} passed, floor 18838"); // exact at D48 Phase 0b
     }
 }

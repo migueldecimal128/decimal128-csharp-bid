@@ -35,5 +35,14 @@ public class RosettaResult
     public int Passed { get; set; }
     public int Failed { get; set; }
     public int Unsupported { get; set; }
+    public int Skipped { get; set; } // shouldSkip hits; not in Total
     public List<string> Failures { get; set; } = new();
+    public SortedDictionary<string, int> FailedByOp { get; } = new(System.StringComparer.Ordinal);
+    public SortedDictionary<string, int> UnsupportedByOp { get; } = new(System.StringComparer.Ordinal);
+    public List<string> SkippedCases { get; } = new();
+
+    internal static void tally(SortedDictionary<string, int> byOp, string op)
+    {
+        byOp[op] = byOp.TryGetValue(op, out int n) ? (n + 1) : 1;
+    }
 }

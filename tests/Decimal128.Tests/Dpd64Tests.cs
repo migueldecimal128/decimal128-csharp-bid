@@ -111,7 +111,9 @@ public class Dpd64Tests
             ulong intVal = ReadBigEndianU64(bBytes, off);
 
             d128 decoded = d128_from_dpd64(dpd);
-            d128 expected = d128.decimalFNZ_64x64(false, 0, unchecked((long)intVal), 0);
+            d128 expected = (intVal == 0)
+                ? d128.d128_zero(false, 0)
+                : d128.decimalFNZ_64x64(false, 0, unchecked((long)intVal), 0);
             Assert.True(d128.d128_bitwiseEQ(decoded, expected),
                 $"telco dpd64 mismatch at record {i}: dpd=0x{dpd:X16} int={intVal}");
         }

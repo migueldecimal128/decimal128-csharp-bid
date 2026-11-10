@@ -163,6 +163,7 @@ public class Program
     //   feasible bands are selected by category (each swept method is tagged with
     //   the profiles it belongs to); the same env var (inherited by BDN's child
     //   process) drives [GlobalSetup]'s band loading.
+    // `dotnet run -c Release -- transc` → the transcendental pools (TranscBench).
     public static void Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "swept")
@@ -171,6 +172,14 @@ public class Program
             var cfg = DefaultConfig.Instance.AddFilter(new AnyCategoriesFilter(new[] { profile }))
                 .AddExporter(BenchmarkDotNet.Exporters.Json.JsonExporter.Full);   // → Artifacts/results/*-report-full.json for emit_csharp.py
             BenchmarkRunner.Run<SweptBench>(cfg);
+            return;
+        }
+        if (args.Length > 0 && args[0] == "transc")
+        {
+            var job = Job.Default.WithStrategy(RunStrategy.Throughput).WithWarmupCount(4)
+                .WithIterationCount(15).WithLaunchCount(1)
+                .WithToolchain(BenchmarkDotNet.Toolchains.InProcess.Emit.InProcessEmitToolchain.Instance);
+            BenchmarkRunner.Run<TranscBench>(DefaultConfig.Instance.AddJob(job));
             return;
         }
         BenchmarkRunner.Run<D128VsSystemDecimal>();
