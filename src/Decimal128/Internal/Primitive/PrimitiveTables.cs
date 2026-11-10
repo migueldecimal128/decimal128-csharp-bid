@@ -1,5 +1,5 @@
 // Shared read-only power-of-ten tables (PrimitiveLayer.md §4.5, D16): 10^0..10^77
-// and 5^0..5^13, plus low-bit masks.
+// (regions A/B), 10^78..10^96 (region C, D48) and 5^0..5^13, plus low-bit masks.
 
 using System;
 using System.Runtime.CompilerServices;
@@ -197,6 +197,80 @@ internal static class PrimitiveTables
     {
         verify("", p <= 13);
         return POW5_64[p & POW5_BCE];
+    }
+
+    // Region C (D48CsharpWorkOrder.md CS-4; Swift D128_POW10_320_DW, Java POW10_320):
+    // 10^78..10^96 as five ascending dwords per entry, at [5i .. 5i+4] for i = p - 78,
+    // read only at their own width (U320Pow10, U320Mul). A separate store from POW10,
+    // whose UInt128 entries can't hold a five-dword value; padded to 32 entries so
+    // `i & POW10_320_BCE` keeps every read in bounds. Computed from exact integers;
+    // equal to the other ports' region C.
+    public const int POW10_320_BCE = 0x1F;
+
+    private static readonly long[] POW10_320 = new long[160]
+    {
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xA9F4D2505E3A4000UL), unchecked((long)0xE3569326C7843372UL), unchecked((long)0xA2DBF142DFCC7AB6UL), unchecked((long)0x0000000000000008UL), // 10^78
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xA3903723AE468000UL), unchecked((long)0xE161BF83CB2A027AUL), unchecked((long)0x5C976C9CBDFCCB24UL), unchecked((long)0x0000000000000056UL), // 10^79
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x63A22764CEC10000UL), unchecked((long)0xCDD17B25EFA418CAUL), unchecked((long)0x9DEA3E1F6BDFEF70UL), unchecked((long)0x000000000000035FUL), // 10^80
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xE45589F0138A0000UL), unchecked((long)0x0A2ECF7B5C68F7E7UL), unchecked((long)0x2B266D3A36BF5A68UL), unchecked((long)0x00000000000021BCUL), // 10^81
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xEB576360C3640000UL), unchecked((long)0x65D41AD19C19AF0EUL), unchecked((long)0xAF80444623798810UL), unchecked((long)0x0000000000015159UL), // 10^82
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x3169E1C7A1E80000UL), unchecked((long)0xFA490C301900D695UL), unchecked((long)0xDB02AABD62BF50A3UL), unchecked((long)0x00000000000D2D80UL), // 10^83
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xEE22D1CC53100000UL), unchecked((long)0xC6DA79E0FA0861D3UL), unchecked((long)0x8E1AAB65DB792667UL), unchecked((long)0x000000000083C708UL), // 10^84
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x4D5C31FB3EA00000UL), unchecked((long)0xC488C2C9C453D247UL), unchecked((long)0x8D0AB1FA92BB800DUL), unchecked((long)0x000000000525C655UL), // 10^85
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0599F3D072400000UL), unchecked((long)0xAD579BE1AB4636C9UL), unchecked((long)0x826AF3C9BB530089UL), unchecked((long)0x000000003379BF57UL), // 10^86
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x3803862476800000UL), unchecked((long)0xC56C16D0B0BE23DAUL), unchecked((long)0x182D85E1513E0560UL), unchecked((long)0x0000000202C1796BUL), // 10^87
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x30233D6CA1000000UL), unchecked((long)0xB638E426E76D6686UL), unchecked((long)0xF1C73ACD2C6C35C7UL), unchecked((long)0x000000141B8EBE2EUL), // 10^88
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xE160663E4A000000UL), unchecked((long)0x1E38E9850A46013DUL), unchecked((long)0x71C84C03BC3A19CDUL), unchecked((long)0x000000C913936DD5UL), // 10^89
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xCDC3FE6EE4000000UL), unchecked((long)0x2E391F3266BC0C6AUL), unchecked((long)0x71D2F8255A450203UL), unchecked((long)0x000007DAC3C24A56UL), // 10^90
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x09A7F054E8000000UL), unchecked((long)0xCE3B37F803587C2CUL), unchecked((long)0x723DB17586B2141FUL), unchecked((long)0x00004E8BA596E760UL), // 10^91
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x608F635110000000UL), unchecked((long)0x0E502FB02174D9B8UL), unchecked((long)0x7668EE9742F4C93EUL), unchecked((long)0x0003117477E509C4UL), // 10^92
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xC599E12AA0000000UL), unchecked((long)0x8F21DCE14E908133UL), unchecked((long)0xA01951E89D8FDC6CUL), unchecked((long)0x001EAE8CAEF261ACUL), // 10^93
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xB802CBAA40000000UL), unchecked((long)0x9752A0CD11A50C05UL), unchecked((long)0x40FD3316279E9C3DUL), unchecked((long)0x0132D17ED577D0BEUL), // 10^94
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x301BF4A680000000UL), unchecked((long)0xE93A4802B0727839UL), unchecked((long)0x89E3FEDD8C321A67UL), unchecked((long)0x0BFC2EF456AE276EUL), // 10^95
+        unchecked((long)0x0000000000000000UL), unchecked((long)0xE1178E8100000000UL), unchecked((long)0x1C46D01AE478B23BUL), unchecked((long)0x62E7F4A779F5080FUL), unchecked((long)0x77D9D58B62CD8A51UL), // 10^96
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+        unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL), // padding
+    };
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long pow10_320_dw0(int i)
+    {
+        return POW10_320[(i & POW10_320_BCE) * 5];
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long pow10_320_dw1(int i)
+    {
+        return POW10_320[(i & POW10_320_BCE) * 5 + 1];
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long pow10_320_dw2(int i)
+    {
+        return POW10_320[(i & POW10_320_BCE) * 5 + 2];
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long pow10_320_dw3(int i)
+    {
+        return POW10_320[(i & POW10_320_BCE) * 5 + 3];
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static long pow10_320_dw4(int i)
+    {
+        return POW10_320[(i & POW10_320_BCE) * 5 + 4];
     }
 
     // pow10U128 is the whole 10^p value as a U128 (p <= 38).
