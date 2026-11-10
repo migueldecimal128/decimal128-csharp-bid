@@ -34,6 +34,8 @@ public class TranscBench
     static string PoolPath([CallerFilePath] string thisFile = "")
         => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "resources", "d48", "bench_pool.txt"));
 
+    static readonly string[] Ops = { "exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg" };
+
     [GlobalSetup]
     public void Setup()
     {
@@ -47,6 +49,12 @@ public class TranscBench
             }
             string[] f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             string op = f[0];
+            // A pool for an op this bench doesn't run is skipped, as in every port: the
+            // shared pool file can grow without breaking a port pinned to older resources.
+            if (Array.IndexOf(Ops, op) < 0)
+            {
+                continue;
+            }
             int i = count.TryGetValue(op, out int c) ? c : 0;
             if (i >= Pool)
             {
@@ -63,10 +71,10 @@ public class TranscBench
                 case "pow": powX[i] = x; powY[i] = D.Parse(f[2]); break;
                 case "pown_pos": pownPosX[i] = x; pownPosN[i] = int.Parse(f[2]); break;
                 case "pown_neg": pownNegX[i] = x; pownNegN[i] = int.Parse(f[2]); break;
-                default: throw new InvalidDataException($"bench_pool.txt: unknown op {op}");
+                default: throw new InvalidOperationException($"no pool slot for {op}");
             }
         }
-        foreach (string op in new[] { "exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg" })
+        foreach (string op in Ops)
         {
             if (!count.TryGetValue(op, out int n) || (n != Pool))
             {
