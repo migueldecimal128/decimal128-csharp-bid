@@ -377,6 +377,7 @@ public partial class RosettaTests
     private static readonly HashSet<string> intelInclude = new()
     {
         "bid128_abs", "bid128_add", "bid128_class", "bid128_copySign", "bid128_div", "bid128_fma",
+        "bid128_exp", "bid128_exp10", "bid128_expm1", "bid128_log", "bid128_log10", "bid128_log1p",
         "bid128_isFinite", "bid128_isInf", "bid128_isNaN", "bid128_isNormal", "bid128_isSignaling",
         "bid128_isSigned", "bid128_isSubnormal", "bid128_isZero", "bid128_maxnum", "bid128_maxnum_mag",
         "bid128_minnum", "bid128_minnum_mag", "bid128_mul", "bid128_nextdown", "bid128_nextup",
@@ -425,7 +426,9 @@ public partial class RosettaTests
     private static int getIntelOpCount(string op)
     {
         if (op == "bid128_fma") return 3;
-        if (op == "bid128_abs" || op == "bid128_class" || op.StartsWith("bid128_is") || op.StartsWith("bid128_round_integral_") || op == "bid128_sqrt" || op.StartsWith("bid128_to_int64_") || op.StartsWith("bid128_to_uint64_") || op == "bid128_quantexp") return 1;
+        if (op == "bid128_abs" || op == "bid128_class" || op.StartsWith("bid128_is") || op.StartsWith("bid128_round_integral_") || op == "bid128_sqrt" || op.StartsWith("bid128_to_int64_") || op.StartsWith("bid128_to_uint64_") || op == "bid128_quantexp"
+            || op == "bid128_exp" || op == "bid128_exp10" || op == "bid128_expm1"
+            || op == "bid128_log" || op == "bid128_log10" || op == "bid128_log1p") return 1;
         return 2;
     }
 
@@ -464,6 +467,12 @@ public partial class RosettaTests
             "bid128_class" => "class",
             "bid128_copySign" => "copysign",
             "bid128_div" => "divide",
+            "bid128_exp" => "d128_exp_ctx",
+            "bid128_exp10" => "d128_exp10_ctx",
+            "bid128_expm1" => "d128_expm1_ctx",
+            "bid128_log" => "d128_ln_ctx",
+            "bid128_log10" => "d128_log10_ctx",
+            "bid128_log1p" => "d128_lnp1_ctx",
             "bid128_fma" => "fma",
             "bid128_isFinite" => "d128_isFinite",
             "bid128_isInf" => "d128_isInf",
