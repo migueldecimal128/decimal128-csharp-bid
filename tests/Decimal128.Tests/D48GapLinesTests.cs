@@ -45,10 +45,10 @@ public class D48GapLinesTests
     private static readonly string[] Tags = { "gap", "pow-cohort", "compound-1+x" };
 
     [Theory]
-    // The 1,330 compound-1+x lines moved to transccompound.txt (CompoundD48OnePlusXWorkOrder.md CX-6).
-    [InlineData("transcsweep.txt", 49, 238, 0)]
-    [InlineData("transcstress.txt", 350, 36, 0)]
-    [InlineData("transcoracle.txt", 5, 16, 0)]
+    // The 1,330 compound-1+x lines moved to transcendental_compound.txt (CompoundD48OnePlusXWorkOrder.md CX-6).
+    [InlineData("transcendental_sweep.txt", 49, 238, 0)]
+    [InlineData("transcendental_stress.txt", 350, 36, 0)]
+    [InlineData("transcendental_pown_rootn.txt", 5, 16, 0)]
     public void everyRecordedD48AnswerMatches(string file, int gap, int powCohort, int compound)
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
