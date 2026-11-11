@@ -51,14 +51,18 @@ internal static class Program
         int rec92Value = grand.ExcludeReasonCount("recommended-op value divergence");
         if (rec92Value > 0)
             Console.WriteLine($"\nFINDING 4 — §9.2 recommended-op value divergences: {rec92Value} vectors where the MS " +
-                              "exp/ln/log10/pow/rootn value differs from the corpus expectation (IEEE 754-2019 §9.2 " +
+                              "exp/ln/log10/pow/rootn/lnp1/log2p1/log10p1/expm1/exp10m1 value differs from the corpus " +
+                              "expectation (IEEE 754-2019 §9.2 " +
                               "recommends but does not require correct rounding). Against MS: Log/Log10 lose ~27 of 34 " +
                               "digits near 1 (no log1p-style path: Log10(1+1e-32) is off from the 7th digit), and " +
                               "Pow(sNaN, 0) returns 1 without signaling. MS RootN is not always correctly rounded: " +
                               "rootn(9.514E-2804, 6) and rootn(-3E-3300, -13) are 1 ulp off (results just past a " +
                               "midpoint; corpus values checked at 400 digits). The former port-side rootn divergences " +
                               "are gone: rootn(27,-3) and rootn(2,-2^31) are corrected in the corpus " +
-                              "(RootnGeneralNWorkOrder.md).");
+                              "(RootnGeneralNWorkOrder.md). The near-1 family (LogP1ExpM1WorkOrder.md §5.2): " +
+                              "LogP1/Log2P1/Log10P1 are right away from x = -1 but lose up to ~27 of 34 digits as x " +
+                              "approaches -1 (LogP1(-1+1E-34) is off from the 6th digit; Log10P1(-0.999999) misses " +
+                              "the exact -6), plus 1-ulp LogP1 misses at tiny x; ExpM1/Exp10M1 misses are all 1 ulp.");
 
         int rec92Quant = grand.ExcludeReasonCount("recommended-op quantum divergence");
         if (rec92Quant > 0)
