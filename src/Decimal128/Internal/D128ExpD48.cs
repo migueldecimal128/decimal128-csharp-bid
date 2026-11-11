@@ -81,11 +81,12 @@ internal static class D128ExpD48
     // measured maximum on transc_truth.txt is 42 (D48BoundsTests); x250 slack.
     public static readonly U320 E_EXP_D48 = new U320(10_000L);
 
-    // exp(z)^8 scaled by 10^n, rounded once into decimal128; a non-special exp / exp10 /
-    // pow result is irrational, hence Inexact.
-    public static d128 finalizeScaled(D48 e, int n, Round rounding, context? ctxnull)
+    // +-exp(z)^8 scaled by 10^n, rounded once into decimal128; a non-special exp / exp10 /
+    // pow / rootn result is irrational, hence Inexact. `sign` is the result's sign: false
+    // except for rootn of a negative x (odd n).
+    public static d128 finalizeScaled(bool sign, D48 e, int n, Round rounding, context? ctxnull)
     {
-        d128 result = finalize_256_ctxnull(false, d48_qExp(e) + n, new U256(e.coeffDw0, e.coeffDw1, e.coeffDw2, 0L),
+        d128 result = finalize_256_ctxnull(sign, d48_qExp(e) + n, new U256(e.coeffDw0, e.coeffDw1, e.coeffDw2, 0L),
                                            Residue.EXACT, rounding, ctxnull);
         return d48_forceInexact(result, ctxnull);
     }
@@ -95,25 +96,25 @@ internal static class D128ExpD48
         return d48_ambiguous(d48_u320(s.z), d48_qExp(s.z) + s.n, e);
     }
 
-    // 10^xd when it needs no kernel: an exact integer power, or certain overflow /
-    // underflow. null otherwise.
-    public static d128? exp10Trivial(D48 xd, Round rounding, context? ctxnull)
+    // +-10^xd when it needs no kernel: an exact integer power, or certain overflow /
+    // underflow. null otherwise. `sign` as for finalizeScaled.
+    public static d128? exp10Trivial(bool sign, D48 xd, Round rounding, context? ctxnull)
     {
         long l = d48_toLongOrMin(xd);
         if (l != long.MinValue)
         {
-            if (l > 6144) { return finalizeOverflow_ctxnull(false, rounding, ctxnull); }
-            if (l < -6176) { return finalizeUnderflowFullySwamped(false, rounding, ctxnull); }
-            return finalize_128_ctxnull(false, (int)l, U128.fromLoHi_128_64x64(1L, 0L), Residue.EXACT, rounding, ctxnull);
+            if (l > 6144) { return finalizeOverflow_ctxnull(sign, rounding, ctxnull); }
+            if (l < -6176) { return finalizeUnderflowFullySwamped(sign, rounding, ctxnull); }
+            return finalize_128_ctxnull(sign, (int)l, U128.fromLoHi_128_64x64(1L, 0L), Residue.EXACT, rounding, ctxnull);
         }
         long nLong = d48_toLongOrMin(d48_roundToIntegralTiesToAway(xd));
         if (nLong == long.MinValue)
         {
-            return d48_signFlag(xd) ? finalizeUnderflowFullySwamped(false, rounding, ctxnull)
-                                    : finalizeOverflow_ctxnull(false, rounding, ctxnull);
+            return d48_signFlag(xd) ? finalizeUnderflowFullySwamped(sign, rounding, ctxnull)
+                                    : finalizeOverflow_ctxnull(sign, rounding, ctxnull);
         }
-        if (nLong > 6200) { return finalizeOverflow_ctxnull(false, rounding, ctxnull); }
-        if (nLong < -6200) { return finalizeUnderflowFullySwamped(false, rounding, ctxnull); }
+        if (nLong > 6200) { return finalizeOverflow_ctxnull(sign, rounding, ctxnull); }
+        if (nLong < -6200) { return finalizeUnderflowFullySwamped(sign, rounding, ctxnull); }
         return null;
     }
 
@@ -133,26 +134,26 @@ internal static class D128ExpD48
         {
             return d48_forceInexact(d48_onePlusTiny(!d128.d128_signFlag(x), rounding, ctxnull), ctxnull);
         }
-        return finalizeScaled(s.z, s.n, rounding, ctxnull);
+        return finalizeScaled(false, s.z, s.n, rounding, ctxnull);
     }
 
     // 10^xd for a D48 argument, rounded once (the exp10 entry; also tests).
     public static d128 d128_exp10_from_d48(D48 xd, Round rounding, context? ctxnull)
     {
-        d128? t = exp10Trivial(xd, rounding, ctxnull);
+        d128? t = exp10Trivial(false, xd, rounding, ctxnull);
         if (t.HasValue)
         {
             return t.Value;
         }
         Scaled s = exp10Scaled_d48(xd);
-        return finalizeScaled(s.z, s.n, rounding, ctxnull);
+        return finalizeScaled(false, s.z, s.n, rounding, ctxnull);
     }
 
     // exp10(x) for a finite non-zero x; the tiny rule as for exp, on u = x*ln10.
     public static d128 exp10ImplFNZ_d48(d128 x, Round rounding, context? ctxnull)
     {
         D48 xd = d48_fromD128(x, d128.d128_signFlag(x));
-        d128? t = exp10Trivial(xd, rounding, ctxnull);
+        d128? t = exp10Trivial(false, xd, rounding, ctxnull);
         if (t.HasValue)
         {
             return t.Value;
@@ -162,6 +163,6 @@ internal static class D128ExpD48
         {
             return d48_forceInexact(d48_onePlusTiny(!d128.d128_signFlag(x), rounding, ctxnull), ctxnull);
         }
-        return finalizeScaled(s.z, s.n, rounding, ctxnull);
+        return finalizeScaled(false, s.z, s.n, rounding, ctxnull);
     }
 }

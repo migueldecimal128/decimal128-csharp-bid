@@ -166,7 +166,7 @@ internal static class D128Pow
     {
         D48 log10X48 = D128LogD48.d48_logMagnitude(D128LogD48.d48_fromD128(x, false), true);
         D48 u = D48.d48_multiply(D128LogD48.d48_fromD128(y, d128.d128_signFlag(y)), log10X48);
-        d128? t = D128ExpD48.exp10Trivial(u, rounding, ctxnull);
+        d128? t = D128ExpD48.exp10Trivial(false, u, rounding, ctxnull);
         if (t.HasValue)
         {
             return t.Value;
@@ -185,7 +185,7 @@ internal static class D128Pow
                 return D48Decide.d48_forceInexact(D48Decide.d48_onePlusTiny(!D48.d48_signFlag(u), rounding, ctxnull), ctxnull);
             }
         }
-        return D128ExpD48.finalizeScaled(s.z, s.n, rounding, ctxnull);
+        return D128ExpD48.finalizeScaled(false, s.z, s.n, rounding, ctxnull);
     }
 
     private static readonly UInt128 POW10_34 = new UInt128(0x0001_ED09_BEAD_87C0UL, 0x378D_8E64_0000_0000UL);

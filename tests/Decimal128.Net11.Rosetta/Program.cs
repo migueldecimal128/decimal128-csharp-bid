@@ -54,9 +54,11 @@ internal static class Program
                               "exp/ln/log10/pow/rootn value differs from the corpus expectation (IEEE 754-2019 §9.2 " +
                               "recommends but does not require correct rounding). Against MS: Log/Log10 lose ~27 of 34 " +
                               "digits near 1 (no log1p-style path: Log10(1+1e-32) is off from the 7th digit), and " +
-                              "Pow(sNaN, 0) returns 1 without signaling. Against the PORT: both rootn divergences are " +
-                              "port bugs — negative-n rootn is 1–2 ulp off (rootn(27,-3): true 1/3 → …333, corpus …334; " +
-                              "rootn(2,-2^31): true …79417(18), corpus …415) while MS RootN is correctly rounded there.");
+                              "Pow(sNaN, 0) returns 1 without signaling. MS RootN is not always correctly rounded: " +
+                              "rootn(9.514E-2804, 6) and rootn(-3E-3300, -13) are 1 ulp off (results just past a " +
+                              "midpoint; corpus values checked at 400 digits). The former port-side rootn divergences " +
+                              "are gone: rootn(27,-3) and rootn(2,-2^31) are corrected in the corpus " +
+                              "(RootnGeneralNWorkOrder.md).");
 
         int rec92Quant = grand.ExcludeReasonCount("recommended-op quantum divergence");
         if (rec92Quant > 0)
