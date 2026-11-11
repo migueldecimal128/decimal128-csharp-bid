@@ -186,6 +186,51 @@ public static class RoundingExtensions
         return new Decimal128(D128Log.d128_log10_rnd(x.core, r.Core()));
     }
 
+    /// <summary>Returns <c>ln(1 + x)</c>, rounded in this direction.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public static Decimal128 LnP1(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_lnp1_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns <c>log2(1 + x)</c>, rounded in this direction.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public static Decimal128 Log2P1(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_log2p1_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns <c>log10(1 + x)</c>, rounded in this direction.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public static Decimal128 Log10P1(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_log10p1_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns <c>e^x − 1</c>, rounded in this direction.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public static Decimal128 ExpM1(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_expm1_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>Returns <c>10^x − 1</c>, rounded in this direction.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public static Decimal128 Exp10M1(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_exp10m1_rnd(x.core, r.Core()));
+    }
+
     /// <summary>Returns x raised to the decimal power y (pow), rounded in this direction.
     /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
     /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in

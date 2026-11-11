@@ -82,6 +82,13 @@ internal static class MsDispatch
             case "d128_exp10_ctx":                      return valueUnary(c, static a => Sys.Exp10(a), Nan.Oracle, rec92: true);
             case "d128_ln_ctx": case "ln":              return valueUnary(c, static a => Sys.Log(a), Nan.Oracle, rec92: true);
             case "d128_log10_ctx": case "log10":        return valueUnary(c, static a => Sys.Log10(a), Nan.Oracle, rec92: true);
+            // §9.2 near-1 family (LogP1ExpM1WorkOrder.md LP-8): .NET 11's LogP1 / Log2P1 /
+            // Log10P1 / ExpM1 / Exp10M1; divergences are counted findings.
+            case "d128_lnp1_ctx":                       return valueUnary(c, static a => Sys.LogP1(a), Nan.Oracle, rec92: true);
+            case "d128_log2p1_ctx":                     return valueUnary(c, static a => Sys.Log2P1(a), Nan.Oracle, rec92: true);
+            case "d128_log10p1_ctx":                    return valueUnary(c, static a => Sys.Log10P1(a), Nan.Oracle, rec92: true);
+            case "d128_expm1_ctx":                      return valueUnary(c, static a => Sys.ExpM1(a), Nan.Oracle, rec92: true);
+            case "d128_exp10m1_ctx":                    return valueUnary(c, static a => Sys.Exp10M1(a), Nan.Oracle, rec92: true);
             case "d128_pow_ctx": case "power":          return valueBinary(c, static (a, b) => Sys.Pow(a, b), Nan.Oracle, rec92: true);
             case "d128_pown_ctx":                       return intExpArm(c, static (a, n) => Sys.Pow(a, n), rec92: true); // int→Decimal128 implicit, exact
             case "d128_rootn_ctx":                      return intExpArm(c, static (a, n) => Sys.RootN(a, n), rec92: true);

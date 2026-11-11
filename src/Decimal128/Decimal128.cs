@@ -435,6 +435,31 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
     /// accuracy”).</summary>
     public Decimal128 Log10() => new Decimal128(D128Log.d128_log10_tte(core));
+    /// <summary>The natural logarithm of one plus this value (<c>ln(1 + x)</c>), accurate for x near 0 (IEEE 754 <c>logp1</c>), rounded ties-to-even.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 LnP1() => new Decimal128(D128LogP1ExpM1.d128_lnp1_tte(core));
+    /// <summary>The base-2 logarithm of one plus this value (<c>log2(1 + x)</c>) (IEEE 754 <c>log2p1</c>), rounded ties-to-even.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 Log2P1() => new Decimal128(D128LogP1ExpM1.d128_log2p1_tte(core));
+    /// <summary>The base-10 logarithm of one plus this value (<c>log10(1 + x)</c>) (IEEE 754 <c>log10p1</c>), rounded ties-to-even.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 Log10P1() => new Decimal128(D128LogP1ExpM1.d128_log10p1_tte(core));
+    /// <summary><c>e</c> raised to this value, minus one (<c>e^x − 1</c>), accurate for x near 0 (IEEE 754 <c>expm1</c>), rounded ties-to-even.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 ExpM1() => new Decimal128(D128LogP1ExpM1.d128_expm1_tte(core));
+    /// <summary>10 raised to this value, minus one (<c>10^x − 1</c>) (IEEE 754 <c>exp10m1</c>), rounded ties-to-even.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 Exp10M1() => new Decimal128(D128LogP1ExpM1.d128_exp10m1_tte(core));
     /// <summary>This value raised to the decimal power <paramref name="exponent"/>, rounded ties-to-even.
     /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
     /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in

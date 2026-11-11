@@ -81,7 +81,7 @@ internal static class D128Log
     }
 
     /// True iff x is exactly an integer power of ten (1*10^n) — the log10 fast path.
-    private static bool isExactPowerOf10(d128 x)
+    internal static bool isExactPowerOf10(d128 x)
     {
         int digitLen = d128_digitLen(x);
         U128 c = d128_u128(x);

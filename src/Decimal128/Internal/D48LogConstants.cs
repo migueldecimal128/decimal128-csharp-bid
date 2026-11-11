@@ -97,4 +97,20 @@ internal static class D48LogConstants
         new D48(-96, unchecked((long)0x8B4C60299ED67562UL), unchecked((long)0xFBA658926F7D4FC0UL), unchecked((long)0x000000009E2FF4A0UL)), // 0.903089986991943585641216684173479080304569644386
         new D48(-96, unchecked((long)0x33E5FFDBBDFFDF7DUL), unchecked((long)0xE6A988AF84D1B52EUL), unchecked((long)0x00000000A725B6C9UL)), // 0.954242509439324874590055806510230618400257728381
     };
+
+    // log1p series weights (−1)^(k+1)/k, k = 1..10: log1p(ε) = ε·Σ w[k−1]·ε^(k−1)
+    // for |ε| < 10^-5 (lnp1 / log2p1 / log10p1, LogP1ExpM1WorkOrder.md).
+    internal static readonly D48[] D48_LOG1P_WEIGHTS =
+    {
+        new D48(0, unchecked((long)0x0000000000000001UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL)), // 1
+        new D48(-1, unchecked((long)0x0000000000000005UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL)), // -0.5
+        new D48(-96, unchecked((long)0x7FC0555555555555UL), unchecked((long)0xAF6BDC9CDCD03B0EUL), unchecked((long)0x000000003A632F01UL)), // 0.333333333333333333333333333333333333333333333333
+        new D48(-3, unchecked((long)0x0000000000000019UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL)), // -0.25
+        new D48(-2, unchecked((long)0x0000000000000002UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL)), // 0.2
+        new D48(-95, unchecked((long)0x3FE02AAAAAAAAAABUL), unchecked((long)0xD7B5EE4E6E681D87UL), unchecked((long)0x000000001D319780UL)), // -0.166666666666666666666666666666666666666666666667
+        new D48(-96, unchecked((long)0x36C0249249249249UL), unchecked((long)0x0209A7B0F0EB8706UL), unchecked((long)0x000000001905EF93UL)), // 0.142857142857142857142857142857142857142857142857
+        new D48(-5, unchecked((long)0x000000000000007DUL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL)), // -0.125
+        new D48(-96, unchecked((long)0xD5401C71C71C71C7UL), unchecked((long)0x8FCE9EDEF4456904UL), unchecked((long)0x0000000013766500UL)), // 0.111111111111111111111111111111111111111111111111
+        new D48(-1, unchecked((long)0x0000000000000001UL), unchecked((long)0x0000000000000000UL), unchecked((long)0x0000000000000000UL)), // -0.1
+    };
 }

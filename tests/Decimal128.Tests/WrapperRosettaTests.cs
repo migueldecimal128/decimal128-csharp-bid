@@ -161,6 +161,16 @@ public class WrapperRosettaTests
                 return unCross(c, (x, a) => x.Ln(a), (x, a) => x.Ln(a));
             case "d128_log10_ctx":
                 return unCross(c, (x, a) => x.Log10(a), (x, a) => x.Log10(a));
+            case "d128_lnp1_ctx":
+                return unCross(c, (x, a) => x.LnP1(a), (x, a) => x.LnP1(a));
+            case "d128_log2p1_ctx":
+                return unCross(c, (x, a) => x.Log2P1(a), (x, a) => x.Log2P1(a));
+            case "d128_log10p1_ctx":
+                return unCross(c, (x, a) => x.Log10P1(a), (x, a) => x.Log10P1(a));
+            case "d128_expm1_ctx":
+                return unCross(c, (x, a) => x.ExpM1(a), (x, a) => x.ExpM1(a));
+            case "d128_exp10m1_ctx":
+                return unCross(c, (x, a) => x.Exp10M1(a), (x, a) => x.Exp10M1(a));
 
             // (base, int exponent) math — _ctx cross-checked against _rnd.
             case "d128_pown_ctx":

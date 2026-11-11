@@ -34,6 +34,11 @@ public class D48GapLinesTests
             "d128_exp10_ctx" => D128Exp.d128_exp10_rnd(x, mode),
             "d128_ln_ctx" => D128Log.d128_ln_rnd(x, mode),
             "d128_log10_ctx" => D128Log.d128_log10_rnd(x, mode),
+            "d128_lnp1_ctx" => D128LogP1ExpM1.d128_lnp1_rnd(x, mode),
+            "d128_log2p1_ctx" => D128LogP1ExpM1.d128_log2p1_rnd(x, mode),
+            "d128_log10p1_ctx" => D128LogP1ExpM1.d128_log10p1_rnd(x, mode),
+            "d128_expm1_ctx" => D128LogP1ExpM1.d128_expm1_rnd(x, mode),
+            "d128_exp10m1_ctx" => D128LogP1ExpM1.d128_exp10m1_rnd(x, mode),
             "d128_pow_ctx" => D128Pow.d128_pow_rnd(x, D128Parse.d128_parseOrNaN(args[1]), mode),
             "d128_pown_ctx" => D128Pown.d128_pown_rnd(x, int.Parse(args[1]), mode),
             "d128_rootn_ctx" => D128Rootn.d128_rootn_rnd(x, int.Parse(args[1]), mode),
@@ -50,6 +55,7 @@ public class D48GapLinesTests
     [InlineData("transcendental_stress.txt", 350, 36, 0)]
     [InlineData("transcendental_pown_rootn.txt", 5, 0, 0)]
     [InlineData("transcendental_rootn_sweep.txt", 54, 0, 0)]
+    [InlineData("transcendental_expm1.txt", 3, 0, 0)]
     public void everyRecordedD48AnswerMatches(string file, int gap, int powCohort, int compound)
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);

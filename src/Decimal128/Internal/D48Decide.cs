@@ -91,14 +91,49 @@ internal static class D48Decide
     // e^u for a tiny u (see TINY_SCI_EXP): 1 + u, decided by u's sign alone. Rounds 1+
     // (just above one) or 1- (just below) into decimal128.
     public static d128 d48_onePlusTiny(bool positive, Round rounding, context? ctxnull)
+        => d48_nudge_320(false, 0, new U320(1L), positive, rounding, ctxnull);
+
+    // round(v ± tiny) for an exact value v = ±coeff·10^qExp (coeff != 0, below
+    // 10^77): v moved toward +∞ (`up`) or −∞ by less than any ulp, rounded once into
+    // decimal128, Inexact (LogP1ExpM1WorkOrder.md §3, the nudge helper;
+    // d48_onePlusTiny is v = 1). v may be a decimal128 point, a midpoint, or any
+    // other value. coeff is first scaled to at least 35 digits, so the final round
+    // always drops a digit; the tiny is then a residue below coeff's last digit:
+    // magnitude up is coeff + (0, ½), magnitude down (coeff − 1) + (½, 1).
+    public static d128 d48_nudge_320(bool sign, int qExp, U320 coeffIn, bool up, Round rounding, context? ctxnull)
     {
-        if (positive)
+        U320 c = coeffIn;
+        int q = qExp;
+        int len = digitLen_320(c);
+        if (len < 35)
         {
-            return finalize_128_ctxnull(false, -33, U128.fromLoHi_128_64x64(pow10_128_dw0(33), pow10_128_dw1(33)),
-                                        Residue.LT_HALF, rounding, ctxnull);
+            c = mulPow10_320(c, 35 - len);
+            q -= 35 - len;
         }
-        U128 p34 = U128.fromLoHi_128_64x64(pow10_128_dw0(34), pow10_128_dw1(34));
-        return finalize_128_ctxnull(false, -34, new U128(p34.Value - 1), Residue.GT_HALF, rounding, ctxnull);
+        bool magnitudeUp = (up != sign);
+        if (!magnitudeUp)
+        {
+            c = U320.sub_320_320x320(c, new U320(1L));
+        }
+        return finalize_256_ctxnull(sign, q, new U256(c.dw0, c.dw1, c.dw2, c.dw3),
+                                    (magnitudeUp) ? Residue.LT_HALF : Residue.GT_HALF, rounding, ctxnull);
+    }
+
+    // d48_ambiguous on a D48 result with e in units of its 48th significant digit: the
+    // coefficient is padded to 48 digits first, so the test does not depend on how
+    // many trailing zeros the D48 operation left.
+    public static bool d48_ambiguous48(D48 r, U320 e)
+    {
+        if (d48_isZero(r)) { return false; }
+        U320 c = d48_u320(r);
+        int q = d48_qExp(r);
+        int len = digitLen_320(c);
+        if (len < D48_DIGITS)
+        {
+            c = mulPow10_320(c, D48_DIGITS - len);
+            q -= D48_DIGITS - len;
+        }
+        return d48_ambiguous(c, q, e);
     }
 
     // Round a D48 result once into decimal128.

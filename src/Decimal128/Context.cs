@@ -180,6 +180,51 @@ public class Context
         return new Decimal128(D128Log.d128_log10_ctx(x.core, core));
     }
 
+    /// <summary><c>ln(1 + x)</c>, flag-tracked through this context.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 LnP1(Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_lnp1_ctx(x.core, core));
+    }
+
+    /// <summary><c>log2(1 + x)</c>, flag-tracked through this context.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 Log2P1(Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_log2p1_ctx(x.core, core));
+    }
+
+    /// <summary><c>log10(1 + x)</c>, flag-tracked through this context.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 Log10P1(Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_log10p1_ctx(x.core, core));
+    }
+
+    /// <summary><c>e^x − 1</c>, flag-tracked through this context.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 ExpM1(Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_expm1_ctx(x.core, core));
+    }
+
+    /// <summary><c>10^x − 1</c>, flag-tracked through this context.
+    /// Correctly rounded, except that a result very close to a rounding boundary
+    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// “Transcendental accuracy”).</summary>
+    public Decimal128 Exp10M1(Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_exp10m1_ctx(x.core, core));
+    }
+
     public Decimal128 FusedMultiplyAdd(Decimal128 a, Decimal128 b, Decimal128 addend)
     {
         return new Decimal128(D128ArithFma.d128_fma_ctx(a.core, b.core, addend.core, core));
