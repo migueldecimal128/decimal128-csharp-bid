@@ -24,6 +24,16 @@ public partial class RosettaTests
 
     private static (Outcome, string) dispatch(RosettaCase c)
     {
+        // R-7: an operand count that doesn't fit the op is a failure naming the line,
+        // never a silent drop. Skip-list the line (with a reason) to accept it.
+        if (!fitOperands(c))
+        {
+            if (!rosettaArity.TryGetValue(c.Operation, out int arity))
+            {
+                return (Outcome.Fail, "no dispatch arm for " + c.Operation);
+            }
+            return (Outcome.Fail, $"operand count {c.Operands.Count} does not fit op \"{c.Operation}\" (arity {arity})");
+        }
         switch (c.Operation)
         {
             case "d128_toString":
@@ -304,9 +314,97 @@ public partial class RosettaTests
             // value is compared bitwise against the decoded expected.
             case "d128_parse":
                 return checkParse(c);
+
+            // dectest computational abs / minus (value-only, as in Swift: dectest's
+            // abs/minus quiet a NaN and signal on sNaN; those lines are skip-listed).
+            case "abs":
+                return checkUnaryValueOnly(c, d128.d128_abs);
+            case "minus":
+                return checkUnaryValueOnly(c, d128.d128_negate);
+            // dectest to-string conversions: the operand is parsed in the case's
+            // context (rounding to 34 digits and raising flags), then rendered.
+            case "tosci":
+                return checkDectestFormat(c, D128Print.FORMAT_AUTO);
+            case "toeng":
+                return checkDectestFormat(c, D128Print.FORMAT_ENGINEERING);
+
+            // Intel-only conversions (RosettaCoveragePartitionWorkOrder.md Phase 1).
+            case "from_int64":
+                if (!long.TryParse(c.Operands[0], out long i64)) return (Outcome.Fail, "non-integer from_int64 operand");
+                return checkValueFlags(c, d128.d128_fromInt64(i64), "");
+            case "from_uint64":
+                if (!ulong.TryParse(c.Operands[0], out ulong u64)) return (Outcome.Fail, "non-integer from_uint64 operand");
+                return checkValueFlags(c, d128.d128_fromUInt64(u64), "");
+            case "parse_ctx":
+            {
+                // Rounding parse: rounds to 34 digits in the case's mode, raises flags.
+                // A rejected string yields NaN (+ invalid).
+                var ctx = context.newContextRound(roundingFromToken(c.Rounding));
+                var (z, ok) = D128Parse.d128_parse_ctx(c.Operands[0], ctx);
+                return checkValueFlags(c, ok ? z : d128.D128_QNAN0, ctx.exceptionLetters());
+            }
+            case "round_integral_mode":
+                // Quiet round-to-integral in the case's rounding direction.
+                return c.Rounding switch
+                {
+                    "TOWARD_NEGATIVE" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTowardNegative_ctx),
+                    "TOWARD_POSITIVE" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTowardPositive_ctx),
+                    "TOWARD_ZERO" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTowardZero_ctx),
+                    "TIES_TO_AWAY" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTiesToAway_ctx),
+                    _ => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTiesToEven_ctx),
+                };
+            case "to_int64_xmode":
+                // Convert to Int64, signaling inexact, in the case's rounding direction.
+                return c.Rounding switch
+                {
+                    "TOWARD_NEGATIVE" => checkToInt64(c, D128ToIntegral.d128_toInt64TowardNegativeSignalInexact_ctxnull),
+                    "TOWARD_POSITIVE" => checkToInt64(c, D128ToIntegral.d128_toInt64TowardPositiveSignalInexact_ctxnull),
+                    "TOWARD_ZERO" => checkToInt64(c, D128ToIntegral.d128_toInt64TowardZeroSignalInexact_ctxnull),
+                    "TIES_TO_AWAY" => checkToInt64(c, D128ToIntegral.d128_toInt64TiesToAwaySignalInexact_ctxnull),
+                    _ => checkToInt64(c, D128ToIntegral.d128_toInt64TiesToEvenSignalInexact_ctxnull),
+                };
             default:
-                return (Outcome.Unsupported, "no dispatch arm for " + c.Operation);
+                // An included op with no dispatch arm is a failure, not a gap (R-7).
+                return (Outcome.Fail, "no dispatch arm for " + c.Operation);
         }
+    }
+
+    // Compare an already-computed result (bitwise) and the raised flags.
+    private static (Outcome, string) checkValueFlags(RosettaCase c, d128 z, string flags)
+    {
+        d128 expected = decodeOperand(c.Result);
+        if (d128.d128_bitwiseEQ(z, expected) && flags == c.ExpectedFlags)
+        {
+            return (Outcome.Pass, "");
+        }
+        return (Outcome.Fail, $"got {D128Print.d128_format(z, D128Print.FORMAT_COEFFICIENT_QEXP)} flags={flags} want {D128Print.d128_format(expected, D128Print.FORMAT_COEFFICIENT_QEXP)} flags={c.ExpectedFlags}");
+    }
+
+    // A unary op compared on the value only (bitwise).
+    private static (Outcome, string) checkUnaryValueOnly(RosettaCase c, Func<d128, d128> op)
+    {
+        d128 z = op(decodeOperand(c.Operands[0]));
+        d128 expected = decodeOperand(c.Result);
+        if (d128.d128_bitwiseEQ(z, expected))
+        {
+            return (Outcome.Pass, "");
+        }
+        return (Outcome.Fail, $"got {D128Print.d128_format(z, D128Print.FORMAT_COEFFICIENT_QEXP)} want {D128Print.d128_format(expected, D128Print.FORMAT_COEFFICIENT_QEXP)}");
+    }
+
+    // Parse the operand in the case's context (round + flags), render it, and compare
+    // the string and the parse flags.
+    private static (Outcome, string) checkDectestFormat(RosettaCase c, int style)
+    {
+        if (c.Rounding == "UNSUPPORTED_ROUNDING") return (Outcome.Unsupported, "unsupported rounding");
+        var ctx = context.newContextRound(roundingFromToken(c.Rounding));
+        var (x, ok) = D128Parse.d128_parse_ctx(c.Operands[0], ctx);
+        string got = D128Print.d128_format(ok ? x : d128.D128_QNAN0, style);
+        if (got == c.Result && ctx.exceptionLetters() == c.ExpectedFlags)
+        {
+            return (Outcome.Pass, "");
+        }
+        return (Outcome.Fail, $"got {got} flags={ctx.exceptionLetters()} want {c.Result} flags={c.ExpectedFlags}");
     }
 
     private static (Outcome, string) checkFormat(RosettaCase c, int style)
@@ -681,11 +779,12 @@ public partial class RosettaTests
         if (c.Rounding == "UNSUPPORTED_ROUNDING") return (Outcome.Unsupported, "unsupported rounding");
         var ctx = context.newContextRound(roundingFromToken(c.Rounding));
         d128 val = decodeOperand(c.Operands[0]);
-        int n;
-        if (!int.TryParse(c.Operands[1], out n))
+        if (!long.TryParse(c.Operands[1], out long n64))
         {
             return (Outcome.Unsupported, "non-integer exponent");
         }
+        // Intel's scalbln carries exponents beyond int; any |n| that large saturates.
+        int n = (int)Math.Clamp(n64, int.MinValue, int.MaxValue);
         d128 z = D128LogBScaleB.d128_scaleB_ctxnull(val, n, ctx);
         d128 expected = decodeOperand(c.Result);
         if (d128.d128_bitwiseEQ(z, expected) && ctx.exceptionLetters() == c.ExpectedFlags)
@@ -907,16 +1006,9 @@ public partial class RosettaTests
     [Fact]
     public void TestRosettaDectestAll()
     {
+        // The full dectest file list (R-6), shared with the coverage fact.
         string dectestDir = Path.Combine(ResourcesPath, "dectest");
-        var files = new List<string>();
-        foreach (var ext in new[] { "*.decTest", "*.dectest" })
-        {
-            files.AddRange(Directory.GetFiles(dectestDir, ext));
-        }
-        // On a case-insensitive filesystem (macOS) both patterns match every file; run
-        // each once, so the counts (and floors) are the same on every platform.
-        files = files.Distinct().ToList();
-        Assert.NotEmpty(files);
+        var files = DectestFiles.Select(name => Path.Combine(dectestDir, name)).ToList();
         var total = new RosettaResult();
         foreach (var f in files)
         {
@@ -939,15 +1031,14 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 10955, $"dectest: {total.Passed} passed, floor 10955"); // exact at D48 Phase 0b
+        Assert.True(total.Passed >= 12106, $"dectest: {total.Passed} passed, floor 12106"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
     }
 
     [Fact]
     public void TestRosettaFptest()
     {
         string fptestDir = Path.Combine(ResourcesPath, "fptest");
-        var files = Directory.GetFiles(fptestDir, "*.fptest");
-        Assert.NotEmpty(files);
+        var files = FptestFiles.Select(name => Path.Combine(fptestDir, name)).ToList();
         var total = new RosettaResult();
         foreach (var f in files)
         {
@@ -996,6 +1087,43 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 19515, $"intel: {r.Passed} passed, floor 19515"); // exact at D48 Phase 0b
+        Assert.True(r.Passed >= 24589, $"intel: {r.Passed} passed, floor 24589"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
+    }
+
+    // MARK: - Rosetta.md §9 coverage facts
+
+    private void assertPartition(List<string> errs)
+    {
+        foreach (var e in errs) output.WriteLine(e);
+        Assert.True(errs.Count == 0, string.Join("\n", errs));
+    }
+
+    [Fact]
+    public void TestRosettaIntelOperatorCoverage() =>
+        assertPartition(partitionErrors("intel", intelCorpusTokens(), intelInclude, intelExclude));
+
+    [Fact]
+    public void TestRosettaDectestOperatorCoverage() =>
+        assertPartition(partitionErrors("dectest", dectestCorpusTokens(), dectestInclude, dectestExclude));
+
+    [Fact]
+    public void TestRosettaFptestOperatorCoverage() =>
+        assertPartition(partitionErrors("fptest", fptestCorpusTokens(), fptestInclude, fptestExclude));
+
+    // Every token an include map points at has an arity (and so a dispatch arm), so an
+    // included operator can't reach the runner unrunnable. Dispatch is on strings, so
+    // this stands in for Swift's compile-time exhaustiveness check.
+    [Fact]
+    public void TestRosettaIncludeTargetsHaveArity()
+    {
+        var missing = new List<string>();
+        foreach (var (src, m) in new[] { ("intel", intelInclude), ("dectest", dectestInclude), ("fptest", fptestInclude) })
+        {
+            foreach (var kv in m)
+            {
+                if (!rosettaArity.ContainsKey(kv.Value)) missing.Add($"{src}: {kv.Key} -> {kv.Value}");
+            }
+        }
+        Assert.True(missing.Count == 0, "include target(s) with no arity:\n  " + string.Join("\n  ", missing));
     }
 }

@@ -126,6 +126,9 @@ public class WrapperRosettaTests
 
     private static (Outcome, string) dispatch(RosettaCase c)
     {
+        // Intel lines may carry operands the op ignores (R-7); trim them as the core
+        // harness does. The operand-count failure itself is the core runner's job.
+        RosettaTests.fitOperands(c);
         switch (c.Operation)
         {
             // Binary arithmetic + pow — _ctx cross-checked against _rnd.
@@ -430,6 +433,32 @@ public class WrapperRosettaTests
             case "minmag":
             case "maxmag":
                 return (Outcome.Unsupported, "no public min/max form: " + c.Operation);
+
+            // Intel-only conversions (RosettaCoveragePartitionWorkOrder.md Phase 1).
+            case "from_int64":
+                if (!long.TryParse(c.Operands[0], out long i64)) return (Outcome.Unsupported, "non-integer from_int64 operand");
+                return compareValue(c, new Decimal128(i64), null, false, null);
+            case "from_uint64":
+                if (!ulong.TryParse(c.Operands[0], out ulong u64)) return (Outcome.Unsupported, "non-integer from_uint64 operand");
+                return compareValue(c, new Decimal128(u64), null, false, null);
+            case "parse_ctx":
+            {
+                // Rounding parse: the context's direction, flags into the context.
+                if (!tryCtx(c, out var pctx, out _)) return (Outcome.Unsupported, "unsupported rounding");
+                return compareValue(c, pctx.ParseOrNaN(c.Operands[0]), pctx, true, null);
+            }
+            case "round_integral_mode":
+            {
+                // Quiet round-to-integral in the case's direction (flag-free public form).
+                if (!tryCtx(c, out _, out var rr)) return (Outcome.Unsupported, "unsupported rounding");
+                return quiet(c, a => rr.RoundToIntegral(a));
+            }
+            case "to_int64_xmode":
+            {
+                // Convert to Int64, signaling inexact, in the case's direction.
+                if (!tryCtx(c, out _, out var rr)) return (Outcome.Unsupported, "unsupported rounding");
+                return checkToInt64(c, rr, true);
+            }
 
             default:
                 return (Outcome.Unsupported, "no wrapper dispatch arm for " + c.Operation);
@@ -909,7 +938,9 @@ public class WrapperRosettaTests
     {
         if (c.Operands.Count != 2) return (Outcome.Unsupported, "bad operand count");
         if (!tryCtx(c, out var ctx, out _)) return (Outcome.Unsupported, "unsupported rounding");
-        if (!int.TryParse(c.Operands[1], out int n)) return (Outcome.Unsupported, "non-integer exponent");
+        if (!long.TryParse(c.Operands[1], out long n64)) return (Outcome.Unsupported, "non-integer exponent");
+        // Intel's scalbln carries exponents beyond int; any |n| that large saturates.
+        int n = (int)Math.Clamp(n64, int.MinValue, int.MaxValue);
         Decimal128 z = ctx.ScaleB(decode(c.Operands[0]), n);
         return compareValue(c, z, ctx, true, null);
     }
@@ -1075,16 +1106,9 @@ public class WrapperRosettaTests
     [Fact]
     public void TestWrapperRosettaDectestAll()
     {
+        // The full dectest file list (R-6), shared with the core runner.
         string dectestDir = Path.Combine(RosettaTests.ResourcesPath, "dectest");
-        var files = new List<string>();
-        foreach (var ext in new[] { "*.decTest", "*.dectest" })
-        {
-            files.AddRange(Directory.GetFiles(dectestDir, ext));
-        }
-        // On a case-insensitive filesystem (macOS) both patterns match every file; run
-        // each once, so the counts (and floors) are the same on every platform.
-        files = files.Distinct().ToList();
-        Assert.NotEmpty(files);
+        var files = RosettaTests.DectestFiles.Select(name => Path.Combine(dectestDir, name)).ToList();
         var total = new RosettaResult();
         foreach (var f in files)
         {
@@ -1098,15 +1122,14 @@ public class WrapperRosettaTests
         }
         report("dectest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 9942, $"wrapper dectest: {total.Passed} passed, floor 9942"); // exact at D48 Phase 0b
+        Assert.True(total.Passed >= 10075, $"wrapper dectest: {total.Passed} passed, floor 10075"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
     }
 
     [Fact]
     public void TestWrapperRosettaFptest()
     {
         string fptestDir = Path.Combine(RosettaTests.ResourcesPath, "fptest");
-        var files = Directory.GetFiles(fptestDir, "*.fptest");
-        Assert.NotEmpty(files);
+        var files = RosettaTests.FptestFiles.Select(name => Path.Combine(fptestDir, name)).ToList();
         var total = new RosettaResult();
         foreach (var f in files)
         {
@@ -1141,6 +1164,6 @@ public class WrapperRosettaTests
         var r = run(cases);
         report("intel", r);
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 18838, $"wrapper intel: {r.Passed} passed, floor 18838"); // exact at D48 Phase 0b
+        Assert.True(r.Passed >= 23912, $"wrapper intel: {r.Passed} passed, floor 23912"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
     }
 }

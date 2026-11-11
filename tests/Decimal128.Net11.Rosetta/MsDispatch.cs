@@ -49,6 +49,9 @@ internal static class MsDispatch
         // Reuse the shared per-line skip lists (dectest/intel out-of-scope vectors).
         if (RosettaTests.shouldSkip(c)) return (Verdict.SkipExcluded, "shared skip-list");
 
+        // Intel lines may carry operands the op ignores (R-7, as readtest.c); trim them.
+        RosettaTests.fitOperands(c);
+
         // MS is hardwired ties-to-even.
         if (c.Rounding != "TIES_TO_EVEN") return (Verdict.SkipNonTte, "non-TTE rounding: " + c.Rounding);
 
@@ -236,6 +239,20 @@ internal static class MsDispatch
             case "d128_isLessEqualSignaling_ctx":    return boolCompare(c, static (a, b) => a <= b);
             case "d128_isGreaterSignaling_ctx":      return boolCompare(c, static (a, b) => a > b);
             case "d128_isGreaterEqualSignaling_ctx": return boolCompare(c, static (a, b) => a >= b);
+
+            // ---- Intel C99-alias conversions (RosettaCoveragePartitionWorkOrder.md Phase 1).
+            //      The global filter has pinned rounding to TTE, so the case-direction ops
+            //      reduce to MS's ties-to-even forms. ----
+            case "from_int64":
+                if (!long.TryParse(c.Operands[0], out long i64)) return (Verdict.SkipUnsupported, "non-integer from_int64 operand");
+                return compareValue(MsBits.toD128((Sys)i64), SerdeXchk.decode(c.Result));
+            case "from_uint64":
+                if (!ulong.TryParse(c.Operands[0], out ulong u64)) return (Verdict.SkipUnsupported, "non-integer from_uint64 operand");
+                return compareValue(MsBits.toD128((Sys)u64), SerdeXchk.decode(c.Result));
+            case "parse_ctx":                         return parseArm(c);
+            case "round_integral_mode":               return valueUnary(c, static a => Sys.Round(a), Nan.Oracle);
+            case "to_int64_xmode":
+                return toInt64Arm(c, static a => Sys.ConvertToInteger<long>(Sys.Round(a)));
         }
 
         // ---- consciously excluded (no MS API / deferred) ----
