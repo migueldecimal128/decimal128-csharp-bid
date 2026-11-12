@@ -1,5 +1,6 @@
-// IEEE 754-2019 §9.2 pow(x, y): x raised to a decimal power. Integer exponents delegate
-// to d128_pown; the finite-nonzero transcendental core computes x^y = exp10(y*log10(x))
+// IEEE 754-2019 §9.2 pow(x, y): x raised to a decimal power. Integer exponents in int
+// delegate to d128_pown; a larger integer y keeps x's sign iff y is odd
+// (powHugeIntegerY). The finite-nonzero transcendental core computes x^y = exp10(y*log10(x))
 // entirely in the 48-digit D48 intermediate (a single final round), with an integer
 // exactness test for results that are exact decimals; an exact result takes the GDAS
 // preferred exponent floor(y*Q(x)), an inexact one keeps all 34 digits (IEEE 754-2019
@@ -42,13 +43,7 @@ internal static class D128Pow
             {
                 return d128_pown_rnd_ctxnull(x, (int)n, rounding, ctxnull);
             }
-            // |y| too large for pown: only a magnitude-1 base stays finite.
-            if (d128_isFNZ(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0)
-            {
-                bool neg = d128_signFlag(x) && d128_isOddIntegral(y);
-                return neg ? d128_fromInt64(-1) : d128_fromInt64(1);
-            }
-            // else fall through: a huge integer y overflows/underflows in the matrix.
+            return powHugeIntegerY(x, y, rounding, ctxnull);
         }
 
         // NaN operands (y is not an exact integer here).
@@ -130,7 +125,42 @@ internal static class D128Pow
         }
         // GDAS preferred exponent floor(y*Q(x)), taken by exact results only.
         int preferred = powPreferredQExp(x, y);
-        return powFromD48(x, y, preferred, rounding, ctxnull);
+        return powFromD48(x, y, preferred, rounding, ctxnull, false, false);
+    }
+
+    // --- huge integer y ---
+
+    // pow(x, y) for an integer y outside pown's int window (|y| >= 2^31): x's sign
+    // survives iff y is odd (IEEE 754-2019 §9.2.1); ±0 and ±1 take pown's cohorts.
+    // A finite non-zero |x| != 1 goes through powFromD48 with the result's sign; the
+    // result is never an exact decimal128 (PowHugeIntegerExponentWorkOrder.md HY-3).
+    private static d128 powHugeIntegerY(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        if (d128_isNAN(x))
+        {
+            return ctxNanOperand2_ctxnull(ctxnull, x, y);
+        }
+        bool neg = d128_signFlag(x) && d128_isOddIntegral(y);
+        bool yNeg = d128_signFlag(y);
+        if (d128_isZER(x))
+        {
+            if (yNeg)
+            {
+                return ctxSignalDivByZero_ctxnull(ctxnull, neg);    // ±∞, divideByZero
+            }
+            return d128_zero(neg, d128_qExp(x) * 9999);    // pownZER's cohort (clamped)
+        }
+        if (d128_isINF(x))
+        {
+            return yNeg ? d128_zero(neg, 0) : d128_infinity(neg);
+        }
+        // |x| == 1: pown's cohort, clamp(y*Q(x), -33, 0); |y| >= 2^31 and Q(x) <= 0.
+        if (cmpMagFnzFnz(x, D128_POW_ONE) == 0)
+        {
+            int q = (d128_qExp(x) < 0 && !yNeg) ? -33 : 0;
+            return d128_oneWithQExp(neg, q);
+        }
+        return powFromD48(x, y, 0, rounding, ctxnull, neg, true);
     }
 
     private static int powPreferredQExp(d128 x, d128 y)
@@ -155,19 +185,34 @@ internal static class D128Pow
     // |u|: log10(x)'s relative error ~E_LOG_D48 units becomes an absolute error
     // |u|*1e-44 in u, a relative error ~2.3*|u|*1e-44 of 10^u: < 1000*|u| units. An
     // ambiguous result goes to the exact rules (powExact, then the tiny-argument rule);
-    // one they don't decide is rounded as is (the documented 1-ulp gap).
-    private static d128 powFromD48(d128 x, d128 y, int preferred, Round rounding, context? ctxnull)
+    // one they don't decide is rounded as is (the documented 1-ulp gap). `sign` is the
+    // result's sign (true only for a negative base to an odd huge integer y). `integerY`:
+    // y is an integer with |y| >= 2^31, so x^y is never an exact decimal128 -- no exact
+    // rules, and a D48 u that lands on an integer is still Inexact
+    // (PowHugeIntegerExponentWorkOrder.md HY-3).
+    private static d128 powFromD48(d128 x, d128 y, int preferred, Round rounding, context? ctxnull,
+                                   bool sign, bool integerY)
     {
         D48 log10X48 = D128LogD48.d48_logMagnitude(D128LogD48.d48_fromD128(x, false), true);
         D48 u = D48.d48_multiply(D128LogD48.d48_fromD128(y, d128.d128_signFlag(y)), log10X48);
+        if (integerY)
+        {
+            d128? ti = D128ExpD48.exp10Trivial(sign, u, rounding, ctxnull);
+            if (ti.HasValue)
+            {
+                return D48Decide.d48_forceInexact(ti.Value, ctxnull);
+            }
+            Scaled si = D128ExpD48.exp10Scaled_d48(u);
+            return D128ExpD48.finalizeScaled(sign, si.z, si.n, rounding, ctxnull);
+        }
         // An integer u in range: x^y = 10^u exactly, at the preferred exponent
         // (pow(100, 0.5) = 10, not 1E+1). Non-integers read as long.MinValue.
         long l = D48RoundToIntegral.d48_toLongOrMin(u);
         if ((l >= -6176) && (l <= 6144))
         {
-            return D48Decide.d48_exactWithPreferred(false, new U128(UInt128.One), (int)l, preferred, rounding, ctxnull);
+            return D48Decide.d48_exactWithPreferred(sign, new U128(UInt128.One), (int)l, preferred, rounding, ctxnull);
         }
-        d128? t = D128ExpD48.exp10Trivial(false, u, rounding, ctxnull);
+        d128? t = D128ExpD48.exp10Trivial(sign, u, rounding, ctxnull);
         if (t.HasValue)
         {
             return t.Value;
@@ -186,7 +231,7 @@ internal static class D128Pow
                 return D48Decide.d48_forceInexact(D48Decide.d48_onePlusTiny(!D48.d48_signFlag(u), rounding, ctxnull), ctxnull);
             }
         }
-        return D128ExpD48.finalizeScaled(false, s.z, s.n, rounding, ctxnull);
+        return D128ExpD48.finalizeScaled(sign, s.z, s.n, rounding, ctxnull);
     }
 
     private static readonly UInt128 POW10_34 = new UInt128(0x0001_ED09_BEAD_87C0UL, 0x378D_8E64_0000_0000UL);

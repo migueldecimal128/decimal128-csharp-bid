@@ -57,6 +57,7 @@ public class D48GapLinesTests
     [InlineData("transcendental_pown_rootn.txt", 5, 0, 0)]
     [InlineData("transcendental_rootn_sweep.txt", 54, 0, 0)]
     [InlineData("transcendental_expm1.txt", 3, 0, 0)]
+    [InlineData("transcendental_pow.txt", 16, 0, 0)]
     public void everyRecordedD48AnswerMatches(string file, int gap, int powCohort, int compound)
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);

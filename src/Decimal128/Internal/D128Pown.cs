@@ -286,7 +286,7 @@ internal static class D128Pown
     // --- exact builders ---
 
     /// ±1 carrying quantum exponent `qExp` (in [-33, 0]); coefficient is 10^(-qExp).
-    private static d128 d128_oneWithQExp(bool sign, int qExp)
+    internal static d128 d128_oneWithQExp(bool sign, int qExp)
     {
         int p = -qExp;
         U128 coeff = U128.fromLoHi_128_64x64(pow10_128_dw0(p), pow10_128_dw1(p));
