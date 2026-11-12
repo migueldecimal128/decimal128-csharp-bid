@@ -32,11 +32,11 @@ namespace Decimal128.Tests;
 // asserted bit-identical (ToBid128) — the shared _rnd-vs-_ctx cross-check every
 // sibling port carries, driven from the corpus rather than a handful of literals.
 //
-// Ops with no public surface yet (min/max Number & Magnitude forms, copySign,
-// isNormal/isSubnormal) are reported Unsupported — counted, never failed. Those
-// gaps are tracked in www/Punchlist.md. Likewise the Intel NaN-payload / min-max
-// cohort conventions (reconciled only at the core-d128 level) are skipped here,
-// as in the sibling ports' wrapper harnesses.
+// Ops with no public surface yet (copySign, isNormal/isSubnormal) are reported
+// Unsupported — counted by reason, never failed. Intel expected values go
+// through the core runner's Intel expectation-normalize (NaN payload, min/max
+// Number cohort) before the compare (WrapperIntelNormalizeWorkOrder.md
+// WN-1/WN-2), so every Intel line is checked exactly.
 //
 
 public class WrapperRosettaTests
@@ -611,15 +611,20 @@ public class WrapperRosettaTests
             return compareFptest(c, actual, ctx, checkFlags);
         }
 
-        Decimal128 expected = decode(c.Result);
-        bool valueOK = actual.ToBid128() == expected.ToBid128();
-        if ((!valueOK) && c.Src == Source.Intel && (actual.IsNaN || expected.IsNaN))
+        UInt128 expected = decode(c.Result).ToBid128();
+        if (c.Src == Source.Intel)
         {
-            // Intel's first-NaN-wins payload convention and pre-2019 min/max sNaN
-            // poisoning differ from GDAS; the value is semantically equivalent.
-            // Full reconciliation lives in the core harness's Intel-normalize layer.
-            return (Outcome.Unsupported, "intel-nan-convention");
+            // Intel's first-NaN-wins payload and min/max Number cohort picks →
+            // the library's, exactly as the core runner rewrites them
+            // (WrapperIntelNormalizeWorkOrder.md WN-1/WN-2).
+            var operands = new List<UInt128>();
+            foreach (var op in c.Operands)
+            {
+                operands.Add(decode(op).ToBid128());
+            }
+            expected = RosettaTests.intelPublicExpected(c.Operation, operands, expected);
         }
+        bool valueOK = actual.ToBid128() == expected;
 
         bool flagsOK = (!checkFlags) || flagsMatch(c, ctx);
         if (valueOK && flagsOK)
@@ -1057,6 +1062,7 @@ public class WrapperRosettaTests
                 case Outcome.Unsupported:
                     res.Unsupported++;
                     RosettaResult.tally(res.UnsupportedByOp, c.Operation);
+                    RosettaResult.tally(res.UnsupportedByReason, diag);
                     break;
             }
         }
@@ -1066,6 +1072,10 @@ public class WrapperRosettaTests
     private void report(string label, RosettaResult r)
     {
         output.WriteLine($"wrapper {label}: {r.Total} cases - {r.Passed} passed, {r.Unsupported} unsupported, {r.Failed} failed");
+        foreach (var kv in r.UnsupportedByReason)
+        {
+            output.WriteLine($"    skip {kv.Value}x  {kv.Key}");
+        }
         if (r.Failed != 0)
         {
             foreach (var f in r.Failures)
@@ -1164,6 +1174,6 @@ public class WrapperRosettaTests
         var r = run(cases);
         report("intel", r);
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 24012, $"wrapper intel: {r.Passed} passed, floor 24012"); // exact at RemainderExactWorkOrder Phase 5
+        Assert.True(r.Passed >= 24624, $"wrapper intel: {r.Passed} passed, floor 24624"); // exact at WrapperIntelNormalizeWorkOrder Phase 2
     }
 }

@@ -859,6 +859,40 @@ public partial class RosettaTests
         return (Outcome.Fail, $"got {D128Print.d128_format(z, D128Print.FORMAT_COEFFICIENT_QEXP)} flags={ctx.exceptionLetters()} want {D128Print.d128_format(expected, D128Print.FORMAT_COEFFICIENT_QEXP)} flags={c.ExpectedFlags}");
     }
 
+    /// The same Intel rewrites for the public-API (wrapper) runner
+    /// (WrapperIntelNormalizeWorkOrder.md WN-2). Values cross the boundary as
+    /// public BID128 patterns; only the *expected* value changes. Chosen by arity
+    /// and op exactly as this runner's dispatch does: binary → NaN payload (then
+    /// intelNumber for the min/max Number forms), ternary (fma) → ternary NaN
+    /// payload.
+    internal static UInt128 intelPublicExpected(string op, List<UInt128> operands, UInt128 expected)
+    {
+        d128 exp = BidSerde.d128_from_bid128(new U128(expected));
+        d128 r = exp;
+        if (operands.Count == 2)
+        {
+            d128 x = BidSerde.d128_from_bid128(new U128(operands[0]));
+            d128 y = BidSerde.d128_from_bid128(new U128(operands[1]));
+            r = intelNanBinary(x, y, exp);
+            if (op == "d128_maximumNumber_ctx" || op == "d128_maximumMagnitudeNumber_ctx")
+            {
+                r = intelNumber(x, y, r, true);
+            }
+            else if (op == "d128_minimumNumber_ctx" || op == "d128_minimumMagnitudeNumber_ctx")
+            {
+                r = intelNumber(x, y, r, false);
+            }
+        }
+        else if (operands.Count == 3)
+        {
+            d128 x = BidSerde.d128_from_bid128(new U128(operands[0]));
+            d128 y = BidSerde.d128_from_bid128(new U128(operands[1]));
+            d128 z = BidSerde.d128_from_bid128(new U128(operands[2]));
+            r = intelNanTernary(x, y, z, exp);
+        }
+        return BidSerde.d128_to_bid128(r).Value;
+    }
+
     private static d128 intelNanBinary(d128 op1, d128 op2, d128 expected)
     {
         // The shims model propagation CHOICES (Intel's x-first vs the port's

@@ -39,6 +39,7 @@ public class RosettaResult
     public List<string> Failures { get; set; } = new();
     public SortedDictionary<string, int> FailedByOp { get; } = new(System.StringComparer.Ordinal);
     public SortedDictionary<string, int> UnsupportedByOp { get; } = new(System.StringComparer.Ordinal);
+    public SortedDictionary<string, int> UnsupportedByReason { get; } = new(System.StringComparer.Ordinal); // wrapper runner: per-reason skip counts
     public List<string> SkippedCases { get; } = new();
 
     internal static void tally(SortedDictionary<string, int> byOp, string op)
