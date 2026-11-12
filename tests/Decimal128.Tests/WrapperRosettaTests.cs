@@ -32,8 +32,9 @@ namespace Decimal128.Tests;
 // asserted bit-identical (ToBid128) — the shared _rnd-vs-_ctx cross-check every
 // sibling port carries, driven from the corpus rather than a handful of literals.
 //
-// Ops with no public surface yet (copySign, isNormal/isSubnormal) are reported
-// Unsupported — counted by reason, never failed. Intel expected values go
+// Every op the core runner dispatches has a case here
+// (WrapperDispatchCoverageWorkOrder.md WC-1), so the only skips are the shared
+// skip lists. Intel expected values go
 // through the core runner's Intel expectation-normalize (NaN payload, min/max
 // Number cohort) before the compare (WrapperIntelNormalizeWorkOrder.md
 // WN-1/WN-2), so every Intel line is checked exactly; fptest trap-enabled lines
@@ -245,11 +246,15 @@ public class WrapperRosettaTests
             case "d128_canonical":
             case "canonical":
                 return quiet(c, a => a);
+            // dectest computational abs / minus: value only, as the core runner (their
+            // NaN-quieting / sNaN lines are in the shared dectest skip list).
             case "d128_abs":
             case "copyabs":
+            case "abs":
                 return quiet(c, a => a.Abs());
             case "d128_negate":
             case "copynegate":
+            case "minus":
                 return quiet(c, a => a.Negate());
             case "d128_nextUp_ctxnull":
             case "nextplus":
@@ -294,6 +299,10 @@ public class WrapperRosettaTests
                 return pred(c, a => a.FitsInt64);
             case "d128_fitsUInt64":
                 return pred(c, a => a.FitsUInt64);
+            case "d128_isNormal":
+                return pred(c, a => a.IsNormal);
+            case "d128_isSubnormal":
+                return pred(c, a => a.IsSubnormal);
             case "d128_ieeeClass":
             case "class":
                 return checkClass(c);
@@ -355,13 +364,19 @@ public class WrapperRosettaTests
                 return binCtx(c, (ctx, a, b) => ctx.MinimumMagnitude(a, b));
             case "d128_maximumMagnitude_ctx":
                 return binCtx(c, (ctx, a, b) => ctx.MaximumMagnitude(a, b));
+            // The bare dectest min / max / minmag / maxmag tokens run as the Number
+            // forms, as in the core runner and Swift's.
             case "d128_minimumNumber_ctx":
+            case "min":
                 return binCtx(c, (ctx, a, b) => ctx.MinimumNumber(a, b));
             case "d128_maximumNumber_ctx":
+            case "max":
                 return binCtx(c, (ctx, a, b) => ctx.MaximumNumber(a, b));
             case "d128_minimumMagnitudeNumber_ctx":
+            case "minmag":
                 return binCtx(c, (ctx, a, b) => ctx.MinimumMagnitudeNumber(a, b));
             case "d128_maximumMagnitudeNumber_ctx":
+            case "maxmag":
                 return binCtx(c, (ctx, a, b) => ctx.MaximumMagnitudeNumber(a, b));
 
             // Formatting.
@@ -373,6 +388,15 @@ public class WrapperRosettaTests
                 return checkFormat(c, "eng");
             case "d128_toRawString":
                 return checkFormat(c, "raw");
+            // dectest to-string conversions: the operand is parsed in the case's
+            // context (rounding to 34 digits, raising flags), then rendered.
+            case "tosci":
+                return checkDectestFormat(c, null);
+            case "toeng":
+                return checkDectestFormat(c, "eng");
+            case "d128_copySign":
+            case "copysign":
+                return binQuiet(c, (a, b) => Decimal128.CopySign(a, b));
 
             // Convert to Int64 — 5 directions x {quiet, signal-inexact}. The op fixes
             // the direction; with flags wanted that is a Context whose Rounding is
@@ -421,20 +445,6 @@ public class WrapperRosettaTests
             case "d128_to_uint64_xint":
                 return checkToUInt64(c, Rounding.TowardZero, true);
 
-            // No public wrapper surface yet — counted, never failed (Punchlist.md).
-            case "d128_isNormal":
-            case "d128_isSubnormal":
-                return (Outcome.Unsupported, "no public predicate: " + c.Operation);
-            case "d128_copySign":
-            case "copysign":
-                return (Outcome.Unsupported, "no public copySign");
-            // Bare decTest min/max tokens: sNaN handling diverges (754-2019
-            // minimumNumber vs decNumber minNum), so left unsupported here.
-            case "min":
-            case "max":
-            case "minmag":
-            case "maxmag":
-                return (Outcome.Unsupported, "no public min/max form: " + c.Operation);
 
             // Intel-only conversions (RosettaCoveragePartitionWorkOrder.md Phase 1).
             case "from_int64":
@@ -555,6 +565,14 @@ public class WrapperRosettaTests
     {
         if (c.Operands.Count != 1) return (Outcome.Unsupported, "bad operand count");
         Decimal128 z = op(decode(c.Operands[0]));
+        return compareValue(c, z, null, false, null);
+    }
+
+    // Quiet binary op — no observable flags through the public API.
+    private static (Outcome, string) binQuiet(RosettaCase c, Func<Decimal128, Decimal128, Decimal128> op)
+    {
+        if (c.Operands.Count != 2) return (Outcome.Unsupported, "bad operand count");
+        Decimal128 z = op(decode(c.Operands[0]), decode(c.Operands[1]));
         return compareValue(c, z, null, false, null);
     }
 
@@ -893,10 +911,6 @@ public class WrapperRosettaTests
     private static (Outcome, string) checkCompareInt(RosettaCase c, Func<Decimal128, Decimal128, DecimalComparison> body)
     {
         if (c.Operands.Count != 2) return (Outcome.Unsupported, "bad operand count");
-        if (c.Operands[0] == "#" || c.Operands[1] == "#")
-        {
-            return (Outcome.Unsupported, "conversion-syntax operand outside totalOrder domain");
-        }
         int got = totalToInt(body(decode(c.Operands[0]), decode(c.Operands[1])));
         int expected;
         if (c.Result == "-1" || c.Result == "0" || c.Result == "1")
@@ -1023,6 +1037,18 @@ public class WrapperRosettaTests
             return (Outcome.Pass, "");
         }
         return (Outcome.Fail, $"got {got} want {c.Result}");
+    }
+
+    private static (Outcome, string) checkDectestFormat(RosettaCase c, string? format)
+    {
+        if (c.Operands.Count != 1) return (Outcome.Unsupported, "bad operand count");
+        if (!tryCtx(c, out var ctx, out _)) return (Outcome.Unsupported, "unsupported rounding");
+        string got = ctx.ParseOrNaN(c.Operands[0]).ToString(format);
+        if (got == c.Result && flagsMatch(c, ctx))
+        {
+            return (Outcome.Pass, "");
+        }
+        return (Outcome.Fail, $"got {got} flags {flagLetters(ctx.RaisedFlags)} want {c.Result} flags {c.ExpectedFlags}");
     }
 
     // GDAS apply (dqEncode): "#"+hex result tests the DPD encoder; otherwise it is
@@ -1156,7 +1182,7 @@ public class WrapperRosettaTests
         }
         report("dectest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 10080, $"wrapper dectest: {total.Passed} passed, floor 10080"); // exact at WrapperSkipParityWorkOrder Phase 2
+        Assert.True(total.Passed >= 12163, $"wrapper dectest: {total.Passed} passed, floor 12163"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
     }
 
     [Fact]
@@ -1202,6 +1228,6 @@ public class WrapperRosettaTests
         var r = run(cases);
         report("intel", r);
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 24624, $"wrapper intel: {r.Passed} passed, floor 24624"); // exact at WrapperIntelNormalizeWorkOrder Phase 2
+        Assert.True(r.Passed >= 24714, $"wrapper intel: {r.Passed} passed, floor 24714"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
     }
 }

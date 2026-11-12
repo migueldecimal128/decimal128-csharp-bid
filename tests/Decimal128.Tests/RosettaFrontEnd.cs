@@ -330,13 +330,19 @@ public partial class RosettaTests
                 continue;
             }
             var c = parseDectestLine(line, rounding);
-            if (c != null)
+            if (c == null || precision != 34)
             {
-                if (precision == 34)
-                {
-                    list.Add(c);
-                }
+                continue;
             }
+            // A rounding directive with no IEEE 754 mode (half_down, 05up, ...) has no
+            // mode to run the line in, and a bare "#" operand is decTest's null-operand
+            // test, not a value: Swift's loader drops both, so every port loads the same
+            // lines (WrapperDispatchCoverageWorkOrder.md WC-3, D-1).
+            if (c.Rounding == roundingUnsupported || c.Operands.Contains("#"))
+            {
+                continue;
+            }
+            list.Add(c);
         }
         return list;
     }

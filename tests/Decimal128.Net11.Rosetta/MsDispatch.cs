@@ -569,8 +569,6 @@ internal static class MsDispatch
     private static (Verdict, string) intCompare(RosettaCase c, System.Func<Sys, Sys, int> op)
     {
         if (c.Operands.Count != 2) return (Verdict.SkipUnsupported, "bad operand count");
-        if (c.Operands[0] == "#" || c.Operands[1] == "#")
-            return (Verdict.SkipUnsupported, "conversion-syntax operand outside compare domain");
         int expected;
         string r = c.Result;
         if (r == "-1" || r == "0" || r == "1") { expected = int.Parse(r); }

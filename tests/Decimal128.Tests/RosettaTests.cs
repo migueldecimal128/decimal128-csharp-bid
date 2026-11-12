@@ -815,10 +815,6 @@ public partial class RosettaTests
     private static (Outcome, string) checkCompareInt(RosettaCase c, Func<d128, d128, int> op)
     {
         if (c.Operands.Count != 2) return (Outcome.Unsupported, "bad operand count");
-        if (c.Operands[0] == "#" || c.Operands[1] == "#")
-        {
-            return (Outcome.Unsupported, "conversion-syntax operand outside totalOrder domain");
-        }
         int got = op(decodeOperand(c.Operands[0]), decodeOperand(c.Operands[1]));
         int expected;
         if (c.Result == "-1" || c.Result == "0" || c.Result == "1")
@@ -857,10 +853,6 @@ public partial class RosettaTests
         if (c.Rounding == "UNSUPPORTED_ROUNDING") return (Outcome.Unsupported, "unsupported rounding");
         d128 x = decodeOperand(c.Operands[0]);
         d128 y = decodeOperand(c.Operands[1]);
-        if ((d128.d128_isSNAN(x) && !d128.d128_isNAN(y)) || (d128.d128_isSNAN(y) && !d128.d128_isNAN(x)))
-        {
-            return (Outcome.Unsupported, "sNaN handling diverges: 754-2019 minimumNumber vs decNumber minNum");
-        }
         var ctx = context.newContextRound(roundingFromToken(c.Rounding));
         d128 z = op(x, y, ctx);
         d128 expected = decodeOperand(c.Result);
@@ -1083,7 +1075,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 12105, $"dectest: {total.Passed} passed, floor 12105"); // exact at RemainderExactWorkOrder Phase 3
+        Assert.True(total.Passed >= 12163, $"dectest: {total.Passed} passed, floor 12163"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
     }
 
     [Fact]
@@ -1139,7 +1131,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 24690, $"intel: {r.Passed} passed, floor 24690"); // exact at RemainderExactWorkOrder Phase 5
+        Assert.True(r.Passed >= 24714, $"intel: {r.Passed} passed, floor 24714"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
     }
 
     // MARK: - Rosetta.md §9 coverage facts
