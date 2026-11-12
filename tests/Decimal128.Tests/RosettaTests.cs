@@ -447,7 +447,7 @@ public partial class RosettaTests
             {
                 return verifyFptestFlags(ctx.exceptionLetters(), c.ExpectedFlags);
             }
-            int? delta = trapWrapDelta(c, z, ctx);
+            int? delta = trapWrapDelta(c, z, ctx.isOverflow());
             if (delta.HasValue)
             {
                 d128 unwrapped = D128LogBScaleB.d128_scaleB_ctxnull(expected, delta.Value, ctx);
@@ -501,10 +501,28 @@ public partial class RosettaTests
 
     private const int trapWrapBias = 9216;
 
-    private static int? trapWrapDelta(RosettaCase tc, d128 observed, context ctx)
+    /// The fptest trap un-wrap for the public-API (wrapper) runner
+    /// (WrapperSkipParityWorkOrder.md WS-2): the same delta and scaleB as the core
+    /// path above, with values crossing as public BID128 patterns. Returns the
+    /// un-wrapped expected value, or null if the line is not a trapped
+    /// overflow/underflow (then the value compares as written). On non-null the
+    /// caller asserts the value only — trapped flags follow 1985 conventions.
+    internal static UInt128? fptestTrapUnwrapPublic(RosettaCase tc, UInt128 observed, UInt128 expected, bool overflowed)
+    {
+        int? delta = trapWrapDelta(tc, BidSerde.d128_from_bid128(new U128(observed)), overflowed);
+        if (!delta.HasValue)
+        {
+            return null;
+        }
+        var ctx = context.newContextRound(roundingFromToken(tc.Rounding));
+        d128 unwrapped = D128LogBScaleB.d128_scaleB_ctxnull(BidSerde.d128_from_bid128(new U128(expected)), delta.Value, ctx);
+        return BidSerde.d128_to_bid128(unwrapped).Value;
+    }
+
+    private static int? trapWrapDelta(RosettaCase tc, d128 observed, bool overflowed)
     {
         string traps = tc.Traps;
-        if (traps.Contains('o') && tc.ExpectedFlags.Contains('o') && ctx.isOverflow())
+        if (traps.Contains('o') && tc.ExpectedFlags.Contains('o') && overflowed)
         {
             return trapWrapBias;
         }

@@ -36,7 +36,9 @@ namespace Decimal128.Tests;
 // Unsupported — counted by reason, never failed. Intel expected values go
 // through the core runner's Intel expectation-normalize (NaN payload, min/max
 // Number cohort) before the compare (WrapperIntelNormalizeWorkOrder.md
-// WN-1/WN-2), so every Intel line is checked exactly.
+// WN-1/WN-2), so every Intel line is checked exactly; fptest trap-enabled lines
+// are un-wrapped by the core runner's trap un-wrap (WrapperSkipParityWorkOrder.md
+// WS-1/WS-2).
 //
 
 public class WrapperRosettaTests
@@ -642,16 +644,26 @@ public class WrapperRosettaTests
         {
             return verifyFptestFlags(ctx != null ? flagLetters(ctx.RaisedFlags) : "", c.ExpectedFlags);
         }
-        if (!string.IsNullOrEmpty(c.Traps))
-        {
-            // Trap-enabled results are wrapped by the bias; reconciled only in the
-            // core harness. Skipped here, as in the sibling wrapper harnesses.
-            return (Outcome.Unsupported, "fptest-trap-enabled");
-        }
         Decimal128 expected = decode(c.Result);
         if (actual.ToBid128() == expected.ToBid128())
         {
             return verifyFptestFlags(ctx != null ? flagLetters(ctx.RaisedFlags) : "", c.ExpectedFlags);
+        }
+        if (!string.IsNullOrEmpty(c.Traps) && ctx != null)
+        {
+            // Trap-enabled overflow/underflow line: the expected value is the 1985
+            // trap handler's (exponent offset by ±9216). Un-wrap it with the core
+            // runner's un-wrap, assert the value, and skip the flag check (trapped
+            // flags follow 1985 conventions) — exactly as the core runner does
+            // (WrapperSkipParityWorkOrder.md WS-1/WS-2).
+            bool overflowed = (ctx.RaisedFlags & DecimalFlags.Overflow) != 0;
+            UInt128? unwrapped = RosettaTests.fptestTrapUnwrapPublic(c, actual.ToBid128(), expected.ToBid128(), overflowed);
+            if (unwrapped.HasValue)
+            {
+                return (unwrapped.Value == actual.ToBid128())
+                    ? (Outcome.Pass, "")
+                    : (Outcome.Fail, $"trap-unwrap mismatch: got {actual} want {Decimal128.FromBid128(unwrapped.Value)}");
+            }
         }
         return (Outcome.Fail, $"value got {actual} want {c.Result} (MISMATCH)");
     }
@@ -725,8 +737,16 @@ public class WrapperRosettaTests
         if (exp == "-1") want = DecimalComparison.Less;
         else if (exp == "0") want = DecimalComparison.Equal;
         else if (exp == "1") want = DecimalComparison.Greater;
-        else if (decode(exp).IsNaN) want = DecimalComparison.Unordered;
-        else return (Outcome.Unsupported, "cmp-result:" + exp);
+        else
+        {
+            // A NaN spelling, or dqCanonical's DPD bit pattern (-1, 0, 1, or a NaN):
+            // decode and classify by NaN / zero / sign, as the core does.
+            Decimal128 d = decode(exp);
+            if (d.IsNaN) want = DecimalComparison.Unordered;
+            else if (d.IsZero) want = DecimalComparison.Equal;
+            else if (d.IsNegative) want = DecimalComparison.Less;
+            else want = DecimalComparison.Greater;
+        }
 
         bool valueOK = got == want;
         bool flagsOK = flagsMatch(c, ctx);
@@ -1128,11 +1148,15 @@ public class WrapperRosettaTests
             total.Passed += r.Passed;
             total.Failed += r.Failed;
             total.Unsupported += r.Unsupported;
+            foreach (var kv in r.UnsupportedByReason)
+            {
+                total.UnsupportedByReason[kv.Key] = total.UnsupportedByReason.GetValueOrDefault(kv.Key) + kv.Value;
+            }
             total.Failures.AddRange(r.Failures);
         }
         report("dectest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 10074, $"wrapper dectest: {total.Passed} passed, floor 10074"); // exact at RemainderExactWorkOrder Phase 3
+        Assert.True(total.Passed >= 10080, $"wrapper dectest: {total.Passed} passed, floor 10080"); // exact at WrapperSkipParityWorkOrder Phase 2
     }
 
     [Fact]
@@ -1154,11 +1178,15 @@ public class WrapperRosettaTests
             total.Passed += r.Passed;
             total.Failed += r.Failed;
             total.Unsupported += r.Unsupported;
+            foreach (var kv in r.UnsupportedByReason)
+            {
+                total.UnsupportedByReason[kv.Key] = total.UnsupportedByReason.GetValueOrDefault(kv.Key) + kv.Value;
+            }
             total.Failures.AddRange(r.Failures);
         }
         report("fptest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 20415, $"wrapper fptest: {total.Passed} passed, floor 20415"); // exact at D48 Phase 0b
+        Assert.True(total.Passed >= 24602, $"wrapper fptest: {total.Passed} passed, floor 24602"); // exact at WrapperSkipParityWorkOrder Phase 2
     }
 
     [Fact]
