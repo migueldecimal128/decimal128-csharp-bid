@@ -252,11 +252,32 @@ public partial class RosettaTests
         return outList;
     }
 
+    // Strips a trailing `--` comment: the leftmost `--` outside a single- or
+    // double-quoted operand (dqbas504 toSci '--1', dqbas555 toSci '1E--1';
+    // RosettaHarnessAlignmentWorkOrder.md Phase 4). A doubled quote toggles twice.
+    private static string stripDectestComment(string line)
+    {
+        char quote = '\0';
+        for (int i = 0; i < line.Length; i++)
+        {
+            char c = line[i];
+            if (quote == '\0')
+            {
+                if (c == '\'' || c == '"') quote = c;
+                else if (c == '-' && i + 1 < line.Length && line[i + 1] == '-') return line.Substring(0, i);
+            }
+            else if (c == quote)
+            {
+                quote = '\0';
+            }
+        }
+        return line;
+    }
+
     private static RosettaCase parseDectestLine(string line, string rounding)
     {
         line = line.Trim();
-        int dd = line.IndexOf("--", StringComparison.Ordinal);
-        if (dd >= 0) line = line.Substring(0, dd).Trim();
+        line = stripDectestComment(line).Trim();
         if (line == "") return null!;
         int arrow = line.IndexOf("->");
         if (arrow < 0) return null!;
