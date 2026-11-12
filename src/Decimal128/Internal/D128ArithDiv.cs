@@ -19,12 +19,8 @@ using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.ResidueCore;
-using static Decimal128.Internal.CompareMag;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128ToIntegral;
-using static Decimal128.Internal.D128ArithFma;
-using static Decimal128.Internal.D128ArithAdd;
-using static Decimal128.Internal.D128ArithSub;
 using static Decimal128.Internal.U128Strip;
 using static Decimal128.Internal.PrimitiveTables;
 
@@ -191,8 +187,7 @@ internal static class D128ArithDiv
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
             {
-                var (r, _) = remTruncFnzFnz(x, y, ctxnull);
-                return r;
+                return remainderTruncFnzFnz(x, y);
             }
             if (d128_isZER(x) && d128_isNotZER(y))
             {
@@ -223,7 +218,7 @@ internal static class D128ArithDiv
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
             {
-                return remainderNearFnzFnz(x, y, ctxnull);
+                return remainderNearFnzFnz(x, y);
             }
             if (d128_isZER(x) && d128_isNotZER(y))
             {
@@ -242,77 +237,153 @@ internal static class D128ArithDiv
         return x;
     }
 
-    // remTruncFnzFnz returns (r = x - trunc(x/y)*y, truncQuotientIsOdd).
-    private static (d128, bool) remTruncFnzFnz(d128 x, d128 y, context? ctxnull)
+    // RemainderExactWorkOrder.md §2. Both remainders are exact for every finite
+    // non-zero x and y, however large the quotient x/y (IEEE 754-2019 §5.3.1).
+    // Everything happens on coefficients at the common exponent
+    // e = min(qExp(x), qExp(y)):
+    //
+    //   X = |x|'s coefficient at e,  h = |y|'s coefficient at e,  r2 = X mod 2h
+    //
+    // r2 gives both the truncated remainder (r2 or r2 - h) and the parity of the
+    // truncated quotient (odd iff r2 >= h), which remainderNear needs for ties.
+    // When qExp(x) > qExp(y), X = cx * 10^k is never formed: r2 = cx * (10^k mod 2h)
+    // mod 2h. No quotient is ever formed, and the result's coefficient is below h
+    // (or below cx when qExp(x) < qExp(y)), so it always fits 34 digits at e.
+    // Signs are applied last: the result takes the sign of x, or its negation
+    // when remainderNear rounds the quotient away from zero.
+
+    // Whether qExp(x) < qExp(y) and the digit lengths alone show |y| > 2|x|:
+    // both quotients are 0 and both remainders are x itself.
+    private static bool remQuotientIsZero(d128 x, d128 y)
     {
-        context truncCtx = newContextRound(Round.ROUND_TOWARD_ZERO); // scratch: discards flags
-        d128 n1 = d128_divide_ctx(x, y, truncCtx);
-        if (truncCtx.isOverflow())
-        {
-            d128 nan = ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INT_OVERFLOWS_COEFFICIENT);
-            return (nan, false);
-        }
-        verify("", d128_isFIN(n1));
-        d128 n = n1;
-        if (d128_qExp(n1) < 0)
-        {
-            n = d128_roundToIntegralTowardZeroSignalInexact_ctxnull(n1, truncCtx);
-        }
-        verify("", d128_qExp(n) >= 0);
-        // If the integer quotient has more than 34 digits it cannot be represented
-        // exactly, so the remainder is undefined (dectest "Division_impossible").
-        if (d128_digitLen(n) + d128_qExp(n) > 34)
-        {
-            return (ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INT_OVERFLOWS_COEFFICIENT), false);
-        }
-        bool truncIsOdd = false;
-        if (!d128_isZER(n) && d128_qExp(n) == 0)
-        {
-            truncIsOdd = (d128_coeffLo64(n) & 1L) != 0;
-        }
-        d128 r1 = d128_fma_tte(d128_negate(n), y, x); // r = x - n*y, single rounding
-        if (d128_isZER(r1))
-        {
-            return (d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y))), truncIsOdd);
-        }
-        return (r1, truncIsOdd);
+        int d = d128.d128_qExp(y) - d128.d128_qExp(x);
+        return (d > 0) && (d128.d128_digitLen(y) + d > d128.d128_digitLen(x) + 1);
     }
 
-    private static d128 remainderNearFnzFnz(d128 x, d128 y, context? ctxnull)
+    // h: |y|'s coefficient at e = min(qExp(x), qExp(y)). Below 10^35 once
+    // remQuotientIsZero has been ruled out.
+    private static U128 remDivisorAtMinExp(d128 x, d128 y)
     {
-        var (r1, truncIsOdd) = remTruncFnzFnz(x, y, ctxnull);
-        if (!d128_isFIN(r1))
+        int d = d128.d128_qExp(y) - d128.d128_qExp(x);
+        if (d <= 0)
         {
-            return r1;
+            return d128.d128_u128(y);
         }
-        if (d128_isZER(r1))
+        verify("", d <= 34);
+        return mulPow10_128_128(d128_coeffLo64(y), d128.d128_hi49(y), d);
+    }
+
+    // a mod m.
+    private static U128 remMod(U128 a, U128 m)
+    {
+        quot128Rem128 qr = u256DivRem_128(new U256(a.dw0, a.dw1, 0L, 0L), m);
+        return U128.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
+    }
+
+    // (a * b) mod m. The caller guarantees a * b / m < 2^128 (the u256DivRem_128
+    // contract): here always a < 2^128 and b < m, or a, b < m.
+    private static U128 remMulMod(U128 a, U128 b, U128 m)
+    {
+        U256 p = mul_256_128x128(a.dw0, a.dw1, b.dw0, b.dw1);
+        quot128Rem128 qr = u256DivRem_128(p, m);
+        return U128.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
+    }
+
+    // 10^k mod m, k in 1..12287, m >= 2. k <= 38 reads the table; larger k runs
+    // left-to-right over 5-bit windows of k: acc <- acc^32 * 10^w mod m. Each
+    // squaring has acc < m, and each window multiply has 10^w < 2^103, so every
+    // quotient stays below 2^128.
+    private static U128 remPow10Mod(int k, U128 m)
+    {
+        if (k <= 38)
         {
-            return r1;
+            return remMod(pow10U128(k), m);
         }
-        context truncCtx;
-        if (ctxnull != null)
+        int shift = 0;
+        while ((k >> shift) > 31)
         {
-            truncCtx = ctxnull.withRoundingAndNewFlags(Round.ROUND_TOWARD_ZERO);
+            shift += 5;
         }
-        else
+        U128 acc = remMod(pow10U128(k >> shift), m);
+        while (shift > 0)
         {
-            truncCtx = newContextRound(Round.ROUND_TOWARD_ZERO);
+            shift -= 5;
+            int i = 0;
+            while (i < 5)
+            {
+                acc = remMulMod(acc, acc, m);
+                i += 1;
+            }
+            int w = (k >> shift) & 31;
+            if (w != 0)
+            {
+                acc = remMulMod(pow10U128(w), acc, m);
+            }
         }
-        d128 r2;
-        if (d128_signFlag(r1))
+        return acc;
+    }
+
+    // r2 = X mod 2h, X = |x|'s coefficient at e = min(qExp(x), qExp(y)).
+    private static U128 remCoeffMod2H(d128 x, d128 y, U128 h)
+    {
+        U128 m = shl_128_128(h.dw0, h.dw1, 1);
+        int k = d128.d128_qExp(x) - d128.d128_qExp(y);
+        if (k <= 0)
         {
-            r2 = D128ArithAdd.d128_add_ctx(r1, y, truncCtx);
+            return remMod(d128.d128_u128(x), m);
         }
-        else
+        return remMulMod(d128.d128_u128(x), remPow10Mod(k, m), m);
+    }
+
+    // The finite result sign * r * 10^e; a zero r gives a zero of that sign.
+    private static d128 remResult(bool sign, int e, U128 r)
+    {
+        if (isZero_bool_128(r.dw0, r.dw1))
         {
-            r2 = D128ArithSub.d128_subtract_ctx(r1, y, truncCtx);
+            return d128.d128_zero(sign, e);
         }
-        int cmp = cmpMagFnzFnz(r1, r2);
-        if (cmp > 0 || (cmp == 0 && truncIsOdd))
+        return d128.decimalFNZ_128(sign, e, r.dw0, r.dw1);
+    }
+
+    // x - trunc(x/y) * y, exact.
+    private static d128 remainderTruncFnzFnz(d128 x, d128 y)
+    {
+        if (remQuotientIsZero(x, y))
         {
-            return r2;
+            return x;
         }
-        return r1;
+        U128 h = remDivisorAtMinExp(x, y);
+        U128 r2 = remCoeffMod2H(x, y, h);
+        int e = Math.Min(d128.d128_qExp(x), d128.d128_qExp(y));
+        if (cmp_int_128x128(r2.dw0, r2.dw1, h.dw0, h.dw1) >= 0)
+        {
+            return remResult(d128.d128_signFlag(x), e, sub_128_128x128(r2.dw0, r2.dw1, h.dw0, h.dw1));
+        }
+        return remResult(d128.d128_signFlag(x), e, r2);
+    }
+
+    // x - n * y, n = x/y rounded to the nearest integer, ties to even; exact.
+    private static d128 remainderNearFnzFnz(d128 x, d128 y)
+    {
+        if (remQuotientIsZero(x, y))
+        {
+            return x;
+        }
+        U128 h = remDivisorAtMinExp(x, y);
+        U128 r2 = remCoeffMod2H(x, y, h);
+        int e = Math.Min(d128.d128_qExp(x), d128.d128_qExp(y));
+        bool truncIsOdd = (cmp_int_128x128(r2.dw0, r2.dw1, h.dw0, h.dw1) >= 0);
+        U128 r = (truncIsOdd) ? sub_128_128x128(r2.dw0, r2.dw1, h.dw0, h.dw1) : r2;
+        // Round the quotient away from zero when r > h/2, or r == h/2 and the
+        // truncated quotient is odd: the remainder becomes -(h - r), 0 < h - r < h.
+        U128 twoR = shl_128_128(r.dw0, r.dw1, 1);
+        int cmp = cmp_int_128x128(twoR.dw0, twoR.dw1, h.dw0, h.dw1);
+        if ((cmp > 0) || ((cmp == 0) && truncIsOdd))
+        {
+            U128 hr = sub_128_128x128(h.dw0, h.dw1, r.dw0, r.dw1);
+            return d128.decimalFNZ_128(!d128.d128_signFlag(x), e, hr.dw0, hr.dw1);
+        }
+        return remResult(d128.d128_signFlag(x), e, r);
     }
 
     // PT fast path: divide by a power of ten (value 10^(m + qExp(y))).

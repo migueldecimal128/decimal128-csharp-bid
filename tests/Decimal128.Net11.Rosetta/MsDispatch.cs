@@ -116,7 +116,7 @@ internal static class MsDispatch
             case "d128_nextDown_ctxnull": case "nextminus": return valueUnary(c, static a => Sys.BitDecrement(a), Nan.Oracle);
             // remainderTrunc (GDAS `remainder` token) = MS %; remainderNear (IEEE §5.3.1,
             // GDAS `remaindernear` token) = MS Ieee754Remainder.
-            case "d128_remainder_ctx": case "remainder":         return remainderTruncNearArm(c, static (a, b) => a % b);
+            case "d128_remainderTrunc_ctx": case "remainder":         return remainderTruncNearArm(c, static (a, b) => a % b);
             case "d128_remainderNear_ctx": case "remaindernear": return remainderTruncNearArm(c, static (a, b) => Sys.Ieee754Remainder(a, b));
 
             // ---- decimal -> int64/uint64 (ConvertToInteger<T> is toward-zero saturating;

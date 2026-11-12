@@ -138,7 +138,7 @@ public partial class RosettaTests
             case "d128_fma_ctx":
             case "fma":
                 return checkTernaryCtx(c, D128ArithFma.d128_fma_ctx);
-            case "d128_remainder_ctx":
+            case "d128_remainderTrunc_ctx":
             case "remainder":
                 return checkBinaryCtx(c, D128ArithDiv.d128_remainderTrunc_ctx);
             case "d128_remainderNear_ctx":
@@ -1031,7 +1031,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 12106, $"dectest: {total.Passed} passed, floor 12106"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
+        Assert.True(total.Passed >= 12105, $"dectest: {total.Passed} passed, floor 12105"); // exact at RemainderExactWorkOrder Phase 3
     }
 
     [Fact]

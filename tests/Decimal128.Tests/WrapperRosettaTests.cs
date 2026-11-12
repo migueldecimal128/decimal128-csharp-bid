@@ -189,7 +189,7 @@ public class WrapperRosettaTests
                 return binCross(c, (x, a, b) => x.Quantize(a, b), (x, a, b) => x.Quantize(a, b));
 
             // Remainder / integer division / logB — flag-tracked, no _rnd surface.
-            case "d128_remainder_ctx":
+            case "d128_remainderTrunc_ctx":
             case "remainder":
                 return binCtx(c, (x, a, b) => x.RemainderTrunc(a, b));
             case "d128_remainderNear_ctx":
@@ -1122,7 +1122,7 @@ public class WrapperRosettaTests
         }
         report("dectest", total);
         Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 10075, $"wrapper dectest: {total.Passed} passed, floor 10075"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
+        Assert.True(total.Passed >= 10074, $"wrapper dectest: {total.Passed} passed, floor 10074"); // exact at RemainderExactWorkOrder Phase 3
     }
 
     [Fact]
