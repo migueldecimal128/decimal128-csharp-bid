@@ -1,19 +1,18 @@
 // IEEE 754-2019 §9.2 pow(x, y): x raised to a decimal power. Integer exponents delegate
 // to d128_pown; the finite-nonzero transcendental core computes x^y = exp10(y*log10(x))
 // entirely in the 48-digit D48 intermediate (a single final round), with an integer
-// exactness test for results that are exact decimals, then applies the GDAS preferred
-// exponent floor(y*Q(x)). Correctly rounded except in the documented 1-ulp gap for
-// results very close to 1 in directed modes (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"). Transliterated from the Swift Core D128Pow.swift.
+// exactness test for results that are exact decimals; an exact result takes the GDAS
+// preferred exponent floor(y*Q(x)), an inexact one keeps all 34 digits (IEEE 754-2019
+// §5.2). Correctly rounded except in the documented 1-ulp gap for results very close to
+// 1 in directed modes (CrossPlatformArchitecture.md, "Transcendental accuracy").
+// Transliterated from the Swift Core D128Pow.swift.
 
 using System;
 using static Decimal128.Internal.d128;
-using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.CompareMag;
 using static Decimal128.Internal.D128ToIntegral;
-using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.D128Pown;
 
 namespace Decimal128.Internal;
@@ -129,14 +128,9 @@ internal static class D128Pow
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT);
         }
-        // GDAS preferred exponent floor(y*Q(x)) (applied to a finite-nonzero result).
+        // GDAS preferred exponent floor(y*Q(x)), taken by exact results only.
         int preferred = powPreferredQExp(x, y);
-        d128 result = powFromD48(x, y, preferred, rounding, ctxnull);
-        if (d128.d128_isFNZ(result))
-        {
-            return applyPreferredScale(result, preferred);
-        }
-        return result;
+        return powFromD48(x, y, preferred, rounding, ctxnull);
     }
 
     private static int powPreferredQExp(d128 x, d128 y)
@@ -166,6 +160,13 @@ internal static class D128Pow
     {
         D48 log10X48 = D128LogD48.d48_logMagnitude(D128LogD48.d48_fromD128(x, false), true);
         D48 u = D48.d48_multiply(D128LogD48.d48_fromD128(y, d128.d128_signFlag(y)), log10X48);
+        // An integer u in range: x^y = 10^u exactly, at the preferred exponent
+        // (pow(100, 0.5) = 10, not 1E+1). Non-integers read as long.MinValue.
+        long l = D48RoundToIntegral.d48_toLongOrMin(u);
+        if ((l >= -6176) && (l <= 6144))
+        {
+            return D48Decide.d48_exactWithPreferred(false, new U128(UInt128.One), (int)l, preferred, rounding, ctxnull);
+        }
         d128? t = D128ExpD48.exp10Trivial(false, u, rounding, ctxnull);
         if (t.HasValue)
         {
@@ -312,33 +313,6 @@ internal static class D128Pow
     {
         U192 s = U320Isqrt.isqrt_320(new U320((long)(ulong)v, (long)(ulong)(v >> 64), 0L, 0L, 0L));
         return ((UInt128)(ulong)s.dw1 << 64) | (ulong)s.dw0;
-    }
-
-    // Re-express a finite-nonzero result with quantum exponent `preferredQExp` when
-    // the cohort allows — pad trailing zeros or strip them. Value-preserving, no flags.
-    private static d128 applyPreferredScale(d128 x, int preferredQExp)
-    {
-        int xQ = d128_qExp(x);
-        int qDelta = xQ - preferredQExp;
-        if (qDelta == 0)
-        {
-            return x;
-        }
-        if (qDelta > 0)
-        {
-            // Lower the exponent toward preferred by padding trailing zeros.
-            int digitLen = d128_digitLen(x);
-            int headroom = System.Math.Min(34 - digitLen, xQ - Q_TINY);
-            if (qDelta <= headroom)
-            {
-                U128 c = d128_u128(x);
-                U128 scaled = mulPow10_128_128(c.dw0, c.dw1, qDelta);
-                return d128.decimalFNZ_64x64(d128_signFlag(x), xQ - qDelta, scaled.dw0, scaled.dw1);
-            }
-            return x;
-        }
-        // qDelta < 0: raise the exponent toward preferred by stripping trailing zeros.
-        return d128_stripTrailingZeros(x, -qDelta);
     }
 
     // --- integrality predicates ---

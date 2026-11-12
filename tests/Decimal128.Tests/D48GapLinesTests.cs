@@ -50,9 +50,10 @@ public class D48GapLinesTests
     private static readonly string[] Tags = { "gap", "pow-cohort", "compound-1+x" };
 
     [Theory]
-    // The 1,330 compound-1+x lines moved to transcendental_compound.txt (CompoundD48OnePlusXWorkOrder.md CX-6).
-    [InlineData("transcendental_sweep.txt", 49, 238, 0)]
-    [InlineData("transcendental_stress.txt", 350, 36, 0)]
+    // The 1,330 compound-1+x lines moved to transcendental_compound.txt (CompoundD48OnePlusXWorkOrder.md CX-6);
+    // the 238 + 36 pow-cohort lines are active since PowInexactCohortWorkOrder.md.
+    [InlineData("transcendental_sweep.txt", 49, 0, 0)]
+    [InlineData("transcendental_stress.txt", 350, 0, 0)]
     [InlineData("transcendental_pown_rootn.txt", 5, 0, 0)]
     [InlineData("transcendental_rootn_sweep.txt", 54, 0, 0)]
     [InlineData("transcendental_expm1.txt", 3, 0, 0)]
