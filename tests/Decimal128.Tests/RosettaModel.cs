@@ -14,6 +14,9 @@ public class RosettaCase
 {
     public Source Src { get; set; }
     public string Text { get; set; } = "";
+    // The corpus operator token (dectest lower-cased; native: the canonical op
+    // name), the key runner.exclude names.
+    public string Token { get; set; } = "";
     public string Operation { get; set; } = "";
     public List<string> Operands { get; set; } = new();
     public string Result { get; set; } = "";
@@ -35,7 +38,8 @@ public class RosettaResult
     public int Passed { get; set; }
     public int Failed { get; set; }
     public int Unsupported { get; set; }
-    public int Skipped { get; set; } // shouldSkip hits; not in Total
+    public int Skipped { get; set; } // shared per-line skips; not in Total
+    public SortedDictionary<string, int> SkipReasons { get; } = new(System.StringComparer.Ordinal); // skips by reason tag
     public List<string> Failures { get; set; } = new();
     public SortedDictionary<string, int> FailedByOp { get; } = new(System.StringComparer.Ordinal);
     public SortedDictionary<string, int> UnsupportedByOp { get; } = new(System.StringComparer.Ordinal);

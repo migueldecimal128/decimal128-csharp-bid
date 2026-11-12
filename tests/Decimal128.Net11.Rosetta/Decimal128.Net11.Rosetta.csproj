@@ -49,6 +49,7 @@
     -->
     <Compile Include="..\Decimal128.Tests\RosettaModel.cs" Link="shared\RosettaModel.cs" />
     <Compile Include="..\Decimal128.Tests\RosettaFrontEnd.cs" Link="shared\RosettaFrontEnd.cs" />
+    <Compile Include="..\Decimal128.Tests\RosettaShared.cs" Link="shared\RosettaShared.cs" />
     <!-- native.index minus native.exclude (NativeCorpusExclusionWorkOrder.md). -->
     <Compile Include="..\Decimal128.Tests\NativeCorpus.cs" Link="shared\NativeCorpus.cs" />
     <!-- Test-side hex-operand codec the front-end's decodeOperand depends on. -->

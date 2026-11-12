@@ -187,7 +187,7 @@ public class WrapperRosettaTests
                 return intExpCross(c, (x, a, n) => x.Compound(a, n), (x, a, n) => x.Compound(a, n));
 
             // Quantum — quantize is _ctx cross-checked against _rnd.
-            case "d128_quantize_ctxnull":
+            case "d128_quantize_ctx":
             case "quantize":
                 return binCross(c, (x, a, b) => x.Quantize(a, b), (x, a, b) => x.Quantize(a, b));
 
@@ -1079,155 +1079,27 @@ public class WrapperRosettaTests
 
     // MARK: - Runner
 
-    private RosettaResult run(List<RosettaCase> cases)
-    {
-        var res = new RosettaResult { Total = cases.Count };
-        foreach (var c in cases)
-        {
-            if (RosettaTests.shouldSkip(c))
-            {
-                res.Total--;
-                res.Skipped++;
-                res.SkippedCases.Add(c.Text);
-                continue;
-            }
-            var (outc, diag) = dispatch(c);
-            switch (outc)
-            {
-                case Outcome.Pass:
-                    res.Passed++;
-                    break;
-                case Outcome.Fail:
-                    res.Failed++;
-                    RosettaResult.tally(res.FailedByOp, c.Operation);
-                    if (res.Failures.Count < 50)
-                    {
-                        res.Failures.Add(c.Text + " :: " + diag);
-                    }
-                    break;
-                case Outcome.Unsupported:
-                    res.Unsupported++;
-                    RosettaResult.tally(res.UnsupportedByOp, c.Operation);
-                    RosettaResult.tally(res.UnsupportedByReason, diag);
-                    break;
-            }
-        }
-        return res;
-    }
+    // Runs each case through the public API (RosettaTests.runCases: shared skips by
+    // tag; unsupported is a failure, R-5).
+    private static RosettaResult run(List<RosettaCase> cases) => RosettaTests.runCases(cases, dispatch);
 
-    private void report(string label, RosettaResult r)
-    {
-        output.WriteLine($"wrapper {label}: {r.Total} cases - {r.Passed} passed, {r.Unsupported} unsupported, {r.Failed} failed");
-        foreach (var kv in r.UnsupportedByReason)
-        {
-            output.WriteLine($"    skip {kv.Value}x  {kv.Key}");
-        }
-        if (r.Failed != 0)
-        {
-            foreach (var f in r.Failures)
-            {
-                output.WriteLine("FAIL: " + f);
-            }
-        }
-    }
+    // The wrapper runner: the same files through the public Decimal128 API, one test
+    // per source and one per native file (RosettaRun, RosettaShared.cs).
+    [Fact]
+    public void TestRosettaWrapperDectest() => RosettaRun.Source("wrapper", "dectest", run, output.WriteLine);
 
-    // MARK: - Gates (public API, gate 0 failures)
+    [Fact]
+    public void TestRosettaWrapperFptest() => RosettaRun.Source("wrapper", "fptest", run, output.WriteLine);
 
-    // native.index minus this port's wrapper exclusions (NativeCorpus.cs), one test per file.
-    public static IEnumerable<object[]> NativeFiles => NativeRun.Files("wrapper");
+    [Fact]
+    public void TestRosettaWrapperIntel() => RosettaRun.Source("wrapper", "intel", run, output.WriteLine);
+
+    public static IEnumerable<object[]> NativeFiles => RosettaRun.NativeFiles("wrapper");
 
     [Theory]
     [MemberData(nameof(NativeFiles))]
-    public void TestWrapperRosettaNative(string file)
-    {
-        NativeRun.Check("wrapper", file, run, NativeRun.WrapperNotExposed, output.WriteLine);
-    }
+    public void TestRosettaWrapperNative(string file) => RosettaRun.NativeFile("wrapper", file, run, output.WriteLine);
 
     [Fact]
-    public void TestWrapperRosettaNativeSelection()
-    {
-        NativeRun.CheckSelection("wrapper", output.WriteLine);
-    }
-
-    [Fact]
-    public void TestWrapperRosettaDectestEncode()
-    {
-        string path = Path.Combine(RosettaTests.ResourcesPath, "dectest", "dqEncode.decTest");
-        var r = run(RosettaTests.loadDectestFile(path));
-        report("dqEncode", r);
-        Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 368, $"wrapper dqEncode: {r.Passed} passed, floor 368"); // exact at D48 Phase 0b
-    }
-
-    [Fact]
-    public void TestWrapperRosettaDectestAll()
-    {
-        // The full dectest file list (R-6), shared with the core runner.
-        string dectestDir = Path.Combine(RosettaTests.ResourcesPath, "dectest");
-        var files = RosettaTests.DectestFiles.Select(name => Path.Combine(dectestDir, name)).ToList();
-        var total = new RosettaResult();
-        foreach (var f in files)
-        {
-            if (Path.GetFileName(f) == "dqEncode.decTest") continue;
-            var r = run(RosettaTests.loadDectestFile(f));
-            total.Total += r.Total;
-            total.Passed += r.Passed;
-            total.Failed += r.Failed;
-            total.Unsupported += r.Unsupported;
-            foreach (var kv in r.UnsupportedByReason)
-            {
-                total.UnsupportedByReason[kv.Key] = total.UnsupportedByReason.GetValueOrDefault(kv.Key) + kv.Value;
-            }
-            total.Failures.AddRange(r.Failures);
-        }
-        report("dectest", total);
-        Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 12163, $"wrapper dectest: {total.Passed} passed, floor 12163"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
-    }
-
-    [Fact]
-    public void TestWrapperRosettaFptest()
-    {
-        string fptestDir = Path.Combine(RosettaTests.ResourcesPath, "fptest");
-        var files = RosettaTests.FptestFiles.Select(name => Path.Combine(fptestDir, name)).ToList();
-        var total = new RosettaResult();
-        foreach (var f in files)
-        {
-            var cases = new List<RosettaCase>();
-            foreach (var line in File.ReadLines(f))
-            {
-                var c = RosettaTests.parseFptestLine(line);
-                if (c != null) cases.Add(c);
-            }
-            var r = run(cases);
-            total.Total += r.Total;
-            total.Passed += r.Passed;
-            total.Failed += r.Failed;
-            total.Unsupported += r.Unsupported;
-            foreach (var kv in r.UnsupportedByReason)
-            {
-                total.UnsupportedByReason[kv.Key] = total.UnsupportedByReason.GetValueOrDefault(kv.Key) + kv.Value;
-            }
-            total.Failures.AddRange(r.Failures);
-        }
-        report("fptest", total);
-        Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 24602, $"wrapper fptest: {total.Passed} passed, floor 24602"); // exact at WrapperSkipParityWorkOrder Phase 2
-    }
-
-    [Fact]
-    public void TestWrapperRosettaIntel()
-    {
-        string path = Path.Combine(RosettaTests.ResourcesPath, "intel", "readtest.in");
-        var cases = new List<RosettaCase>();
-        foreach (var line in File.ReadLines(path))
-        {
-            var c = RosettaTests.parseIntelLine(line);
-            if (c != null) cases.Add(c);
-        }
-        var r = run(cases);
-        report("intel", r);
-        Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 24714, $"wrapper intel: {r.Passed} passed, floor 24714"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
-    }
+    public void TestRosettaWrapperNativeSelection() => RosettaRun.NativeSelection("wrapper", output.WriteLine);
 }

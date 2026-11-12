@@ -107,20 +107,17 @@ internal static class Program
     private static List<RosettaCase> loadDectest(string res)
     {
         var all = new List<RosettaCase>();
-        string dir = Path.Combine(res, "dectest");
-        var files = new List<string>();
-        foreach (string ext in new[] { "*.decTest", "*.dectest" })
-            files.AddRange(Directory.GetFiles(dir, ext));
-        foreach (string f in files)
-            all.AddRange(RosettaTests.loadDectestFile(f));
+        // The shared file list (resources/rosetta/files.index).
+        foreach (string f in RosettaTests.sharedFiles("dectest"))
+            all.AddRange(RosettaTests.loadDectestFile(Path.Combine(res, "dectest", f)));
         return all;
     }
 
     private static List<RosettaCase> loadFptest(string res)
     {
         var all = new List<RosettaCase>();
-        foreach (string f in Directory.GetFiles(Path.Combine(res, "fptest"), "*.fptest"))
-            foreach (string line in File.ReadLines(f))
+        foreach (string f in RosettaTests.sharedFiles("fptest"))
+            foreach (string line in File.ReadLines(Path.Combine(res, "fptest", f)))
             {
                 RosettaCase? c = RosettaTests.parseFptestLine(line);
                 if (c != null) all.Add(c);

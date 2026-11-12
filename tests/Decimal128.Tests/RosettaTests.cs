@@ -191,7 +191,7 @@ public partial class RosettaTests
             case "d128_stripTrailingZeros":
             case "reduce":
                 return checkUnaryCtx(c, (x, ctx) => D128StripTrailingZeros.d128_stripTrailingZeros_ctx(x, 6176, ctx));
-            case "d128_quantize_ctxnull":
+            case "d128_quantize_ctx":
             case "quantize":
                 return checkBinaryCtx(c, D128Quantize.d128_quantize_ctx);
             case "d128_logB_ctxnull":
@@ -978,196 +978,135 @@ public partial class RosettaTests
     }
 
 
-    private static RosettaResult runRosetta(List<RosettaCase> cases)
+    // Runs each case. A per-line skip (resources/rosetta/<source>.skip) is counted by
+    // its reason tag; an unsupported outcome is a failure: only the shared data may
+    // skip a case (RosettaHarnessAlignmentWorkOrder.md R-5).
+    private static RosettaResult runRosetta(List<RosettaCase> cases) => runCases(cases, dispatch);
+
+    internal static RosettaResult runCases(List<RosettaCase> cases, Func<RosettaCase, (Outcome, string)> dispatchFn)
     {
         var res = new RosettaResult { Total = cases.Count };
         foreach (var c in cases)
         {
-            if (shouldSkip(c))
+            string? tag = sharedSkipTag(c);
+            if (tag != null)
             {
                 res.Total--;
                 res.Skipped++;
+                RosettaResult.tally(res.SkipReasons, tag);
                 res.SkippedCases.Add(c.Text);
                 continue;
             }
-            var (outc, diag) = dispatch(c);
+            var (outc, diag) = dispatchFn(c);
             switch (outc)
             {
                 case Outcome.Pass:
                     res.Passed++;
                     break;
                 case Outcome.Fail:
+                case Outcome.Unsupported:
                     res.Failed++;
                     RosettaResult.tally(res.FailedByOp, c.Operation);
+                    if (outc == Outcome.Unsupported)
+                    {
+                        RosettaResult.tally(res.UnsupportedByOp, c.Operation);
+                        diag = "unsupported: " + diag;
+                    }
                     if (res.Failures.Count < 50)
                     {
                         res.Failures.Add(c.Text + " :: " + diag);
                     }
-                    break;
-                case Outcome.Unsupported:
-                    res.Unsupported++;
-                    RosettaResult.tally(res.UnsupportedByOp, c.Operation);
                     break;
             }
         }
         return res;
     }
 
-    // native.index minus this port's exclusions (NativeCorpus.cs), one test per file.
-    public static IEnumerable<object[]> NativeFiles => NativeRun.Files("core");
+    // The Core runner (RosettaHarnessAlignmentWorkOrder.md): one test per source, and
+    // one per native file. Each runs every file the shared data selects, logs the
+    // ROSETTA report lines and checks every file's counts against
+    // resources/rosetta/expected.tsv.
+    [Fact]
+    public void TestRosettaCoreDectest() => RosettaRun.Source("core", "dectest", runRosetta, output.WriteLine);
+
+    [Fact]
+    public void TestRosettaCoreFptest() => RosettaRun.Source("core", "fptest", runRosetta, output.WriteLine);
+
+    [Fact]
+    public void TestRosettaCoreIntel() => RosettaRun.Source("core", "intel", runRosetta, output.WriteLine);
+
+    public static IEnumerable<object[]> NativeFiles => RosettaRun.NativeFiles("core");
 
     [Theory]
     [MemberData(nameof(NativeFiles))]
-    public void TestRosettaNative(string file)
+    public void TestRosettaCoreNative(string file) => RosettaRun.NativeFile("core", file, runRosetta, output.WriteLine);
+
+    [Fact]
+    public void TestRosettaCoreNativeSelection() => RosettaRun.NativeSelection("core", output.WriteLine);
+
+    // MARK: - What this port checks about the shared run set (R-2)
+    //
+    // The partition itself (every corpus token in exactly one of include / exclude,
+    // no stale keys, every skip matching a case, file lists matching the corpus
+    // directories) is checked once, in resources/rosetta/check_rosetta.py.
+
+    // The shared data loads, and every include value has a rosettaCanonical entry.
+    [Fact]
+    public void TestRosettaSharedDataLoads()
     {
-        NativeRun.Check("core", file, runRosetta, NativeRun.CoreNotExposed, output.WriteLine);
+        Assert.True(Shared.Errors.Count == 0, "shared Rosetta data:\n  " + string.Join("\n  ", Shared.Errors));
+        foreach (string src in RosettaMappedSources)
+        {
+            Assert.True(sharedFiles(src).Count > 0, $"files.index lists no {src} files");
+            Assert.True(Shared.Maps[src].Include.Count > 0, $"{src}.map includes nothing");
+        }
     }
 
-    [Fact]
-    public void TestRosettaNativeSelection()
-    {
-        NativeRun.CheckSelection("core", output.WriteLine);
-    }
-
-    [Fact]
-    public void TestRosettaDectestEncode()
-    {
-        string path = Path.Combine(ResourcesPath, "dectest", "dqEncode.decTest");
-        var cases = loadDectestFile(path);
-        var r = runRosetta(cases);
-        output.WriteLine($"dqEncode: {r.Total} cases - {r.Passed} passed, {r.Unsupported} unsupported, {r.Failed} failed");
-        if (r.Failed != 0)
-        {
-            foreach (var fail in r.Failures)
-            {
-                output.WriteLine("FAIL: " + fail);
-            }
-        }
-        Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 368, $"dqEncode: {r.Passed} passed, floor 368"); // exact at D48 Phase 0b
-    }
-
-    [Fact]
-    public void TestRosettaDectestAll()
-    {
-        // The full dectest file list (R-6), shared with the coverage fact.
-        string dectestDir = Path.Combine(ResourcesPath, "dectest");
-        var files = DectestFiles.Select(name => Path.Combine(dectestDir, name)).ToList();
-        var total = new RosettaResult();
-        foreach (var f in files)
-        {
-            if (Path.GetFileName(f) == "dqEncode.decTest") continue;
-
-            var cases = loadDectestFile(f);
-            var r = runRosetta(cases);
-            total.Total += r.Total;
-            total.Passed += r.Passed;
-            total.Failed += r.Failed;
-            total.Unsupported += r.Unsupported;
-            total.Failures.AddRange(r.Failures);
-            output.WriteLine($"dectest {Path.GetFileName(f)}: {r.Total} cases - {r.Passed} passed, {r.Unsupported} unsupported, {r.Failed} failed");
-        }
-        if (total.Failed != 0)
-        {
-            foreach (var fail in total.Failures)
-            {
-                output.WriteLine("FAIL: " + fail);
-            }
-        }
-        Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 12163, $"dectest: {total.Passed} passed, floor 12163"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
-    }
-
-    [Fact]
-    public void TestRosettaFptest()
-    {
-        string fptestDir = Path.Combine(ResourcesPath, "fptest");
-        var files = FptestFiles.Select(name => Path.Combine(fptestDir, name)).ToList();
-        var total = new RosettaResult();
-        foreach (var f in files)
-        {
-            var cases = new List<RosettaCase>();
-            foreach (var line in File.ReadLines(f))
-            {
-                var c = parseFptestLine(line);
-                if (c != null) cases.Add(c);
-            }
-            var r = runRosetta(cases);
-            total.Total += r.Total;
-            total.Passed += r.Passed;
-            total.Failed += r.Failed;
-            total.Unsupported += r.Unsupported;
-            total.Failures.AddRange(r.Failures);
-            output.WriteLine($"fptest {Path.GetFileName(f)}: {r.Total} cases - {r.Passed} passed, {r.Unsupported} unsupported, {r.Failed} failed");
-        }
-        if (total.Failed != 0)
-        {
-            foreach (var fail in total.Failures)
-            {
-                output.WriteLine("FAIL: " + fail);
-            }
-        }
-        Assert.Equal(0, total.Failed);
-        Assert.True(total.Passed >= 24602, $"fptest: {total.Passed} passed, floor 24602"); // exact at D48 Phase 0b
-    }
-
-    [Fact]
-    public void TestRosettaIntel()
-    {
-        string path = Path.Combine(ResourcesPath, "intel", "readtest.in");
-        var cases = new List<RosettaCase>();
-        foreach (var line in File.ReadLines(path))
-        {
-            var c = parseIntelLine(line);
-            if (c != null) cases.Add(c);
-        }
-        var r = runRosetta(cases);
-        output.WriteLine($"intel readtest.in: {r.Total} cases - {r.Passed} passed, {r.Unsupported} unsupported, {r.Failed} failed");
-        if (r.Failed != 0)
-        {
-            foreach (var fail in r.Failures)
-            {
-                output.WriteLine("FAIL: " + fail);
-            }
-        }
-        Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 24714, $"intel: {r.Passed} passed, floor 24714"); // exact at WrapperDispatchCoverageWorkOrder Phase 1
-    }
-
-    // MARK: - Rosetta.md §9 coverage facts
-
-    private void assertPartition(List<string> errs)
-    {
-        foreach (var e in errs) output.WriteLine(e);
-        Assert.True(errs.Count == 0, string.Join("\n", errs));
-    }
-
-    [Fact]
-    public void TestRosettaIntelOperatorCoverage() =>
-        assertPartition(partitionErrors("intel", intelCorpusTokens(), intelInclude, intelExclude));
-
-    [Fact]
-    public void TestRosettaDectestOperatorCoverage() =>
-        assertPartition(partitionErrors("dectest", dectestCorpusTokens(), dectestInclude, dectestExclude));
-
-    [Fact]
-    public void TestRosettaFptestOperatorCoverage() =>
-        assertPartition(partitionErrors("fptest", fptestCorpusTokens(), fptestInclude, fptestExclude));
-
-    // Every token an include map points at has an arity (and so a dispatch arm), so an
-    // included operator can't reach the runner unrunnable. Dispatch is on strings, so
-    // this stands in for Swift's compile-time exhaustiveness check.
+    // Every token an include value maps to has an arity (and so a dispatch arm), so
+    // an included operator can't reach the runner unrunnable. Dispatch is on
+    // strings, so this stands in for Swift's compile-time exhaustiveness check.
     [Fact]
     public void TestRosettaIncludeTargetsHaveArity()
     {
         var missing = new List<string>();
-        foreach (var (src, m) in new[] { ("intel", intelInclude), ("dectest", dectestInclude), ("fptest", fptestInclude) })
+        int n = 0;
+        foreach (string src in RosettaMappedSources)
         {
-            foreach (var kv in m)
+            foreach (var (tok, canonical) in Shared.Maps[src].Include)
             {
-                if (!rosettaArity.ContainsKey(kv.Value)) missing.Add($"{src}: {kv.Key} -> {kv.Value}");
+                tokenForCanonical(src, canonical, out string op);
+                n++;
+                if (!rosettaArity.ContainsKey(op)) missing.Add($"{src}: {tok} -> {canonical} -> {op}");
             }
         }
+        Assert.True(n > 0, "no include targets");
         Assert.True(missing.Count == 0, "include target(s) with no arity:\n  " + string.Join("\n  ", missing));
+    }
+
+    // The dectest loader applies dectest.map's `rounding` and `null-operand` scope
+    // rules itself; they must be exactly the data's. (`precision` it reads from the
+    // data, as the fptest parser does its `format`.)
+    [Fact]
+    public void TestRosettaDectestScopeMatchesParser()
+    {
+        var listed = new HashSet<string>(sharedScope("dectest", "rounding").Split(','), StringComparer.Ordinal);
+        foreach (string m in new[] { "ceiling", "down", "floor", "half_down", "half_even", "half_up", "up", "05up" })
+        {
+            var (r, ok) = parseDectestRounding("rounding: " + m);
+            bool runs = ok && r != roundingUnsupported;
+            Assert.True(runs == listed.Contains(m), $"dectest rounding '{m}': dectest.map lists it={listed.Contains(m)}, the parser runs it={runs}");
+        }
+        Assert.Equal("#", sharedScope("dectest", "null-operand"));
+        string f = Path.Combine(Path.GetTempPath(), $"rosetta-hash-{Guid.NewGuid():N}.decTest");
+        File.WriteAllText(f, "rounding: half_even\nt1 add # 1 -> NaN\n");
+        try
+        {
+            Assert.True(loadDectestFile(f).Count == 0, "the loader no longer drops a bare '#' operand");
+        }
+        finally
+        {
+            File.Delete(f);
+        }
+        Assert.Equal("34", sharedScope("dectest", "precision"));
     }
 }
