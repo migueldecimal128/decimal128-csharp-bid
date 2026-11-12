@@ -1087,7 +1087,7 @@ public partial class RosettaTests
             }
         }
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 24589, $"intel: {r.Passed} passed, floor 24589"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
+        Assert.True(r.Passed >= 24690, $"intel: {r.Passed} passed, floor 24690"); // exact at RemainderExactWorkOrder Phase 5
     }
 
     // MARK: - Rosetta.md §9 coverage facts

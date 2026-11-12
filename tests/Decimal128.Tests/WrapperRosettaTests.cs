@@ -1164,6 +1164,6 @@ public class WrapperRosettaTests
         var r = run(cases);
         report("intel", r);
         Assert.Equal(0, r.Failed);
-        Assert.True(r.Passed >= 23912, $"wrapper intel: {r.Passed} passed, floor 23912"); // exact at RosettaCoveragePartitionWorkOrder Phase 5
+        Assert.True(r.Passed >= 24012, $"wrapper intel: {r.Passed} passed, floor 24012"); // exact at RemainderExactWorkOrder Phase 5
     }
 }
