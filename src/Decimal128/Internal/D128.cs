@@ -295,8 +295,14 @@ internal readonly struct d128
 
     public static int d128_ieeeClass(d128 x)
     {
-        if (d128_isSNAN(x)) return CLASS_SIGNALING_NAN;
-        if (d128_isQNAN(x)) return CLASS_QUIET_NAN;
+        if (d128_isSNAN(x))
+        {
+            return CLASS_SIGNALING_NAN;
+        }
+        if (d128_isQNAN(x))
+        {
+            return CLASS_QUIET_NAN;
+        }
         if (d128_isINF(x))
         {
             return d128_isNegative(x) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
@@ -350,7 +356,10 @@ internal readonly struct d128
 
     public static U128 d128_nanPayload(d128 x)
     {
-        if (!d128_isNAN(x)) return new U128(0);
+        if (!d128_isNAN(x))
+        {
+            return new U128(0);
+        }
         long payloadHi46 = x.bidHi64 & ((1L << 46) - 1L);
         return U128.fromLoHi_128_64x64(x.bidLo64, payloadHi46);
     }

@@ -165,7 +165,10 @@ internal static class U256AddSub
         UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
         UInt128 yHi = U128.fromLoHi_128_64x64(yDw2, yDw3).Value;
         int cmpHi = xHi.CompareTo(yHi);
-        if (cmpHi != 0) return cmpHi;
+        if (cmpHi != 0)
+        {
+            return cmpHi;
+        }
 
         UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
         UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;

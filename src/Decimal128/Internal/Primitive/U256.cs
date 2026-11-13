@@ -63,7 +63,10 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
     public int CompareTo(U256 other)
     {
         int cmpHi = hi.CompareTo(other.hi);
-        if (cmpHi != 0) return cmpHi;
+        if (cmpHi != 0)
+        {
+            return cmpHi;
+        }
         return lo.CompareTo(other.lo);
     }
 

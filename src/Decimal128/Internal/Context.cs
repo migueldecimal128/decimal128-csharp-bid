@@ -48,11 +48,11 @@ internal class flags
     public string exceptionLetters()
     {
         var sb = new StringBuilder();
-        if (isSet(Exception754.INEXACT)) sb.Append('x');
-        if (isSet(Exception754.UNDERFLOW)) sb.Append('u');
-        if (isSet(Exception754.OVERFLOW)) sb.Append('o');
-        if (isSet(Exception754.DIVISION_BY_ZERO)) sb.Append('z');
-        if (isSet(Exception754.INVALID_OPERATION)) sb.Append('i');
+        if (isSet(Exception754.INEXACT)) { sb.Append('x'); }
+        if (isSet(Exception754.UNDERFLOW)) { sb.Append('u'); }
+        if (isSet(Exception754.OVERFLOW)) { sb.Append('o'); }
+        if (isSet(Exception754.DIVISION_BY_ZERO)) { sb.Append('z'); }
+        if (isSet(Exception754.INVALID_OPERATION)) { sb.Append('i'); }
         return sb.ToString();
     }
 }

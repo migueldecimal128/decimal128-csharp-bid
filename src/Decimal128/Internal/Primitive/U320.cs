@@ -171,14 +171,29 @@ internal readonly struct U320 : IEquatable<U320>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong limbAt(U320 x, int i)
     {
-        switch (i)
+        if (i == 0)
         {
-            case 0: return (ulong)x.dw0;
-            case 1: return (ulong)x.dw1;
-            case 2: return (ulong)x.dw2;
-            case 3: return (ulong)x.dw3;
-            case 4: return (ulong)x.dw4;
-            default: return 0UL;
+            return (ulong)x.dw0;
+        }
+        else if (i == 1)
+        {
+            return (ulong)x.dw1;
+        }
+        else if (i == 2)
+        {
+            return (ulong)x.dw2;
+        }
+        else if (i == 3)
+        {
+            return (ulong)x.dw3;
+        }
+        else if (i == 4)
+        {
+            return (ulong)x.dw4;
+        }
+        else
+        {
+            return 0UL;
         }
     }
 

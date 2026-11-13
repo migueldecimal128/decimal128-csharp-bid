@@ -60,12 +60,21 @@ internal static class D48Finalize
         // Fast paths for the common drops: products of two 48-digit values have 95-96
         // digits; divide quotients 49.
         quot320Residue qr;
-        switch (qDelta)
+        if (qDelta == 48)
         {
-            case 48: qr = divPow10_q320res_320_recipmul_48(coeff); break;
-            case 47: qr = divPow10_q320res_320_recipmul_47(coeff); break;
-            case 1: qr = divPow10_q320res_320_recipmul_1(coeff); break;
-            default: qr = divPow10_q320res(coeff, qDelta); break;
+            qr = divPow10_q320res_320_recipmul_48(coeff);
+        }
+        else if (qDelta == 47)
+        {
+            qr = divPow10_q320res_320_recipmul_47(coeff);
+        }
+        else if (qDelta == 1)
+        {
+            qr = divPow10_q320res_320_recipmul_1(coeff);
+        }
+        else
+        {
+            qr = divPow10_q320res(coeff, qDelta);
         }
         Residue totalResidue = residueMerge(qr.residue, residue);
         return d48_scaleDownTail(sign, qExp + qDelta, qr.quot, totalResidue);
