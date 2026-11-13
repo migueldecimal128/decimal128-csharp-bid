@@ -24,7 +24,7 @@ using static Decimal128.Internal.PrimitiveTables;
 
 namespace Decimal128.Internal;
 
-internal static class BidSerde
+internal static class D128CodecBid
 {
     private const long coeff64Max = 9_999_999_999_999_999L; // 10^16 - 1, decimal64 coeff max (one word)
     private const long payload64Max = 999_999_999_999_999L; // 10^15 - 1, decimal64 NaN payload max
@@ -47,11 +47,13 @@ internal static class BidSerde
         return d128.d128_canonicalized(new d128(bidLo, bidHi));
     }
 
-    // Identity ingress: raw bits in, undecoded (the flip; work order §2). The
-    // operators classify. bid128Decode above is the explicit canonicalizing
-    // alternative for callers that want classify-at-ingress.
+    // Decode a D128 from a 128-bit BID-encoded value. Identity ingress: raw bits
+    // in, undecoded (the flip; work order §2). The operators classify. bid128Decode
+    // above is the explicit canonicalizing alternative for callers that want
+    // classify-at-ingress.
     public static d128 d128_from_bid128(U256 bid) => new d128(bid.dw0, bid.dw1);
 
+    // Decode a D128 from a 128-bit BID-encoded value (identity ingress, as above).
     public static d128 d128_from_bid128(U128 bid) => new d128(bid.dw0, bid.dw1);
 
     public static U128 d128_to_bid128(d128 x) => bid128Encode(x);
@@ -125,7 +127,9 @@ internal static class BidSerde
         return d128.decimalFNZ_64x64(sign, qExp, coeff, 0);
     }
 
-    // d128_from_bid64 takes the bit pattern as an unsigned ulong (mirroring the
-    // unsigned U128 seam of d128_from_bid128); the internal bid64Decode is long.
+    // Decode a D128 from a 64-bit BID-encoded decimal64 value. The bit pattern is
+    // taken as a ulong (the analog of BitConverter.DoubleToUInt64Bits), mirroring
+    // the unsigned U128 seam of d128_from_bid128; the internal bid64Decode takes a
+    // long.
     public static d128 d128_from_bid64(ulong bid64) => bid64Decode(unchecked((long)bid64));
 }

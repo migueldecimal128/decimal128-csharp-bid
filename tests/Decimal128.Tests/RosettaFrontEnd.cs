@@ -74,7 +74,7 @@ public partial class RosettaTests
                 var (u, ok) = SerdeHexParse.dpd128ParseDecTestHex(s);
                 if (ok)
                 {
-                    return DpdSerde.d128_from_dpd128(u);
+                    return D128CodecDpd.d128_from_dpd128(u);
                 }
             }
             else if (s[0] == '[')
@@ -82,7 +82,7 @@ public partial class RosettaTests
                 var (u, ok) = SerdeHexParse.bid128ParseIntelHex(s);
                 if (ok)
                 {
-                    return BidSerde.d128_from_bid128(u);
+                    return D128CodecBid.d128_from_bid128(u);
                 }
             }
         }

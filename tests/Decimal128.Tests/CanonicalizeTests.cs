@@ -152,7 +152,7 @@ public class CanonicalizeTests
             (99, (0x1EL << 58) | 0x55L),                            // junk Inf
         })
         {
-            AssertBits(d128_canonicalized(new d128(lo, hi)), BidSerde.bid128Decode(hi, lo));
+            AssertBits(d128_canonicalized(new d128(lo, hi)), D128CodecBid.bid128Decode(hi, lo));
         }
     }
 }

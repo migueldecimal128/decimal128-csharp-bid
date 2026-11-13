@@ -9,7 +9,7 @@ using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.CalcBitLenDigitLen;
-using static Decimal128.Internal.Ascii;
+using static Decimal128.Internal.D128Constants;
 using static Decimal128.Internal.IntegerParsePrint;
 
 namespace Decimal128.Internal;

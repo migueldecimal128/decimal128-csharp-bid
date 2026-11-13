@@ -13,7 +13,7 @@ using System.IO;
 using System.Runtime.CompilerServices;
 using Xunit;
 using Decimal128.Internal;
-using static Decimal128.Internal.DpdSerde;
+using static Decimal128.Internal.D128CodecDpd;
 
 namespace Decimal128.Tests;
 

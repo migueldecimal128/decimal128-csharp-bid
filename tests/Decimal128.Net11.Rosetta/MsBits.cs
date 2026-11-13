@@ -47,7 +47,7 @@ internal static class MsBits
     public static Sys toMs(d128 x)
     {
         x = d128.d128_canonicalized(x);
-        UInt128 bid = BidSerde.d128_to_bid128(x).Value;
+        UInt128 bid = D128CodecBid.d128_to_bid128(x).Value;
         Sys viaApi = Sys.DecodeBinary(bid);
         Sys viaCast = Unsafe.BitCast<UInt128, Sys>(bid);
         BridgeChecks++;
@@ -70,9 +70,9 @@ internal static class MsBits
         {
             EncodeBinaryDiverged++;
             FirstDivergence ??= $"EncodeBinary -> {viaApi:X32}, BitCast -> {viaCast:X32}";
-            return BidSerde.d128_from_bid128(new U128(viaCast));
+            return D128CodecBid.d128_from_bid128(new U128(viaCast));
         }
-        return BidSerde.d128_from_bid128(new U128(viaApi));
+        return D128CodecBid.d128_from_bid128(new U128(viaApi));
     }
 }
 
@@ -101,12 +101,12 @@ internal static class SerdeXchk
             {
                 DpdChecked++;
                 Sys ms = Sys.DecodeDecimal(u.Value);
-                if (Sys.EncodeBinary(ms) != BidSerde.d128_to_bid128(v).Value)
+                if (Sys.EncodeBinary(ms) != D128CodecBid.d128_to_bid128(v).Value)
                 {
                     DpdDecodeDiverged++;
                     if (samples.Count < 5) samples.Add($"DecodeDecimal {s}");
                 }
-                else if (Sys.EncodeDecimal(ms) != DpdSerde.d128_to_dpd128(v).Value)
+                else if (Sys.EncodeDecimal(ms) != D128CodecDpd.d128_to_dpd128(v).Value)
                 {
                     DpdReencodeDiverged++;
                     if (samples.Count < 5) samples.Add($"EncodeDecimal {s}");
@@ -120,7 +120,7 @@ internal static class SerdeXchk
             {
                 BidChecked++;
                 Sys ms = Sys.DecodeBinary(u.Value);
-                if (Sys.EncodeBinary(ms) != BidSerde.d128_to_bid128(v).Value)
+                if (Sys.EncodeBinary(ms) != D128CodecBid.d128_to_bid128(v).Value)
                 {
                     BidDecodeDiverged++;
                     if (samples.Count < 5) samples.Add($"DecodeBinary {s}");

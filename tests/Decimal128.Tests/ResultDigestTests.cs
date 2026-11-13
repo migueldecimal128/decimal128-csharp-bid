@@ -19,7 +19,7 @@ using static Decimal128.Internal.D128ArithDiv;
 using static Decimal128.Internal.D128ArithFma;
 using static Decimal128.Internal.D128ArithMul;
 using static Decimal128.Internal.D128ArithSub;
-using static Decimal128.Internal.BidSerde;
+using static Decimal128.Internal.D128CodecBid;
 using static Decimal128.Internal.D128Compound;
 using static Decimal128.Internal.D128Exp;
 using static Decimal128.Internal.D128Log;

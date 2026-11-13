@@ -9,6 +9,16 @@ using static Decimal128.Internal.U128Arith;
 
 namespace Decimal128.Internal;
 
+// Residue is a 2-bit value defined at the primitive layer (D17/§6.4).
+// Bit 1 is the rounding bit, and Bit 0 is the sticky bit.
+internal enum Residue : int
+{
+    EXACT   = 0, // 0b00
+    LT_HALF = 1, // 0b01
+    HALF    = 2, // 0b10
+    GT_HALF = 3  // 0b11
+}
+
 internal static class ResidueClassify
 {
     private const int digitResidueMap = 0b11_11_11_11_10_01_01_01_01_00;

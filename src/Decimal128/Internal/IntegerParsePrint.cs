@@ -6,7 +6,7 @@ using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Tier0;
-using static Decimal128.Internal.Ascii;
+using static Decimal128.Internal.D128Constants;
 
 namespace Decimal128.Internal;
 

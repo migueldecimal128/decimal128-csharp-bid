@@ -555,24 +555,24 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     // MARK: - Interchange Encodings (BID / DPD)
 
     /// <summary>This value's BID128 interchange encoding (128-bit IEEE 754).</summary>
-    public UInt128 ToBid128() => BidSerde.d128_to_bid128(core).Value;
+    public UInt128 ToBid128() => D128CodecBid.d128_to_bid128(core).Value;
 
     /// <summary>Decodes a value from its BID128 interchange encoding (128-bit IEEE 754).</summary>
-    public static Decimal128 FromBid128(UInt128 bid128) => new Decimal128(BidSerde.d128_from_bid128(new U128(bid128)));
+    public static Decimal128 FromBid128(UInt128 bid128) => new Decimal128(D128CodecBid.d128_from_bid128(new U128(bid128)));
 
     /// <summary>Decodes a value from its BID64 interchange encoding (64-bit IEEE 754
     /// decimal64). Every decimal64 value is a subset of decimal128, so this widening
     /// decode is exact — never rounding or signaling.</summary>
-    public static Decimal128 FromBid64(ulong bid64) => new Decimal128(BidSerde.d128_from_bid64(bid64));
+    public static Decimal128 FromBid64(ulong bid64) => new Decimal128(D128CodecBid.d128_from_bid64(bid64));
 
     /// <summary>This value's DPD128 interchange encoding (128-bit IEEE 754).</summary>
-    public UInt128 ToDpd128() => DpdSerde.d128_to_dpd128(core).Value;
+    public UInt128 ToDpd128() => D128CodecDpd.d128_to_dpd128(core).Value;
 
     /// <summary>Decodes a value from its DPD128 interchange encoding (128-bit IEEE 754).</summary>
-    public static Decimal128 FromDpd128(UInt128 dpd128) => new Decimal128(DpdSerde.d128_from_dpd128(new U128(dpd128)));
+    public static Decimal128 FromDpd128(UInt128 dpd128) => new Decimal128(D128CodecDpd.d128_from_dpd128(new U128(dpd128)));
 
     /// <summary>Decodes a value from its DPD64 interchange encoding (64-bit IEEE 754
     /// decimal64). Every decimal64 value is a subset of decimal128, so this widening
     /// decode is exact — never rounding or signaling.</summary>
-    public static Decimal128 FromDpd64(ulong dpd64) => new Decimal128(DpdSerde.d128_from_dpd64(dpd64));
+    public static Decimal128 FromDpd64(ulong dpd64) => new Decimal128(D128CodecDpd.d128_from_dpd64(dpd64));
 }

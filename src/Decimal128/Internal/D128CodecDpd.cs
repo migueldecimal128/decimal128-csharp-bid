@@ -14,7 +14,7 @@ using static Decimal128.Internal.CalcBitLenDigitLen;
 
 namespace Decimal128.Internal;
 
-internal static class DpdSerde
+internal static class D128CodecDpd
 {
     private const long eighteenNines = 999_999_999_999_999_999L; // 10^18 - 1
     private const long tenPow15U64 = 1_000_000_000_000_000L;
@@ -95,78 +95,6 @@ internal static class DpdSerde
             return d128.d128_zero(sign, qExp);
         }
         return d128.decimalFNZ_64x64(sign, qExp, coeffLo, coeffHi);
-    }
-
-    // dpd64Decode decodes a d128 from a 64-bit DPD-encoded decimal64 value
-    // (IEEE 754-2019 §3.5.2, Table 3.6). Every decimal64 value is a strict subset
-    // of decimal128, so this decode is exact and lossless — no rounding, no
-    // context, no signaling. The 50-bit trailing significand holds 5 declets and
-    // the coefficient (<= 16 digits, < 2^54) and NaN payload (<= 15 digits) each
-    // fit one long, so unlike dpd128Decode this is entirely single-word. Because
-    // DPD declets always decode to <= 999, no canonicalization check is needed:
-    // d0 + 5 declets tops out at exactly 10^16 - 1 and payloads at 10^15 - 1.
-    public static d128 dpd64Decode(long dpd64)
-    {
-        const int bias = 398;
-        const int w = 8;   // exponent continuation width
-        const int w5 = 13; // combination field width
-        const int t = 50;  // trailing field width (5 declets)
-
-        bool sign = ushr_64_64(dpd64, 63) != 0;
-        int combination = (int)ushr_64_64(dpd64, t) & 0x1FFF;
-        long coeffT = dpd64 & ((1L << t) - 1L); // low 50 bits: 5 declets
-        int expContinuation = combination & 0xFF;
-
-        long d0;
-        int qExp;
-        bool isNaN = false;
-
-        int top2 = combination >> (w5 - 2);
-        int top4 = combination >> (w5 - 4);
-        int top5 = combination >> (w5 - 5);
-
-        if (top2 != 0b11)
-        {
-            int expMSB = top2;
-            int biasedExponent = (expMSB << w) | expContinuation;
-            qExp = biasedExponent - bias;
-            d0 = (long)((combination >> w) & 0b111);
-        }
-        else if (top4 != 0b1111)
-        {
-            int expMSB = (combination >> (w5 - 4)) & 0b11;
-            int biasedExponent = (expMSB << w) | expContinuation;
-            qExp = biasedExponent - bias;
-            d0 = 8L + (long)((combination >> w) & 0b1);
-        }
-        else if (top5 == 0b11110)
-        {
-            return d128.d128_infinity(sign);
-        }
-        else
-        {
-            verify("", top5 == 0b11111);
-            isNaN = true;
-            d0 = 0;
-            qExp = 0;
-        }
-
-        // Fold d0 into the 6th declet slot: dpdDecodeDeclet(d)==d for one digit
-        // 0..9, so binFromDecletsUpTo7 folds it in at multiplier 10^15 — the same
-        // trick dpd128Decode uses for its leading digit. For NaN, d0=0 and coeffT
-        // alone is the raw payload.
-        long coeff = binFromDecletsUpTo7((d0 << 50) | coeffT);
-
-        if (isNaN)
-        {
-            bool isSignaling = ((combination >> (w5 - 6)) & 1) != 0;
-            return d128.d128_nan_64x64(sign, isSignaling, coeff, 0);
-        }
-        if (coeff == 0)
-        {
-            return d128.d128_zero(sign, qExp);
-        }
-        return d128.decimalFNZ_64x64(sign, qExp, coeff, 0);
     }
 
     public static U128 dpd128Encode(d128 d)
@@ -398,13 +326,88 @@ internal static class DpdSerde
             (x << 1) | y;
     }
 
+    // Decode a D128 from a 128-bit DPD-encoded value.
     public static d128 d128_from_dpd128(U256 dpd) => dpd128Decode(dpd.dw1, dpd.dw0);
 
+    // Decode a D128 from a 128-bit DPD-encoded value.
     public static d128 d128_from_dpd128(U128 dpd) => dpd128Decode(dpd.dw1, dpd.dw0);
 
     public static U128 d128_to_dpd128(d128 x) => dpd128Encode(x);
 
-    // d128_from_dpd64 takes the bit pattern as an unsigned ulong (mirroring the
-    // unsigned seam of d128_from_dpd128 / d128_from_bid64); dpd64Decode is long.
+    // dpd64Decode decodes a d128 from a 64-bit DPD-encoded decimal64 value
+    // (IEEE 754-2019 §3.5.2, Table 3.6). Every decimal64 value is a strict subset
+    // of decimal128, so this decode is exact and lossless — no rounding, no
+    // context, no signaling. The 50-bit trailing significand holds 5 declets and
+    // the coefficient (<= 16 digits, < 2^54) and NaN payload (<= 15 digits) each
+    // fit one long, so unlike dpd128Decode this is entirely single-word. Because
+    // DPD declets always decode to <= 999, no canonicalization check is needed:
+    // d0 + 5 declets tops out at exactly 10^16 - 1 and payloads at 10^15 - 1.
+    public static d128 dpd64Decode(long dpd64)
+    {
+        const int bias = 398;
+        const int w = 8;   // exponent continuation width
+        const int w5 = 13; // combination field width
+        const int t = 50;  // trailing field width (5 declets)
+
+        bool sign = ushr_64_64(dpd64, 63) != 0;
+        int combination = (int)ushr_64_64(dpd64, t) & 0x1FFF;
+        long coeffT = dpd64 & ((1L << t) - 1L); // low 50 bits: 5 declets
+        int expContinuation = combination & 0xFF;
+
+        long d0;
+        int qExp;
+        bool isNaN = false;
+
+        int top2 = combination >> (w5 - 2);
+        int top4 = combination >> (w5 - 4);
+        int top5 = combination >> (w5 - 5);
+
+        if (top2 != 0b11)
+        {
+            int expMSB = top2;
+            int biasedExponent = (expMSB << w) | expContinuation;
+            qExp = biasedExponent - bias;
+            d0 = (long)((combination >> w) & 0b111);
+        }
+        else if (top4 != 0b1111)
+        {
+            int expMSB = (combination >> (w5 - 4)) & 0b11;
+            int biasedExponent = (expMSB << w) | expContinuation;
+            qExp = biasedExponent - bias;
+            d0 = 8L + (long)((combination >> w) & 0b1);
+        }
+        else if (top5 == 0b11110)
+        {
+            return d128.d128_infinity(sign);
+        }
+        else
+        {
+            verify("", top5 == 0b11111);
+            isNaN = true;
+            d0 = 0;
+            qExp = 0;
+        }
+
+        // Fold d0 into the 6th declet slot: dpdDecodeDeclet(d)==d for one digit
+        // 0..9, so binFromDecletsUpTo7 folds it in at multiplier 10^15 — the same
+        // trick dpd128Decode uses for its leading digit. For NaN, d0=0 and coeffT
+        // alone is the raw payload.
+        long coeff = binFromDecletsUpTo7((d0 << 50) | coeffT);
+
+        if (isNaN)
+        {
+            bool isSignaling = ((combination >> (w5 - 6)) & 1) != 0;
+            return d128.d128_nan_64x64(sign, isSignaling, coeff, 0);
+        }
+        if (coeff == 0)
+        {
+            return d128.d128_zero(sign, qExp);
+        }
+        return d128.decimalFNZ_64x64(sign, qExp, coeff, 0);
+    }
+
+    // Decode a D128 from a 64-bit DPD-encoded decimal64 value. The bit pattern is
+    // taken as a ulong (the analog of BitConverter.DoubleToUInt64Bits), mirroring
+    // the unsigned seam of d128_from_bid64; the internal dpd64Decode takes a long.
     public static d128 d128_from_dpd64(ulong dpd64) => dpd64Decode(unchecked((long)dpd64));
 }

@@ -176,7 +176,7 @@ public class NonCanonicalSweepTests
             Assert.Equal(D128ToIntegral.d128_fitsInt64(mc), D128ToIntegral.d128_fitsInt64(m));
             Assert.Equal(d128_ieeeClass(mc), d128_ieeeClass(m));
             Assert.Equal(d128_isZER(mc), d128_isZER(m));
-            Assert.True(DpdSerde.dpd128Encode(mc).Value == DpdSerde.dpd128Encode(m).Value);
+            Assert.True(D128CodecDpd.dpd128Encode(mc).Value == D128CodecDpd.dpd128Encode(m).Value);
         }
     }
 

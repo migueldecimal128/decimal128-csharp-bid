@@ -1,13 +1,15 @@
-// ASCII byte constants used by parse and print (from D128Constants.swift).
+// ASCII byte constants used by parse and print (Swift D128Constants.swift).
 
 namespace Decimal128.Internal;
 
-internal static class Ascii
+internal static class D128Constants
 {
     public const byte ascii_minus = 0x2D;
     public const byte ascii_plus = 0x2B;
     public const byte ascii_dot = 0x2E;
     public const byte ascii_underbar = 0x5F;
+    public const byte ascii_lParen = 0x28;
+    public const byte ascii_rParen = 0x29;
 
     public const byte ascii_0 = 0x30;
     public const byte ascii_1 = 0x31;

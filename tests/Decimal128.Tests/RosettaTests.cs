@@ -304,9 +304,9 @@ public partial class RosettaTests
             // generic decodeOperand, which expects 32-hex bid128 / #dpd128 /
             // decimal); the exact widening subset never rounds or signals.
             case "d128_from_bid64":
-                return checkFromDecimal64(c, BidSerde.d128_from_bid64);
+                return checkFromDecimal64(c, D128CodecBid.d128_from_bid64);
             case "d128_from_dpd64":
-                return checkFromDecimal64(c, DpdSerde.d128_from_dpd64);
+                return checkFromDecimal64(c, D128CodecDpd.d128_from_dpd64);
             // decimal character sequence -> decimal128 (strict parse). Native-only.
             // The operand is the RAW string, taken verbatim (NOT the generic
             // decodeOperand, whose failure case is deliberately un-parseable). A
@@ -509,14 +509,14 @@ public partial class RosettaTests
     /// caller asserts the value only — trapped flags follow 1985 conventions.
     internal static UInt128? fptestTrapUnwrapPublic(RosettaCase tc, UInt128 observed, UInt128 expected, bool overflowed)
     {
-        int? delta = trapWrapDelta(tc, BidSerde.d128_from_bid128(new U128(observed)), overflowed);
+        int? delta = trapWrapDelta(tc, D128CodecBid.d128_from_bid128(new U128(observed)), overflowed);
         if (!delta.HasValue)
         {
             return null;
         }
         var ctx = context.newContextRound(roundingFromToken(tc.Rounding));
-        d128 unwrapped = D128LogBScaleB.d128_scaleB_ctxnull(BidSerde.d128_from_bid128(new U128(expected)), delta.Value, ctx);
-        return BidSerde.d128_to_bid128(unwrapped).Value;
+        d128 unwrapped = D128LogBScaleB.d128_scaleB_ctxnull(D128CodecBid.d128_from_bid128(new U128(expected)), delta.Value, ctx);
+        return D128CodecBid.d128_to_bid128(unwrapped).Value;
     }
 
     private static int? trapWrapDelta(RosettaCase tc, d128 observed, bool overflowed)
@@ -678,7 +678,7 @@ public partial class RosettaTests
         d128 val = decodeOperand(c.Operands[0]);
         if (c.Result.StartsWith("#"))
         {
-            U128 dpd = DpdSerde.d128_to_dpd128(val);
+            U128 dpd = D128CodecDpd.d128_to_dpd128(val);
             string got = $"#{dpd.dw1:X16}{dpd.dw0:X16}";
             if (string.Equals(got, c.Result, StringComparison.OrdinalIgnoreCase))
             {
@@ -877,12 +877,12 @@ public partial class RosettaTests
     /// payload.
     internal static UInt128 intelPublicExpected(string op, List<UInt128> operands, UInt128 expected)
     {
-        d128 exp = BidSerde.d128_from_bid128(new U128(expected));
+        d128 exp = D128CodecBid.d128_from_bid128(new U128(expected));
         d128 r = exp;
         if (operands.Count == 2)
         {
-            d128 x = BidSerde.d128_from_bid128(new U128(operands[0]));
-            d128 y = BidSerde.d128_from_bid128(new U128(operands[1]));
+            d128 x = D128CodecBid.d128_from_bid128(new U128(operands[0]));
+            d128 y = D128CodecBid.d128_from_bid128(new U128(operands[1]));
             r = intelNanBinary(x, y, exp);
             if (op == "d128_maximumNumber_ctx" || op == "d128_maximumMagnitudeNumber_ctx")
             {
@@ -895,12 +895,12 @@ public partial class RosettaTests
         }
         else if (operands.Count == 3)
         {
-            d128 x = BidSerde.d128_from_bid128(new U128(operands[0]));
-            d128 y = BidSerde.d128_from_bid128(new U128(operands[1]));
-            d128 z = BidSerde.d128_from_bid128(new U128(operands[2]));
+            d128 x = D128CodecBid.d128_from_bid128(new U128(operands[0]));
+            d128 y = D128CodecBid.d128_from_bid128(new U128(operands[1]));
+            d128 z = D128CodecBid.d128_from_bid128(new U128(operands[2]));
             r = intelNanTernary(x, y, z, exp);
         }
-        return BidSerde.d128_to_bid128(r).Value;
+        return D128CodecBid.d128_to_bid128(r).Value;
     }
 
     private static d128 intelNanBinary(d128 op1, d128 op2, d128 expected)

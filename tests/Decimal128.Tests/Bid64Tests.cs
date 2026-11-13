@@ -10,7 +10,7 @@
 using System.Collections.Generic;
 using Xunit;
 using Decimal128.Internal;
-using static Decimal128.Internal.BidSerde;
+using static Decimal128.Internal.D128CodecBid;
 
 namespace Decimal128.Tests;
 
