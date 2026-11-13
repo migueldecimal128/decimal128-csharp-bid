@@ -85,30 +85,30 @@ internal static class D128Print
         });
     }
 
-    private static string toFiniteString(bool sign, int qExp, U128 coeff, int formatStyle)
+    private static string toFiniteString(bool sign, int qExp, U128 u128, int formatStyle)
     {
-        int digitLen = digitLen_int_128(coeff.dw0, coeff.dw1);
+        int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
         int eExp = qExp + digitLen + (int)(-digitLen >> 63);
         if (formatStyle == FORMAT_COEFFICIENT_QEXP)
         {
-            return toCoefficientQExpString(sign, qExp, coeff, digitLen);
+            return toCoefficientQExpString(sign, qExp, u128, digitLen);
         }
         if (formatStyle != FORMAT_EXPONENTIAL)
         {
             if (qExp == 0)
             {
-                return toIntegerString(sign, coeff);
+                return toIntegerString(sign, u128);
             }
             if (qExp < 0 && eExp >= minPlainExponent)
             {
-                return toDecimalPointString(sign, qExp, coeff, digitLen);
+                return toDecimalPointString(sign, qExp, u128, digitLen);
             }
             if (formatStyle == FORMAT_ENGINEERING)
             {
-                return toEngineeringString(sign, qExp, eExp, coeff, digitLen);
+                return toEngineeringString(sign, qExp, eExp, u128, digitLen);
             }
         }
-        return toExponentialString(sign, qExp, eExp, coeff, digitLen);
+        return toExponentialString(sign, qExp, eExp, u128, digitLen);
     }
 
     private const int minPlainExponent = -6;
@@ -122,37 +122,37 @@ internal static class D128Print
     private const long smallIntegerMaxx = 1L << smallIntegerMaxxPow2;
     private const int smallIntegerBCE = (1 << (smallIntegerMaxxPow2 + 1)) - 1;
 
-    private static string toIntegerString(bool sign, U128 coeff)
+    private static string toIntegerString(bool sign, U128 u128)
     {
         long signBit = boolToInt64(sign);
-        if (cmp_int_128x128(coeff.dw0, coeff.dw1, smallIntegerMaxx, 0) < 0)
+        if (cmp_int_128x128(u128.dw0, u128.dw1, smallIntegerMaxx, 0) < 0)
         {
-            long raw = (signBit << smallIntegerMaxxPow2) + coeff.dw0;
+            long raw = (signBit << smallIntegerMaxxPow2) + u128.dw0;
             int i = (int)(raw & smallIntegerBCE);
             return smallIntegerStrings[i];
         }
-        int digitLen = digitLen_int_128(coeff.dw0, coeff.dw1);
+        int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
         int signLen = (int)signBit;
         int totalLen = signLen + digitLen;
 
-        return string.Create(totalLen, (sign, signLen, digitLen, coeff), (ascii, state) =>
+        return string.Create(totalLen, (sign, signLen, digitLen, u128), (ascii, state) =>
         {
             if (state.sign)
             {
                 writeByte(ascii, 0, ascii_minus);
             }
-            u128ToASCII(state.digitLen, state.coeff, ascii, state.signLen);
+            u128ToASCII(state.digitLen, state.u128, ascii, state.signLen);
         });
     }
 
-    private static string toDecimalPointString(bool sign, int qExp, U128 coeff, int digitLen)
+    private static string toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen)
     {
         int digitsRightOfDecimal = -qExp;
         int leadingZeroCount = Math.Max(1 + digitsRightOfDecimal - digitLen, 0);
         int signLen = sign ? 1 : 0;
         int totalLen = signLen + leadingZeroCount + 1 + digitLen;
 
-        return string.Create(totalLen, (sign, signLen, leadingZeroCount, digitsRightOfDecimal, digitLen, coeff), (ascii, state) =>
+        return string.Create(totalLen, (sign, signLen, leadingZeroCount, digitsRightOfDecimal, digitLen, u128), (ascii, state) =>
         {
             if (state.sign)
             {
@@ -166,11 +166,11 @@ internal static class D128Print
                 {
                     writeByte(ascii, idx, ascii_0);
                 }
-                u128ToASCII(state.digitLen, state.coeff, ascii, state.signLen + state.leadingZeroCount + 1);
+                u128ToASCII(state.digitLen, state.u128, ascii, state.signLen + state.leadingZeroCount + 1);
             }
             else
             {
-                u128ToASCII(state.digitLen, state.coeff, ascii, state.signLen);
+                u128ToASCII(state.digitLen, state.u128, ascii, state.signLen);
                 int iDot = ascii.Length - state.digitsRightOfDecimal - 1;
                 int i = ascii.Length - 1;
                 while (i > iDot)
@@ -183,7 +183,7 @@ internal static class D128Print
         });
     }
 
-    private static string toExponentialString(bool sign, int qExp, int eExp, U128 coeff, int digitLen)
+    private static string toExponentialString(bool sign, int qExp, int eExp, U128 u128, int digitLen)
     {
         int eExpMask = eExp >> 31;
         int eExpAbs = (eExp ^ eExpMask) - eExpMask;
@@ -194,13 +194,13 @@ internal static class D128Print
         int expDigitLen = Math.Max(digitLen_int_32(eExpAbs), 1);
         int totalLen = signLen + decimalPointLen + printedDigitLen + 1 + 1 + expDigitLen;
 
-        return string.Create(totalLen, (sign, signLen, decimalPointLen, printedDigitLen, coeff, expSignByte, expDigitLen, eExpAbs), (ascii, state) =>
+        return string.Create(totalLen, (sign, signLen, decimalPointLen, printedDigitLen, u128, expSignByte, expDigitLen, eExpAbs), (ascii, state) =>
         {
             if (state.sign)
             {
                 writeByte(ascii, 0, ascii_minus);
             }
-            u128ToASCII(state.printedDigitLen, state.coeff, ascii, state.signLen + state.decimalPointLen);
+            u128ToASCII(state.printedDigitLen, state.u128, ascii, state.signLen + state.decimalPointLen);
             if (state.decimalPointLen > 0)
             {
                 writeByte(ascii, state.signLen, readByte(ascii, state.signLen + 1));
@@ -213,7 +213,7 @@ internal static class D128Print
         });
     }
 
-    private static string toEngineeringString(bool sign, int qExp, int eExp, U128 coeff, int digitLen)
+    private static string toEngineeringString(bool sign, int qExp, int eExp, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
         bool isZero = digitLen == 0;
@@ -256,7 +256,7 @@ internal static class D128Print
 
         int totalLen = i + ((adjustedExp == 0) ? 0 : 1 + 1 + expDigitLen);
 
-        return string.Create(totalLen, (sign, signLen, isZero, zerExpAdjustment, fnzExpAdjustment, adjustedExp, adjustedExpAbs, expSign, expDigitLen, coeff, digitLen, i), (ascii, state) =>
+        return string.Create(totalLen, (sign, signLen, isZero, zerExpAdjustment, fnzExpAdjustment, adjustedExp, adjustedExpAbs, expSign, expDigitLen, u128, digitLen, i), (ascii, state) =>
         {
             if (state.sign)
             {
@@ -280,7 +280,7 @@ internal static class D128Print
                 int expAlignZeroCount = Math.Min(Math.Max(0, 1 + state.fnzExpAdjustment - state.digitLen), 2);
                 int leftOfRadixPointCount = 1 + state.fnzExpAdjustment;
                 int decimalPointLen = (state.digitLen > leftOfRadixPointCount) ? 1 : 0;
-                u128ToASCII(state.digitLen, state.coeff, ascii, state.signLen + decimalPointLen);
+                u128ToASCII(state.digitLen, state.u128, ascii, state.signLen + decimalPointLen);
 
                 if (expAlignZeroCount >= 1)
                 {
@@ -316,7 +316,7 @@ internal static class D128Print
         });
     }
 
-    private static string toCoefficientQExpString(bool sign, int qExp, U128 coeff, int digitLen)
+    private static string toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
         int qExpAbs = qExp;
@@ -329,13 +329,13 @@ internal static class D128Print
         int expDigitLen = Math.Max(digitLen_int_32(qExpAbs), 1);
         int totalLen = signLen + printedDigitLen + 1 + 1 + expDigitLen;
 
-        return string.Create(totalLen, (sign, signLen, qExpAbs, printedDigitLen, expSignByte, expDigitLen, coeff), (ascii, state) =>
+        return string.Create(totalLen, (sign, signLen, qExpAbs, printedDigitLen, expSignByte, expDigitLen, u128), (ascii, state) =>
         {
             if (state.sign)
             {
                 writeByte(ascii, 0, ascii_minus);
             }
-            u128ToASCII(state.printedDigitLen, state.coeff, ascii, state.signLen);
+            u128ToASCII(state.printedDigitLen, state.u128, ascii, state.signLen);
             int idx = state.signLen + state.printedDigitLen;
             writeByte(ascii, idx, ascii_E);
             writeByte(ascii, idx + 1, state.expSignByte);

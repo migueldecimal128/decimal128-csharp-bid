@@ -12,17 +12,17 @@ namespace Decimal128.Internal;
 
 internal static class ResidueCore
 {
-    public static Residue residueMerge(Residue left, Residue right)
+    public static Residue residueMerge(Residue leftResidue, Residue rightResidue)
     {
-        verify("", ((int)left | (int)right) <= 3);
-        return (Residue)(((int)left | (int)right >> 1 | (int)right & 1) & 3);
+        verify("", ((int)leftResidue | (int)rightResidue) <= 3);
+        return (Residue)(((int)leftResidue | (int)rightResidue >> 1 | (int)rightResidue & 1) & 3);
     }
 
-    public static Residue residueSubtractionInverse(Residue res)
+    public static Residue residueSubtractionInverse(Residue residue)
     {
-        verify("", (int)res <= 3);
+        verify("", (int)residue <= 3);
         const int inverseMap = 0x1230;
-        return (Residue)((inverseMap >> ((int)res << 2)) & 0x3);
+        return (Residue)((inverseMap >> ((int)residue << 2)) & 0x3);
     }
 
     public static Residue residueFromRemainderDivisor_256(U256 remainder, U256 divisor)
@@ -55,19 +55,19 @@ internal static class ResidueCore
         return Residue.LT_HALF;
     }
 
-    public static Residue residueFromDecadeWithDigitLen_256(U256 v, int digitLen)
+    public static Residue residueFromDecadeWithDigitLen_256(U256 u256, int digitLen)
     {
-        if ((v.dw2 | v.dw3) == 0)
+        if ((u256.dw2 | u256.dw3) == 0)
         {
             verify("", digitLen >= 0 && digitLen <= 39);
-            return residueFromDecadeWithDigitLen_128(v.dw0, v.dw1, digitLen);
+            return residueFromDecadeWithDigitLen_128(u256.dw0, u256.dw1, digitLen);
         }
         if (digitLen >= 39 && digitLen <= 77)
         {
             int i = digitLen - 39;
             U256 halfPow10 = shr1_256_256(pow10_256_dw0(i), pow10_256_dw1(i), pow10_256_dw2(i), pow10_256_dw3(i));
-            int ge = !CalcBitLenDigitLen.less(v, halfPow10) ? 1 : 0;
-            int eq = (v == halfPow10) ? 1 : 0;
+            int ge = !CalcBitLenDigitLen.less(u256, halfPow10) ? 1 : 0;
+            int eq = (u256 == halfPow10) ? 1 : 0;
             return (Residue)((ge << 1) | (1 ^ eq));
         }
         impossible("invalid digitLen");

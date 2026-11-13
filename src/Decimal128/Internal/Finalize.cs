@@ -23,23 +23,23 @@ internal static class Finalize
 {
     private const long ulpBiasMap = 0b0_00000000_00001110_00000000_00001100_00001000L;
 
-    public static bool needsRoundUp(Round rounding, bool sign, bool isOdd, Residue res)
+    public static bool needsRoundUp(Round rounding, bool sign, bool isOdd, Residue residue)
     {
-        return ulpBias(forMagnitude(rounding, sign), isOdd, res) != 0;
+        return ulpBias(forMagnitude(rounding, sign), isOdd, residue) != 0;
     }
 
-    private static long ulpBias(Round rounding, bool isOdd, Residue res)
+    private static long ulpBias(Round roundingCode, bool isOdd, Residue residue)
     {
-        verify("", ((int)res & ~3) == 0);
+        verify("", ((int)residue & ~3) == 0);
         long biasMapEvenOdd = ulpBiasMap | (boolToInt64(isOdd) << 2);
-        int bitIndex = ((int)rounding << 3) + (int)res;
+        int bitIndex = ((int)roundingCode << 3) + (int)residue;
         return (biasMapEvenOdd >> bitIndex) & 1;
     }
 
-    public static Round forMagnitude(Round rounding, bool sign)
+    public static Round forMagnitude(Round roundingCode, bool sign)
     {
         const long magnitudeMap = 0x0003421000043210L;
-        int index = (signBitOf(sign) << 3) | (int)rounding;
+        int index = (signBitOf(sign) << 3) | (int)roundingCode;
         int shift = index << 2;
         return (Round)((magnitudeMap >> shift) & 0xF);
     }
@@ -182,16 +182,16 @@ internal static class Finalize
         return roundAndPack_128_ctxnull(sign, qExp, coeff0, coeff1, totalResidue, rounding, ctxnull);
     }
 
-    private static d128 finalizeZero_ctxnull(bool sign, int qExp, Residue res, Round rounding, context? ctxnull)
+    private static d128 finalizeZero_ctxnull(bool sign, int qExp, Residue residue, Round rounding, context? ctxnull)
     {
         verify("", qExp <= 6111);
         d128 z;
         bool isOdd = false;
-        if (res != Residue.EXACT && needsRoundUp(rounding, sign, isOdd, res))
+        if (residue != Residue.EXACT && needsRoundUp(rounding, sign, isOdd, residue))
         {
             if (qExp < -6176)
             {
-                return finalizeUnderflowRegion_128_ctxnull(sign, qExp, new U128(1), res, rounding, ctxnull);
+                return finalizeUnderflowRegion_128_ctxnull(sign, qExp, new U128(1), residue, rounding, ctxnull);
             }
             z = d128.decimalFNZ_64x64(sign, qExp, 1, 0);
         }
@@ -199,7 +199,7 @@ internal static class Finalize
         {
             z = d128.d128_zero(sign, qExp);
         }
-        if (res != Residue.EXACT && ctxnull != null)
+        if (residue != Residue.EXACT && ctxnull != null)
         {
             return context.ctxSignalInexact_ctxnull(ctxnull, z);
         }
@@ -224,7 +224,7 @@ internal static class Finalize
         return z;
     }
 
-    private static d128 finalizeUnderflowRegion_128_ctxnull(bool sign, int qExp, U128 coeff, Residue res, Round rounding, context? ctxnull)
+    private static d128 finalizeUnderflowRegion_128_ctxnull(bool sign, int qExp, U128 coeff, Residue residue, Round rounding, context? ctxnull)
     {
         verify("", qExp < -6176);
         int truncationNeeded = -6176 - qExp;
@@ -236,33 +236,33 @@ internal static class Finalize
         if (truncationNeeded == digitLen)
         {
             Residue scaleResidue = residueFromDecadeWithDigitLen_128(coeff.dw0, coeff.dw1, digitLen);
-            Residue totalRes = residueMerge(scaleResidue, res);
+            Residue totalRes = residueMerge(scaleResidue, residue);
             return finalizeUnderflowExactBoundary_ctxnull(sign, totalRes, rounding, ctxnull);
         }
         verify("", truncationNeeded > 0 && truncationNeeded < digitLen);
         quot128Residue qr = div_128_pow10_q128res(coeff, truncationNeeded);
-        Residue totalResidue = residueMerge(qr.residue, res);
+        Residue totalResidue = residueMerge(qr.residue, residue);
         return finalizeSubnormal_ctxnull(sign, qr.quotDw0, qr.quotDw1, totalResidue, rounding, ctxnull);
     }
 
-    private static d128 finalizeUnderflowRegion_256_ctxnull(bool sign, int qExp, U256 u256In, Residue res, Round rounding, context? ctxnull)
+    private static d128 finalizeUnderflowRegion_256_ctxnull(bool sign, int qExp, U256 u256, Residue residue, Round rounding, context? ctxnull)
     {
         verify("", qExp < -6176);
         int truncationNeeded = -6176 - qExp;
-        int digitLen = digitLen_int_256(u256In.dw0, u256In.dw1, u256In.dw2, u256In.dw3);
+        int digitLen = digitLen_int_256(u256.dw0, u256.dw1, u256.dw2, u256.dw3);
         if (truncationNeeded > digitLen)
         {
             return finalizeUnderflowFullySwamped(sign, rounding, ctxnull);
         }
         if (truncationNeeded == digitLen)
         {
-            Residue scaleResidue = residueFromDecadeWithDigitLen_256(u256In, digitLen);
-            Residue totalRes = residueMerge(scaleResidue, res);
+            Residue scaleResidue = residueFromDecadeWithDigitLen_256(u256, digitLen);
+            Residue totalRes = residueMerge(scaleResidue, residue);
             return finalizeUnderflowExactBoundary_ctxnull(sign, totalRes, rounding, ctxnull);
         }
         verify("", truncationNeeded > 0 && truncationNeeded < digitLen);
-        quot128Residue qr = div_256_pow10_q128res(u256In, truncationNeeded);
-        Residue totalResidue = residueMerge(qr.residue, res);
+        quot128Residue qr = div_256_pow10_q128res(u256, truncationNeeded);
+        Residue totalResidue = residueMerge(qr.residue, residue);
         return finalizeSubnormal_ctxnull(sign, qr.quotDw0, qr.quotDw1, totalResidue, rounding, ctxnull);
     }
 
@@ -284,11 +284,11 @@ internal static class Finalize
         return z;
     }
 
-    private static d128 finalizeUnderflowExactBoundary_ctxnull(bool sign, Residue res, Round rounding, context? ctxnull)
+    private static d128 finalizeUnderflowExactBoundary_ctxnull(bool sign, Residue residue, Round rounding, context? ctxnull)
     {
         d128 z;
         bool isOdd = false;
-        if (needsRoundUp(rounding, sign, isOdd, res))
+        if (needsRoundUp(rounding, sign, isOdd, residue))
         {
             z = minFiniteMagnitude(sign);
         }
@@ -303,14 +303,14 @@ internal static class Finalize
         return z;
     }
 
-    private static d128 finalizeSubnormal_ctxnull(bool sign, long coeffDw0, long coeffDw1, Residue res, Round rounding, context? ctxnull)
+    private static d128 finalizeSubnormal_ctxnull(bool sign, long coeffDw0, long coeffDw1, Residue residue, Round rounding, context? ctxnull)
     {
         verify("", digitLen_int_128(coeffDw0, coeffDw1) <= 34);
         long coeffT0 = coeffDw0;
         long coeffT1 = coeffDw1;
         int qExpT = -6176;
         bool isOdd = (coeffT0 & 1) != 0;
-        if (res != Residue.EXACT && needsRoundUp(rounding, sign, isOdd, res))
+        if (residue != Residue.EXACT && needsRoundUp(rounding, sign, isOdd, residue))
         {
             U128 rounded = add_128_128x128(coeffT0, coeffT1, 1, 0);
             coeffT0 = rounded.dw0;
@@ -324,7 +324,7 @@ internal static class Finalize
             }
         }
         d128 z = d128.decimalFNZ_64x64(sign, qExpT, coeffT0, coeffT1);
-        if (res != Residue.EXACT && ctxnull != null)
+        if (residue != Residue.EXACT && ctxnull != null)
         {
             return context.ctxSignalInexactUnderflow_ctxnull(ctxnull, z);
         }
@@ -410,10 +410,10 @@ internal static class Finalize
         return roundAndPack_128_ctxnull(sign, qExp, qr.quotDw0, qr.quotDw1, totalResidue, rounding, ctxnull);
     }
 
-    private static d128 finalizeZero_quiet(bool sign, int qExp, Residue res)
+    private static d128 finalizeZero_quiet(bool sign, int qExp, Residue residue)
     {
         verify("", qExp <= 6111);
-        if (res != Residue.GT_HALF)
+        if (residue != Residue.GT_HALF)
         {
             return d128.d128_zero(sign, qExp);
         }
@@ -421,7 +421,7 @@ internal static class Finalize
         {
             return d128.d128Pack(sign, qExp, 1, 0);
         }
-        return finalizeUnderflowRegion_128_ctxnull(sign, qExp, new U128(1), res, Round.ROUND_TIES_TO_EVEN, null);
+        return finalizeUnderflowRegion_128_ctxnull(sign, qExp, new U128(1), residue, Round.ROUND_TIES_TO_EVEN, null);
     }
 
     // --- magnitude limits ---

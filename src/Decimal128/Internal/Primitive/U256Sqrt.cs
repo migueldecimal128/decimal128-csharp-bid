@@ -67,30 +67,30 @@ internal static class U256Sqrt
     // isqrtFloor returns the unique s with s² <= R < (s+1)². Double-seeded integer
     // Newton (one unconditional step makes the iterate an overestimate), then a
     // bidirectional ±1 pin guarantees the exact floor.
-    private static U256 isqrtFloor(U256 R)
+    private static U256 isqrtFloor(U256 r)
     {
         U256 one = U256.one();
-        U256 seed = u256FromU128(u128FromDouble(Math.Sqrt(u256ToFloorDouble(R))));
+        U256 seed = u256FromU128(u128FromDouble(Math.Sqrt(u256ToFloorDouble(r))));
         U256 x = seed;
         if (seed.CompareTo(one) < 0)
         {
             x = one;
         }
-        x = shr1U(addU(x, divU(R, x))); // now x >= floor(√R)
+        x = shr1U(addU(x, divU(r, x))); // now x >= floor(√R)
         while (true)
         {
-            U256 y = shr1U(addU(x, divU(R, x)));
+            U256 y = shr1U(addU(x, divU(r, x)));
             if (y.CompareTo(x) >= 0) // y >= x
             {
                 break;
             }
             x = y;
         }
-        while (R.CompareTo(sqrU(x)) < 0) // sqrU(x) > R => R < sqrU(x)
+        while (r.CompareTo(sqrU(x)) < 0) // sqrU(x) > R => R < sqrU(x)
         {
             x = subU(x, one);
         }
-        while (R.CompareTo(sqrU(addU(x, one))) >= 0) // sqrU(x+1) <= R => R >= sqrU(x+1)
+        while (r.CompareTo(sqrU(addU(x, one))) >= 0) // sqrU(x+1) <= R => R >= sqrU(x+1)
         {
             x = addU(x, one);
         }

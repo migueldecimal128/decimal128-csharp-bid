@@ -19,14 +19,14 @@ internal class flags
         bits = 0;
     }
 
-    public void set(Exception754 e)
+    public void set(Exception754 exception)
     {
-        bits |= (1 << (int)e);
+        bits |= (1 << (int)exception);
     }
 
-    public void clear(Exception754 e)
+    public void clear(Exception754 exception)
     {
-        bits &= ~(1 << (int)e);
+        bits &= ~(1 << (int)exception);
     }
 
     public void clearAll()
@@ -34,9 +34,9 @@ internal class flags
         bits = 0;
     }
 
-    public bool isSet(Exception754 e)
+    public bool isSet(Exception754 exception)
     {
-        return (bits & (1 << (int)e)) != 0;
+        return (bits & (1 << (int)exception)) != 0;
     }
 
     public int raw()
@@ -78,14 +78,14 @@ internal class context
         return new context(r, new flags());
     }
 
-    public context withRounding(Round r)
+    public context withRounding(Round newRounding)
     {
-        return new context(r, this.flags);
+        return new context(newRounding, this.flags);
     }
 
-    public context withRoundingAndNewFlags(Round r)
+    public context withRoundingAndNewFlags(Round newRounding)
     {
-        return new context(r, new flags());
+        return new context(newRounding, new flags());
     }
 
     public bool isSet(Exception754 e) => flags.isSet(e);

@@ -26,20 +26,20 @@ internal static class D128LogD48
 
     // P(z)/Q(z) by Horner's method with fused multiply-adds. Shared by the ln/log10
     // and exp/exp10 kernels.
-    public static D48 d48_padeEval(D48 zArg, D48[] p, D48[] q)
+    public static D48 d48_padeEval(D48 zArg, D48[] P, D48[] Q)
     {
-        D48 pAcc = p[p.Length - 1];
-        int i = p.Length - 2;
+        D48 pAcc = P[P.Length - 1];
+        int i = P.Length - 2;
         while (i >= 0)
         {
-            pAcc = d48_fma(pAcc, zArg, p[i]);
+            pAcc = d48_fma(pAcc, zArg, P[i]);
             i -= 1;
         }
-        D48 qAcc = q[q.Length - 1];
-        i = q.Length - 2;
+        D48 qAcc = Q[Q.Length - 1];
+        i = Q.Length - 2;
         while (i >= 0)
         {
-            qAcc = d48_fma(qAcc, zArg, q[i]);
+            qAcc = d48_fma(qAcc, zArg, Q[i]);
             i -= 1;
         }
         return d48_divide(pAcc, qAcc);
