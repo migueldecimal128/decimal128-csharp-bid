@@ -217,7 +217,8 @@ internal static class D128Rootn
     private static d128 rootnChain_d48(d128 x, int shifts, bool invert, Round rounding, context? ctxnull)
     {
         D48 z = D128LogD48.d48_fromD128(x, false);
-        for (int j = 0; j < shifts; j++) { z = D48Sqrt.d48_sqrt(z); }
+        int j = 0;
+        while (j < shifts) { z = D48Sqrt.d48_sqrt(z); j += 1; }
         if (invert) { z = D48Div.d48_divide(D48.d48_fromInt32(1), z); }
         if (D48Decide.d48_ambiguous(D48.d48_u320(z), D48.d48_qExp(z), new U320(40L)))
         {
@@ -265,6 +266,7 @@ internal static class D128Rootn
     // to 31 (n = int.MinValue), so q*2^shifts and a*2^shifts are long (CS-9).
     private static d128? rootnExact(d128 x, int shifts, bool invert, d128 candidate, Round rounding, context? ctxnull)
     {
+        int j;
         if (!d128.d128_isFNZ(candidate)) { return null; }
         var ys = stripTens(d128.d128_u128(candidate).Value, d128.d128_qExp(candidate));
         var xs = stripTens(d128.d128_u128(x).Value, d128.d128_qExp(x));
@@ -272,11 +274,13 @@ internal static class D128Rootn
         if (!invert)
         {
             System.UInt128 p = ys.c;
-            for (int j = 0; j < shifts; j++)
+            j = 0;
+            while (j < shifts)
             {
                 U256 t = U256Mul.mul_256_128x128((long)(ulong)p, (long)(ulong)(p >> 64), (long)(ulong)p, (long)(ulong)(p >> 64));
                 if ((t.dw2 | t.dw3) != 0L) { return null; }   // overflow
                 p = t.lo;
+                j += 1;
             }
             if ((p != xs.c) || (qPow != xs.q)) { return null; }
         }
@@ -294,9 +298,11 @@ internal static class D128Rootn
             }
         }
         int preferred = d128.d128_qExp(x);
-        for (int j = 0; j < shifts; j++)
+        j = 0;
+        while (j < shifts)
         {
             preferred >>= 1;   // floor(Q/2) (arithmetic shift)
+            j += 1;
         }
         if (invert) { preferred = -preferred; }
         return D48Decide.d48_exactWithPreferred(false, new U128(ys.c), ys.q, preferred, rounding, ctxnull);

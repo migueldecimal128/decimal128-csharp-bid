@@ -145,7 +145,8 @@ internal static class D128LogP1ExpM1
     {
         D48[] w = D48_LOG1P_WEIGHTS;
         D48 acc = w[w.Length - 1];
-        for (int k = w.Length - 2; k >= 0; k--) { acc = d48_fma(acc, eps, w[k]); }
+        int k = w.Length - 2;
+        while (k >= 0) { acc = d48_fma(acc, eps, w[k]); k -= 1; }
         return d48_multiply(acc, eps);
     }
 
@@ -210,7 +211,8 @@ internal static class D128LogP1ExpM1
         }
         if ((q > 0) || (q < -34)) { return null; }           // c'·10^q has a factor 5; 2^k needs k >= −34
         UInt128 p = 1;                                       // t = 2^q = 5^−q · 10^q; 5^34 < 2^80
-        for (int i = 0; i < -q; i++) { p *= 5; }
+        int i = 0;
+        while (i < -q) { p *= 5; i += 1; }
         return (u == p) ? q : null;
     }
 
@@ -221,7 +223,8 @@ internal static class D128LogP1ExpM1
     {
         D48[] w = D48_EXPM1_WEIGHTS;
         D48 acc = w[w.Length - 1];
-        for (int k = w.Length - 2; k >= 0; k--) { acc = d48_fma(acc, x, w[k]); }
+        int k = w.Length - 2;
+        while (k >= 0) { acc = d48_fma(acc, x, w[k]); k -= 1; }
         return d48_multiply(acc, x);
     }
 

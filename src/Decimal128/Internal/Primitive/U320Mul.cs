@@ -173,16 +173,19 @@ internal static class U320Mul
         int xLen = U320.limbLen_320(x);
         verify("mulPow10_320 overflow", (xLen == 0) || (xLen + mLen <= 6));
         Span<ulong> r = stackalloc ulong[5] { 0UL, 0UL, 0UL, 0UL, 0UL };
-        for (int i = 0; i < xLen; i++)
+        int i = 0;
+        while (i < xLen)
         {
             ulong carry = 0UL;
-            for (int j = 0; (j < mLen) && (i + j < 5); j++)
+            int j = 0;
+            while ((j < mLen) && (i + j < 5))
             {
                 ulong hi = Math.BigMul(a[i], m[j], out ulong lo);
                 ulong s1 = lo + r[i + j];
                 ulong s2 = s1 + carry;
                 r[i + j] = s2;
                 carry = hi + ((s1 < lo) ? 1UL : 0UL) + ((s2 < s1) ? 1UL : 0UL);
+                j += 1;
             }
             if (i + mLen < 5)
             {
@@ -192,6 +195,7 @@ internal static class U320Mul
             {
                 verify("mulPow10_320 overflow", carry == 0UL);
             }
+            i += 1;
         }
         return new U320((long)r[0], (long)r[1], (long)r[2], (long)r[3], (long)r[4]);
     }

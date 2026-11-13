@@ -98,7 +98,7 @@ internal static class BasicFinance
                 balance = FIN_ZERO;
             }
             rows[p - 1] = new amortizationRow(p, payment, interest, principalPaid, balance);
-            p++;
+            p += 1;
         }
         return rows;
     }
@@ -159,7 +159,7 @@ internal static class BasicFinance
         {
             d128 factor = d128_compound_tte(rate, t);   // (1+rate)^t
             result = d128_add_tte(result, d128_divide_tte(cashFlows[t], factor));
-            t++;
+            t += 1;
         }
         return result;
     }
@@ -191,7 +191,7 @@ internal static class BasicFinance
                     npvDeriv = d128_subtract_tte(npvDeriv, d128_divide_tte(cfT, denom));
                 }
                 divisor = d128_multiply_tte(divisor, onePlusR);
-                t++;
+                t += 1;
             }
             if (d128.d128_isZER(npvDeriv))
             {
@@ -203,7 +203,7 @@ internal static class BasicFinance
             {
                 return rate;
             }
-            iter++;
+            iter += 1;
         }
         return d128.D128_QNAN0;   // did not converge
     }
@@ -228,7 +228,7 @@ internal static class BasicFinance
             {
                 fvPos = d128_add_tte(fvPos, d128_multiply_tte(cf, d128_compound_tte(reinvestRate, n - 1 - t)));
             }
-            t++;
+            t += 1;
         }
         verify("mirr: no negative cash flows found", !d128.d128_isZER(pvNeg));
         d128 ratio = d128_divide_tte(fvPos, d128.d128_negate(pvNeg));

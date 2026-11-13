@@ -214,11 +214,13 @@ internal static class D128Pown
         while (c % 10 == 0) { c /= 10; }
         if (c == 1) { return true; }
         System.UInt128 p = 1;
-        for (long i = 0; i < n; i++)   // c >= 2: at most 113 rounds before p >= 10^34
+        long i = 0;
+        while (i < n) // c >= 2: at most 113 rounds before p >= 10^34
         {
             U256 t = U256Mul.mul_256_128x128((long)(ulong)p, (long)(ulong)(p >> 64), (long)(ulong)c, (long)(ulong)(c >> 64));
             if (((t.dw2 | t.dw3) != 0L) || (t.lo >= POW10_34)) { return false; }
             p = t.lo;
+            i += 1;
         }
         return true;
     }
@@ -256,7 +258,8 @@ internal static class D128Pown
         if (a > 0)
         {
             if (a * m > 48) { return null; }
-            for (long i = 0; i < a * m; i++) { coeff *= 5; }
+            long i = 0;
+            while (i < a * m) { coeff *= 5; i += 1; }
             k = a * m;
         }
         else if (b > 0)

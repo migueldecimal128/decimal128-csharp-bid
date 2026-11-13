@@ -19,6 +19,7 @@ internal static class U320DivMG
     // x / y and x mod y for a nonzero y < 2^160 and any x < 2^320.
     public static quot320Rem160 divRem_320_160_mg(U320 x, U192 y)
     {
+        int i;
         demand("division by zero", !y.isZero);
         int yBits = U320.bitLen_int_320(new U320(y));
         verify("divisor wider than 160 bits", yBits <= 160);
@@ -37,9 +38,11 @@ internal static class U320DivMG
             d[0] = y0;
             d[1] = y1;
             d[2] = y2;
-            for (int i = 0; i < 5; i++)
+            i = 0;
+            while (i < 5)
             {
                 u[i] = xa[i];
+                i += 1;
             }
         }
         else
@@ -49,9 +52,11 @@ internal static class U320DivMG
             d[1] = (y1 << shift) | (y0 >> rs);
             d[2] = (y2 << shift) | (y1 >> rs);
             u[0] = xa[0] << shift;
-            for (int i = 1; i < 5; i++)
+            i = 1;
+            while (i < 5)
             {
                 u[i] = (xa[i] << shift) | (xa[i - 1] >> rs);
+                i += 1;
             }
             u[5] = xa[4] >> rs;
         }
@@ -63,11 +68,13 @@ internal static class U320DivMG
             ulong dd = d[0];
             long v1 = vReciprocal_64_64_mg((long)dd);
             ulong r = 0UL;
-            for (int i = 5; i >= 0; i--)
+            i = 5;
+            while (i >= 0)
             {
                 quot64Rem64 s1 = divRem_q64r64_128x64x64_v_mg((long)r, (long)u[i], (long)dd, v1);
                 q[i] = (ulong)s1.quotDw0;
                 r = (ulong)s1.remDw0;
+                i -= 1;
             }
             return assemble_320(q, r >> shift, 0UL, 0UL);
         }
@@ -77,7 +84,8 @@ internal static class U320DivMG
         ulong d0 = d[n - 2];
         long v = vReciprocal_64_128_mg((long)d1, (long)d0);
 
-        for (int j = 6 - n; j >= 0; j--)            // quotient limbs q[0 .. 6-n]
+        int j = 6 - n;
+        while (j >= 0) // quotient limbs q[0 .. 6-n]
         {
             ulong n2 = u[j + n];
             ulong n1 = u[j + n - 1];
@@ -87,7 +95,8 @@ internal static class U320DivMG
                 // DIV3BY2's precondition fails; the quotient limb is 2^64 - 1.
                 qj = ulong.MaxValue;
                 ulong cy = 0UL;
-                for (int i = 0; i < n; i++)
+                i = 0;
+                while (i < n)
                 {
                     ulong pHi = Math.BigMul(qj, d[i], out ulong pLo);
                     ulong lo = pLo + cy;
@@ -97,6 +106,7 @@ internal static class U320DivMG
                         cy += 1UL;
                     }
                     u[j + i] = u[j + i] - lo;
+                    i += 1;
                 }
                 u[j + n] = u[j + n] - cy;
                 verify("", u[j + n] == 0UL);
@@ -110,7 +120,8 @@ internal static class U320DivMG
                 ulong r1 = (ulong)s.remDw1;
                 // Subtract qj * d[0 .. n-3] (one limb when n == 3) below the estimate.
                 ulong cy = 0UL;
-                for (int i = 0; i < n - 2; i++)
+                i = 0;
+                while (i < n - 2)
                 {
                     ulong pHi = Math.BigMul(qj, d[i], out ulong pLo);
                     ulong lo = pLo + cy;
@@ -120,6 +131,7 @@ internal static class U320DivMG
                         cy += 1UL;
                     }
                     u[j + i] = u[j + i] - lo;
+                    i += 1;
                 }
                 ulong b0 = (r0 < cy) ? 1UL : 0UL;
                 r0 = r0 - cy;
@@ -130,12 +142,14 @@ internal static class U320DivMG
                 {
                     // qj was one too large: add the divisor back.
                     ulong c = 0UL;
-                    for (int i = 0; i < n - 1; i++)
+                    i = 0;
+                    while (i < n - 1)
                     {
                         ulong t1 = u[j + i] + d[i];
                         ulong t2 = t1 + c;
                         c = ((t1 < d[i]) ? 1UL : 0UL) + ((t2 < t1) ? 1UL : 0UL);
                         u[j + i] = t2;
+                        i += 1;
                     }
                     r1 = r1 + d1 + c;
                     qj = qj - 1UL;
@@ -144,12 +158,14 @@ internal static class U320DivMG
                 u[j + n] = 0UL;
             }
             q[j] = qj;
+            j -= 1;
         }
 
         // Remainder: u[0 .. n-1] >> shift.
         Span<ulong> rem = stackalloc ulong[3];
         rem.Clear();
-        for (int i = 0; i < n; i++)
+        i = 0;
+        while (i < n)
         {
             ulong w = u[i] >> shift;
             if ((shift != 0) && (i + 1 < n))
@@ -157,6 +173,7 @@ internal static class U320DivMG
                 w |= u[i + 1] << (64 - shift);
             }
             rem[i] = w;
+            i += 1;
         }
         return assemble_320(q, rem[0], rem[1], rem[2]);
     }

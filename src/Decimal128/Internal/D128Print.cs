@@ -73,14 +73,14 @@ internal static class D128Print
             if (state.snanBit == 1)
             {
                 writeByte(ascii, i, ascii_s);
-                i++;
+                i += 1;
             }
             writeByte(ascii, i, ascii_N);
-            i++;
+            i += 1;
             writeByte(ascii, i, ascii_a);
-            i++;
+            i += 1;
             writeByte(ascii, i, ascii_N);
-            i++;
+            i += 1;
             u128ToASCII(state.digitLen, state.nanPayload, ascii, i);
         });
     }
@@ -162,9 +162,11 @@ internal static class D128Print
             {
                 writeByte(ascii, state.signLen, ascii_0);
                 writeByte(ascii, state.signLen + 1, ascii_dot);
-                for (int idx = state.signLen + 2; idx < state.signLen + state.leadingZeroCount + 1; idx++)
+                int idx = state.signLen + 2;
+                while (idx < state.signLen + state.leadingZeroCount + 1)
                 {
                     writeByte(ascii, idx, ascii_0);
+                    idx += 1;
                 }
                 u128ToASCII(state.digitLen, state.u128, ascii, state.signLen + state.leadingZeroCount + 1);
             }
@@ -176,7 +178,7 @@ internal static class D128Print
                 while (i > iDot)
                 {
                     writeByte(ascii, i, readByte(ascii, i - 1));
-                    i--;
+                    i -= 1;
                 }
                 writeByte(ascii, iDot, ascii_dot);
             }
@@ -301,7 +303,7 @@ internal static class D128Print
                     while (j < leftOfRadixPointCount)
                     {
                         writeByte(ascii, state.signLen + j, readByte(ascii, state.signLen + j + 1));
-                        j++;
+                        j += 1;
                     }
                     writeByte(ascii, state.signLen + leftOfRadixPointCount, ascii_dot);
                 }
