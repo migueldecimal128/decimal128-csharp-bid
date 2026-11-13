@@ -29,6 +29,11 @@ internal static class ResidueClassify
         return (Residue)((digitResidueMap >> (digit << 1)) & 3);
     }
 
+    public static Residue residueFromRemainderPow10_64(long remainder, int pow10)
+    {
+        return residueFromRemainderDivisor_64(remainder, PrimitiveTables.pow10_128_dw0(pow10));
+    }
+
     public static Residue residueFromRemainderDivisor_64(long remainder, long divisor)
     {
         if (ushr_64_64(remainder, 63) == 0)
@@ -44,11 +49,6 @@ internal static class ResidueClassify
             return (Residue)((ge << 1) | (1 ^ eq));
         }
         return Residue.GT_HALF;
-    }
-
-    public static Residue residueFromRemainderPow10_64(long remainder, int pow10)
-    {
-        return residueFromRemainderDivisor_64(remainder, PrimitiveTables.pow10_128_dw0(pow10));
     }
 
     public static Residue residueFromRemainderPow10_128(long remDw0, long remDw1, int pow10)

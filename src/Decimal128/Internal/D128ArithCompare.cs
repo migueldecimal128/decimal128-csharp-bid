@@ -118,6 +118,96 @@ internal static class D128ArithCompare
         return compareNonFinite(x, y);
     }
 
+    // --- Int boundary (quiet) ---
+
+    public static int d128_comparePartial(d128 x, d128 y) => comparePartialQuiet754(x, y);
+
+    public static int d128_comparePartialSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y);
+
+    // --- quiet Boolean predicates (11) ---
+
+    public static bool d128_isEqual(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_EQ;
+
+    public static bool d128_isNotEqual(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_EQ;
+
+    public static bool d128_isLess(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_LT;
+
+    public static bool d128_isLessEqual(d128 x, d128 y)
+    {
+        int r = comparePartialQuiet754(x, y);
+        return r == CMP754_LT || r == CMP754_EQ;
+    }
+
+    public static bool d128_isGreater(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_GT;
+
+    public static bool d128_isGreaterEqual(d128 x, d128 y)
+    {
+        int r = comparePartialQuiet754(x, y);
+        return r == CMP754_GT || r == CMP754_EQ;
+    }
+
+    public static bool d128_isUnordered(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_UNORDERED;
+
+    public static bool d128_isOrdered(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_UNORDERED;
+
+    public static bool d128_isNotGreater(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_GT;
+
+    public static bool d128_isNotLess(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_LT;
+
+    public static bool d128_isGreaterUnordered(d128 x, d128 y)
+    {
+        int r = comparePartialQuiet754(x, y);
+        return r == CMP754_GT || r == CMP754_UNORDERED;
+    }
+
+    public static bool d128_isLessUnordered(d128 x, d128 y)
+    {
+        int r = comparePartialQuiet754(x, y);
+        return r == CMP754_LT || r == CMP754_UNORDERED;
+    }
+
+    // --- signaling Boolean predicates (11) — quiet-path no-op, same values ---
+
+    public static bool d128_isEqualSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_EQ;
+
+    public static bool d128_isNotEqualSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_EQ;
+
+    public static bool d128_isLessSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_LT;
+
+    public static bool d128_isLessEqualSignaling(d128 x, d128 y)
+    {
+        int r = comparePartialSignaling754(x, y);
+        return r == CMP754_LT || r == CMP754_EQ;
+    }
+
+    public static bool d128_isGreaterSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_GT;
+
+    public static bool d128_isGreaterEqualSignaling(d128 x, d128 y)
+    {
+        int r = comparePartialSignaling754(x, y);
+        return r == CMP754_GT || r == CMP754_EQ;
+    }
+
+    public static bool d128_isUnorderedSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_UNORDERED;
+
+    public static bool d128_isOrderedSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_UNORDERED;
+
+    public static bool d128_isNotGreaterSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_GT;
+
+    public static bool d128_isNotLessSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_LT;
+
+    public static bool d128_isGreaterUnorderedSignaling(d128 x, d128 y)
+    {
+        int r = comparePartialSignaling754(x, y);
+        return r == CMP754_GT || r == CMP754_UNORDERED;
+    }
+
+    public static bool d128_isLessUnorderedSignaling(d128 x, d128 y)
+    {
+        int r = comparePartialSignaling754(x, y);
+        return r == CMP754_LT || r == CMP754_UNORDERED;
+    }
+
     private static int compareFinFin(d128 x, d128 y)
     {
         verify("", bothFinite(x, y));
@@ -194,96 +284,6 @@ internal static class D128ArithCompare
         return CMP754_LT;
     }
 
-    // --- Int boundary (quiet) ---
-
-    public static int d128_comparePartial(d128 x, d128 y) => comparePartialQuiet754(x, y);
-
-    public static int d128_comparePartialSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y);
-
-    // --- quiet Boolean predicates (11) ---
-
-    public static bool d128_isEqual(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_EQ;
-
-    public static bool d128_isNotEqual(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_EQ;
-
-    public static bool d128_isLess(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_LT;
-
-    public static bool d128_isGreater(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_GT;
-
-    public static bool d128_isUnordered(d128 x, d128 y) => comparePartialQuiet754(x, y) == CMP754_UNORDERED;
-
-    public static bool d128_isOrdered(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_UNORDERED;
-
-    public static bool d128_isNotGreater(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_GT;
-
-    public static bool d128_isNotLess(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_LT;
-
-    public static bool d128_isLessEqual(d128 x, d128 y)
-    {
-        int r = comparePartialQuiet754(x, y);
-        return r == CMP754_LT || r == CMP754_EQ;
-    }
-
-    public static bool d128_isGreaterEqual(d128 x, d128 y)
-    {
-        int r = comparePartialQuiet754(x, y);
-        return r == CMP754_GT || r == CMP754_EQ;
-    }
-
-    public static bool d128_isGreaterUnordered(d128 x, d128 y)
-    {
-        int r = comparePartialQuiet754(x, y);
-        return r == CMP754_GT || r == CMP754_UNORDERED;
-    }
-
-    public static bool d128_isLessUnordered(d128 x, d128 y)
-    {
-        int r = comparePartialQuiet754(x, y);
-        return r == CMP754_LT || r == CMP754_UNORDERED;
-    }
-
-    // --- signaling Boolean predicates (11) — quiet-path no-op, same values ---
-
-    public static bool d128_isEqualSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_EQ;
-
-    public static bool d128_isNotEqualSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_EQ;
-
-    public static bool d128_isLessSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_LT;
-
-    public static bool d128_isGreaterSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_GT;
-
-    public static bool d128_isUnorderedSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) == CMP754_UNORDERED;
-
-    public static bool d128_isOrderedSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_UNORDERED;
-
-    public static bool d128_isNotGreaterSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_GT;
-
-    public static bool d128_isNotLessSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y) != CMP754_LT;
-
-    public static bool d128_isLessEqualSignaling(d128 x, d128 y)
-    {
-        int r = comparePartialSignaling754(x, y);
-        return r == CMP754_LT || r == CMP754_EQ;
-    }
-
-    public static bool d128_isGreaterEqualSignaling(d128 x, d128 y)
-    {
-        int r = comparePartialSignaling754(x, y);
-        return r == CMP754_GT || r == CMP754_EQ;
-    }
-
-    public static bool d128_isGreaterUnorderedSignaling(d128 x, d128 y)
-    {
-        int r = comparePartialSignaling754(x, y);
-        return r == CMP754_GT || r == CMP754_UNORDERED;
-    }
-
-    public static bool d128_isLessUnorderedSignaling(d128 x, d128 y)
-    {
-        int r = comparePartialSignaling754(x, y);
-        return r == CMP754_LT || r == CMP754_UNORDERED;
-    }
-
     // --- context-aware cores ---
 
     public static int comparePartialQuiet754_ctx(d128 x, d128 y, context ctx)
@@ -344,7 +344,19 @@ internal static class D128ArithCompare
 
     public static bool d128_isLess_ctx(d128 x, d128 y, context ctx) => comparePartialQuiet754_ctx(x, y, ctx) == CMP754_LT;
 
+    public static bool d128_isLessEqual_ctx(d128 x, d128 y, context ctx)
+    {
+        int r = comparePartialQuiet754_ctx(x, y, ctx);
+        return r == CMP754_LT || r == CMP754_EQ;
+    }
+
     public static bool d128_isGreater_ctx(d128 x, d128 y, context ctx) => comparePartialQuiet754_ctx(x, y, ctx) == CMP754_GT;
+
+    public static bool d128_isGreaterEqual_ctx(d128 x, d128 y, context ctx)
+    {
+        int r = comparePartialQuiet754_ctx(x, y, ctx);
+        return r == CMP754_GT || r == CMP754_EQ;
+    }
 
     public static bool d128_isUnordered_ctx(d128 x, d128 y, context ctx) => comparePartialQuiet754_ctx(x, y, ctx) == CMP754_UNORDERED;
 
@@ -353,18 +365,6 @@ internal static class D128ArithCompare
     public static bool d128_isNotGreater_ctx(d128 x, d128 y, context ctx) => comparePartialQuiet754_ctx(x, y, ctx) != CMP754_GT;
 
     public static bool d128_isNotLess_ctx(d128 x, d128 y, context ctx) => comparePartialQuiet754_ctx(x, y, ctx) != CMP754_LT;
-
-    public static bool d128_isLessEqual_ctx(d128 x, d128 y, context ctx)
-    {
-        int r = comparePartialQuiet754_ctx(x, y, ctx);
-        return r == CMP754_LT || r == CMP754_EQ;
-    }
-
-    public static bool d128_isGreaterEqual_ctx(d128 x, d128 y, context ctx)
-    {
-        int r = comparePartialQuiet754_ctx(x, y, ctx);
-        return r == CMP754_GT || r == CMP754_EQ;
-    }
 
     public static bool d128_isGreaterUnordered_ctx(d128 x, d128 y, context ctx)
     {
@@ -386,7 +386,19 @@ internal static class D128ArithCompare
 
     public static bool d128_isLessSignaling_ctx(d128 x, d128 y, context ctx) => comparePartialSignaling754_ctx(x, y, ctx) == CMP754_LT;
 
+    public static bool d128_isLessEqualSignaling_ctx(d128 x, d128 y, context ctx)
+    {
+        int r = comparePartialSignaling754_ctx(x, y, ctx);
+        return r == CMP754_LT || r == CMP754_EQ;
+    }
+
     public static bool d128_isGreaterSignaling_ctx(d128 x, d128 y, context ctx) => comparePartialSignaling754_ctx(x, y, ctx) == CMP754_GT;
+
+    public static bool d128_isGreaterEqualSignaling_ctx(d128 x, d128 y, context ctx)
+    {
+        int r = comparePartialSignaling754_ctx(x, y, ctx);
+        return r == CMP754_GT || r == CMP754_EQ;
+    }
 
     public static bool d128_isUnorderedSignaling_ctx(d128 x, d128 y, context ctx) => comparePartialSignaling754_ctx(x, y, ctx) == CMP754_UNORDERED;
 
@@ -395,18 +407,6 @@ internal static class D128ArithCompare
     public static bool d128_isNotGreaterSignaling_ctx(d128 x, d128 y, context ctx) => comparePartialSignaling754_ctx(x, y, ctx) != CMP754_GT;
 
     public static bool d128_isNotLessSignaling_ctx(d128 x, d128 y, context ctx) => comparePartialSignaling754_ctx(x, y, ctx) != CMP754_LT;
-
-    public static bool d128_isLessEqualSignaling_ctx(d128 x, d128 y, context ctx)
-    {
-        int r = comparePartialSignaling754_ctx(x, y, ctx);
-        return r == CMP754_LT || r == CMP754_EQ;
-    }
-
-    public static bool d128_isGreaterEqualSignaling_ctx(d128 x, d128 y, context ctx)
-    {
-        int r = comparePartialSignaling754_ctx(x, y, ctx);
-        return r == CMP754_GT || r == CMP754_EQ;
-    }
 
     public static bool d128_isGreaterUnorderedSignaling_ctx(d128 x, d128 y, context ctx)
     {

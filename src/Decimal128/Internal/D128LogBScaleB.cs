@@ -37,6 +37,29 @@ internal static class D128LogBScaleB
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
 
+    // d128_scaleB_ctxnull returns x × 10^pow10Delta, rounded as needed within ctx.
+    // Infinities pass through unchanged; sNaNs signal invalid_operation.
+    public static d128 d128_scaleB_ctxnull(d128 x, int pow10Delta, context? ctxnull)
+    {
+        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        if (d128.d128_isFIN(x))
+        {
+            int pow10DeltaCapped = Math.Max(Math.Min(pow10Delta, 100_000), -100_000);
+            int qNew = d128.d128_qExp(x) + pow10DeltaCapped;
+            Round rounding = Round.ROUND_TIES_TO_EVEN;
+            if (ctxnull != null)
+            {
+                rounding = ctxnull.round;
+            }
+            return finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.EXACT, rounding, ctxnull);
+        }
+        if (d128.d128_isINF(x))
+        {
+            return x;
+        }
+        return ctxNanOperand1_ctxnull(ctxnull, x);
+    }
+
     // d128_isSameQuantum reports whether x and other share the same quantum (the
     // same encoded exponent qExp), per IEEE 754-2019 §5.7.3 — regardless of value.
     // It is quiet: two infinities share a quantum; a NaN shares one only with
@@ -70,28 +93,5 @@ internal static class D128LogBScaleB
         }
         _ = ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_QUANTUM_OF_NON_FINITE);
         return int.MinValue;
-    }
-
-    // d128_scaleB_ctxnull returns x × 10^pow10Delta, rounded as needed within ctx.
-    // Infinities pass through unchanged; sNaNs signal invalid_operation.
-    public static d128 d128_scaleB_ctxnull(d128 x, int pow10Delta, context? ctxnull)
-    {
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
-        if (d128.d128_isFIN(x))
-        {
-            int pow10DeltaCapped = Math.Max(Math.Min(pow10Delta, 100_000), -100_000);
-            int qNew = d128.d128_qExp(x) + pow10DeltaCapped;
-            Round rounding = Round.ROUND_TIES_TO_EVEN;
-            if (ctxnull != null)
-            {
-                rounding = ctxnull.round;
-            }
-            return finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.EXACT, rounding, ctxnull);
-        }
-        if (d128.d128_isINF(x))
-        {
-            return x;
-        }
-        return ctxNanOperand1_ctxnull(ctxnull, x);
     }
 }

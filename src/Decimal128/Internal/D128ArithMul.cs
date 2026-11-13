@@ -20,57 +20,6 @@ namespace Decimal128.Internal;
 
 internal static class D128ArithMul
 {
-    // Fast entry: both coefficients fit in 64 bits, both exponents inside the
-    // fast-path window, and the 64×64 product fits in 112 bits (canonical
-    // significand) -> return inline, no rounding, no flags. Otherwise tail-call
-    // the cold body. The window (work order §3.2) replaces the exponent-sum
-    // range check — with both operands in-window the product exponent is always
-    // representable — and excludes every special with no separate
-    // classification term. Out-of-window quanta route slow by design.
-    public static d128 d128_multiply_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
-    {
-        long windowOr = d128_qExpWindowOffset(d128_qExpAndSignBit(x)) |
-            d128_qExpWindowOffset(d128_qExpAndSignBit(y));
-        if (((d128_coeffHiBits(x) | d128_coeffHiBits(y)) | ushr_64_64(windowOr, 12)) == 0)
-        {
-            int prodQExp = d128_qExp(x) + d128_qExp(y);
-            bool prodSignFlag = d128_signFlag(x) != d128_signFlag(y);
-            U128 prod = mul_128_64x64(d128_coeffLo64(x), d128_coeffLo64(y));
-            if (ushr_64_64(prod.dw1, 48) == 0)
-            {
-                return d128Pack(prodSignFlag, prodQExp, prod.dw0, prod.dw1);
-            }
-        }
-        return d128_multiply_slow_rnd_ctxnull(x, y, rounding, ctxnull);
-    }
-
-    // Cold entry, proof-gated like add's (see d128_add_slow_rnd_ctxnull): the
-    // specials gate (isSpecialTerm on either sae — every IEEE special and every
-    // Case B pattern) and the per-operand magnitude fold (hi49 < 2^48 ⟹
-    // coefficient < 2^112 < 10^34 ⟹ canonical) route the non-canonical and
-    // non-finite traffic to cold handlers, so the wide-product line runs on
-    // proven finite canonical operands: no d128_canonicalized calls, no
-    // bothFinite test, and — unlike the pre-fork shape — no 256-bit product
-    // computed for operands that turn out to be specials. Also called by
-    // square's fast entry (x == y makes both gate terms test one operand).
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 d128_multiply_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
-    {
-        long xSae = d128_qExpAndSignBit(x);
-        long ySae = d128_qExpAndSignBit(y);
-        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
-        {
-            return mulSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
-        }
-        long xHi49 = d128_hi49(x);
-        long yHi49 = d128_hi49(y);
-        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
-        {
-            return mulLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
-        }
-        return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
-    }
-
     // The wide-product line below the proof gates. Precondition (every caller
     // establishes it): both operands finite and canonical.
     // No MethodImpl attribute — small enough that RyuJIT decides placement.
@@ -149,6 +98,63 @@ internal static class D128ArithMul
 
     public static d128 d128_multiply_ctx(d128 x, d128 y, context ctx) => d128_multiply_rnd_ctxnull(x, y, ctx.round, ctx);
 
+    // Fast entry: both coefficients fit in 64 bits, both exponents inside the
+    // fast-path window, and the 64×64 product fits in 112 bits (canonical
+    // significand) -> return inline, no rounding, no flags. Otherwise tail-call
+    // the cold body. The window (work order §3.2) replaces the exponent-sum
+    // range check — with both operands in-window the product exponent is always
+    // representable — and excludes every special with no separate
+    // classification term. Out-of-window quanta route slow by design.
+    public static d128 d128_multiply_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        long windowOr = d128_qExpWindowOffset(d128_qExpAndSignBit(x)) |
+            d128_qExpWindowOffset(d128_qExpAndSignBit(y));
+        if (((d128_coeffHiBits(x) | d128_coeffHiBits(y)) | ushr_64_64(windowOr, 12)) == 0)
+        {
+            int prodQExp = d128_qExp(x) + d128_qExp(y);
+            bool prodSignFlag = d128_signFlag(x) != d128_signFlag(y);
+            U128 prod = mul_128_64x64(d128_coeffLo64(x), d128_coeffLo64(y));
+            if (ushr_64_64(prod.dw1, 48) == 0)
+            {
+                return d128Pack(prodSignFlag, prodQExp, prod.dw0, prod.dw1);
+            }
+        }
+        return d128_multiply_slow_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // Cold entry, proof-gated like add's (see d128_add_slow_rnd_ctxnull): the
+    // specials gate (isSpecialTerm on either sae — every IEEE special and every
+    // Case B pattern) and the per-operand magnitude fold (hi49 < 2^48 ⟹
+    // coefficient < 2^112 < 10^34 ⟹ canonical) route the non-canonical and
+    // non-finite traffic to cold handlers, so the wide-product line runs on
+    // proven finite canonical operands: no d128_canonicalized calls, no
+    // bothFinite test, and — unlike the pre-fork shape — no 256-bit product
+    // computed for operands that turn out to be specials. Also called by
+    // square's fast entry (x == y makes both gate terms test one operand).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 d128_multiply_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        long xSae = d128_qExpAndSignBit(x);
+        long ySae = d128_qExpAndSignBit(y);
+        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
+        {
+            return mulSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        long xHi49 = d128_hi49(x);
+        long yHi49 = d128_hi49(y);
+        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
+        {
+            return mulLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    public static d128 d128_square_tte(d128 x) => d128_square_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+
+    public static d128 d128_square_rnd(d128 x, Round rnd) => d128_square_rnd_ctxnull(x, rnd, null);
+
+    public static d128 d128_square_ctx(d128 x, context ctx) => d128_square_rnd_ctxnull(x, ctx.round, ctx);
+
     // Square: x*x. The fast entry carries an x²-specialized compact guard (single
     // operand check, sign always non-negative) and tail-calls the shared multiply
     // cold body for everything else.
@@ -168,12 +174,6 @@ internal static class D128ArithMul
         }
         return d128_multiply_slow_rnd_ctxnull(x, x, rounding, ctxnull);
     }
-
-    public static d128 d128_square_tte(d128 x) => d128_square_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-
-    public static d128 d128_square_rnd(d128 x, Round rnd) => d128_square_rnd_ctxnull(x, rnd, null);
-
-    public static d128 d128_square_ctx(d128 x, context ctx) => d128_square_rnd_ctxnull(x, ctx.round, ctx);
 
     // Full 128×128->256 coefficient product, dispatching to the narrower 128×64
     // kernel when one operand fits in 64 bits (high half zero). On the multiply

@@ -193,12 +193,6 @@ internal static class PrimitiveTables
         return (long)(ulong)(POW10[(POW10_QUAD_BASE + (i << 1) + 1) & POW10_BCE] >> 64);
     }
 
-    public static long pow5_64(int p)
-    {
-        verify("", p <= 13);
-        return POW5_64[p & POW5_BCE];
-    }
-
     // Region C (D48CsharpWorkOrder.md CS-4; Swift D128_POW10_320_DW, Java POW10_320):
     // 10^78..10^96 as five ascending dwords per entry, at [5i .. 5i+4] for i = p - 78,
     // read only at their own width (U320Pow10, U320Mul). A separate store from POW10,
@@ -271,6 +265,12 @@ internal static class PrimitiveTables
     public static long pow10_320_dw4(int i)
     {
         return POW10_320[(i & POW10_320_BCE) * 5 + 4];
+    }
+
+    public static long pow5_64(int p)
+    {
+        verify("", p <= 13);
+        return POW5_64[p & POW5_BCE];
     }
 
     // pow10U128 is the whole 10^p value as a U128 (p <= 38).

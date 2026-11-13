@@ -71,6 +71,11 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
 
     public static bool operator !=(U256 left, U256 right) => !left.Equals(right);
 
+    public int bitLen()
+    {
+        return CalcBitLenDigitLen.bitLen_int_256(dw0, dw1, dw2, dw3);
+    }
+
     public static U256 shl1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         UInt128 lo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
@@ -111,10 +116,5 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
     public static U256 shr_256_256_typed(U256 x, long n)
     {
         return U256.shr_256_256(x.dw0, x.dw1, x.dw2, x.dw3, n);
-    }
-
-    public int bitLen()
-    {
-        return CalcBitLenDigitLen.bitLen_int_256(dw0, dw1, dw2, dw3);
     }
 }

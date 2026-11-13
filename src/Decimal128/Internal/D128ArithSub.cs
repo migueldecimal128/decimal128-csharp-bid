@@ -25,6 +25,48 @@ namespace Decimal128.Internal;
 
 internal static class D128ArithSub
 {
+    // Cold handler for the specials gate — sub-specific because NaN
+    // propagation must see y VERBATIM (sign and payload; negating first would
+    // corrupt exactly the case this handler exists for). Everything else is
+    // the negate-then-add identity: canonical specials and the finite zeros a
+    // Case B pattern canonicalizes to re-enter through add's public entry,
+    // whose own gates cannot re-trip on canonical non-NaN operands this way.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 subSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_isNAN(x) || d128_isNAN(y))
+        {
+            return ctxNanOperand2_ctxnull(ctxnull, x, y);
+        }
+        return d128_add_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
+    }
+
+    // Fold-fail arm, mirror of addLargeCoeff: exact-compare disambiguation
+    // (oversized reads as zero at its encoded quantum), then negate y and
+    // rejoin the finite ladder DIRECTLY — never re-enter, a canonical-large
+    // operand would re-trip the fold gate forever.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 subLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
+        {
+            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
+        }
+        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
+        {
+            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
+        }
+        return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
+    }
+
+    public static d128 d128_subtract_tte(d128 x, d128 y) => d128_subtract_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+
+    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd) => d128_subtract_rnd_ctxnull(x, y, rnd, null);
+
+    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx) => d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
+
     // Fast entry: same exponent with a magnitude add/subtract that fits in 112
     // bits (and is non-zero) returns inline; every other case tail-calls slow.
     public static d128 d128_subtract_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
@@ -85,46 +127,4 @@ internal static class D128ArithSub
         }
         return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
     }
-
-    // Cold handler for the specials gate — sub-specific because NaN
-    // propagation must see y VERBATIM (sign and payload; negating first would
-    // corrupt exactly the case this handler exists for). Everything else is
-    // the negate-then-add identity: canonical specials and the finite zeros a
-    // Case B pattern canonicalizes to re-enter through add's public entry,
-    // whose own gates cannot re-trip on canonical non-NaN operands this way.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 subSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
-    {
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
-        if (d128_isNAN(x) || d128_isNAN(y))
-        {
-            return ctxNanOperand2_ctxnull(ctxnull, x, y);
-        }
-        return d128_add_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
-    }
-
-    // Fold-fail arm, mirror of addLargeCoeff: exact-compare disambiguation
-    // (oversized reads as zero at its encoded quantum), then negate y and
-    // rejoin the finite ladder DIRECTLY — never re-enter, a canonical-large
-    // operand would re-trip the fold gate forever.
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 subLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
-    {
-        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
-        {
-            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
-        }
-        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
-        {
-            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
-        }
-        return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
-    }
-
-    public static d128 d128_subtract_tte(d128 x, d128 y) => d128_subtract_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
-
-    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd) => d128_subtract_rnd_ctxnull(x, y, rnd, null);
-
-    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx) => d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
 }

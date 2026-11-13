@@ -168,6 +168,14 @@ internal static class DivPow10RecipMul256
         return (pLo, pHi);
     }
 
+    // Dword accessors over the single interleaved rmp10_256_m table (D50): the two
+    // 128-bit limbs of M live at [k<<1] (low) / [(k<<1)|1] (high); dw0..dw3 are M's
+    // four 64-bit dwords in ascending significance. Mirrors pow10_256_dw*.
+    private static long rmp10_256_dw0(int k) => (long)(ulong)rmp10_256_m[k << 1];
+    private static long rmp10_256_dw1(int k) => (long)(ulong)(rmp10_256_m[k << 1] >> 64);
+    private static long rmp10_256_dw2(int k) => (long)(ulong)rmp10_256_m[(k << 1) | 1];
+    private static long rmp10_256_dw3(int k) => (long)(ulong)(rmp10_256_m[(k << 1) | 1] >> 64);
+
     public static bool lowBitsNonZero_256(long d0, long d1, long d2, long d3, int n)
     {
         if (n <= 0)
@@ -204,14 +212,6 @@ internal static class DivPow10RecipMul256
         }
         return (u0 | u1 | u2) != 0 || (u3 & ((1UL << (n - 192)) - 1UL)) != 0;
     }
-
-    // Dword accessors over the single interleaved rmp10_256_m table (D50): the two
-    // 128-bit limbs of M live at [k<<1] (low) / [(k<<1)|1] (high); dw0..dw3 are M's
-    // four 64-bit dwords in ascending significance. Mirrors pow10_256_dw*.
-    private static long rmp10_256_dw0(int k) => (long)(ulong)rmp10_256_m[k << 1];
-    private static long rmp10_256_dw1(int k) => (long)(ulong)(rmp10_256_m[k << 1] >> 64);
-    private static long rmp10_256_dw2(int k) => (long)(ulong)rmp10_256_m[(k << 1) | 1];
-    private static long rmp10_256_dw3(int k) => (long)(ulong)(rmp10_256_m[(k << 1) | 1] >> 64);
 
     public static quot128Residue divPow10_q128res_256_recipmul(U256 x, int pow10)
     {

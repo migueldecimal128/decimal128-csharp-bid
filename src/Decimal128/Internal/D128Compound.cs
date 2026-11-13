@@ -61,6 +61,41 @@ internal static class D128Compound
         return d128.d128_zero(false, 0);                        // n < 0 -> +0
     }
 
+    private static d128 compoundFNZ(d128 x, int n, Round rounding, context? ctxnull)
+    {
+        int span = compoundOnePlusXSpan(x);
+        if (span <= 34)
+        {
+            // 1 + x is an exact D128: the add below never rounds.
+            d128 t = d128_add_rnd_ctxnull(D128_COMPOUND_ONE, x, rounding, ctxnull);
+            if (d128.d128_signFlag(t) && !d128.d128_isZER(t))
+            {
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);   // x < -1
+            }
+            if (n == 0) { return d128.d128_fromInt64(1); }
+            if (d128.d128_isZER(t)) { return compoundMinusOne(x, n, ctxnull); }
+            return compoundZeroResult(x, n, d128_pown_rnd_ctxnull(t, n, rounding, ctxnull));
+        }
+        // t = 1 + x in D48. Rounding to 48 digits never changes the sign or makes a
+        // non-zero sum zero, so the sign and zero tests below are exact.
+        D48 t48 = D48AddSub.d48_add(D48.d48_fromInt32(1), D128LogD48.d48_fromD128(x, d128.d128_signFlag(x)));
+        if (D48.d48_signFlag(t48) && !D48.d48_isZero(t48))
+        {
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);   // x < -1
+        }
+        if (n == 0) { return d128.d128_fromInt64(1); }
+        if (D48.d48_isZero(t48)) { return compoundMinusOne(x, n, ctxnull); }
+        if (n == 1)
+        {
+            return d128_add_rnd_ctxnull(D128_COMPOUND_ONE, x, rounding, ctxnull);   // one rounding already
+        }
+        if (span > D48.D48_DIGITS)
+        {
+            t48 = compoundRoundToOdd(x, t48);
+        }
+        return compoundZeroResult(x, n, compoundPowerD48(t48, span <= D48.D48_DIGITS, n, rounding, ctxnull));
+    }
+
     // x = -1 exactly (n != 0): +inf with divideByZero for n < 0, else +0 with the
     // preferred exponent floor(n*min(0, Q(x))).
     private static d128 compoundMinusOne(d128 x, int n, context? ctxnull)
@@ -83,6 +118,35 @@ internal static class D128Compound
             return d128.d128_zero(false, qPreferred);
         }
         return result;
+    }
+
+    // t^n (n not in {0, 1}) for t = 1 + x > 0 held in D48, rounded once into
+    // decimal128. `tExact`: t is 1 + x exactly (else it is rounded to odd and the
+    // result inexact).
+    private static d128 compoundPowerD48(D48 t, bool tExact, int n, Round rounding, context? ctxnull)
+    {
+        // The exact rules need t exact and its stripped coefficient in a U128.
+        D48 s = t;
+        bool rulesApply = false;
+        if (tExact)
+        {
+            s = compoundStripToU128(t);
+            rulesApply = (s.coeffDw2 == 0L);
+        }
+        System.UInt128 sc = new System.UInt128((ulong)s.coeffDw1, (ulong)s.coeffDw0);
+        if (n > 0)
+        {
+            bool exact = rulesApply && pown_positiveExactCoeff(sc, n);
+            return pown_d48Positive(t, n, exact, rounding, ctxnull);
+        }
+        long absPow = -(long)n;   // int.MinValue safe
+        if (rulesApply)
+        {
+            // The preferred exponent is -absPow*Q(t), from t before stripping.
+            d128? exact = pown_negativeExactCoeff(false, sc, D48.d48_qExp(s), D48.d48_qExp(t), absPow, rounding, ctxnull);
+            if (exact.HasValue) { return exact.Value; }
+        }
+        return pown_d48Negative(t, absPow, rounding, ctxnull);
     }
 
     // The digit span of 1 + x: from 10^max(sciExp(x), 0) down to 10^min(qExp(x), 0).
@@ -140,69 +204,5 @@ internal static class D128Compound
             q += 1;
         }
         return D48.d48_fromSignQExp_64x64x64(false, q, c.dw0, c.dw1, c.dw2);
-    }
-
-    // t^n (n not in {0, 1}) for t = 1 + x > 0 held in D48, rounded once into
-    // decimal128. `tExact`: t is 1 + x exactly (else it is rounded to odd and the
-    // result inexact).
-    private static d128 compoundPowerD48(D48 t, bool tExact, int n, Round rounding, context? ctxnull)
-    {
-        // The exact rules need t exact and its stripped coefficient in a U128.
-        D48 s = t;
-        bool rulesApply = false;
-        if (tExact)
-        {
-            s = compoundStripToU128(t);
-            rulesApply = (s.coeffDw2 == 0L);
-        }
-        System.UInt128 sc = new System.UInt128((ulong)s.coeffDw1, (ulong)s.coeffDw0);
-        if (n > 0)
-        {
-            bool exact = rulesApply && pown_positiveExactCoeff(sc, n);
-            return pown_d48Positive(t, n, exact, rounding, ctxnull);
-        }
-        long absPow = -(long)n;   // int.MinValue safe
-        if (rulesApply)
-        {
-            // The preferred exponent is -absPow*Q(t), from t before stripping.
-            d128? exact = pown_negativeExactCoeff(false, sc, D48.d48_qExp(s), D48.d48_qExp(t), absPow, rounding, ctxnull);
-            if (exact.HasValue) { return exact.Value; }
-        }
-        return pown_d48Negative(t, absPow, rounding, ctxnull);
-    }
-
-    private static d128 compoundFNZ(d128 x, int n, Round rounding, context? ctxnull)
-    {
-        int span = compoundOnePlusXSpan(x);
-        if (span <= 34)
-        {
-            // 1 + x is an exact D128: the add below never rounds.
-            d128 t = d128_add_rnd_ctxnull(D128_COMPOUND_ONE, x, rounding, ctxnull);
-            if (d128.d128_signFlag(t) && !d128.d128_isZER(t))
-            {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);   // x < -1
-            }
-            if (n == 0) { return d128.d128_fromInt64(1); }
-            if (d128.d128_isZER(t)) { return compoundMinusOne(x, n, ctxnull); }
-            return compoundZeroResult(x, n, d128_pown_rnd_ctxnull(t, n, rounding, ctxnull));
-        }
-        // t = 1 + x in D48. Rounding to 48 digits never changes the sign or makes a
-        // non-zero sum zero, so the sign and zero tests below are exact.
-        D48 t48 = D48AddSub.d48_add(D48.d48_fromInt32(1), D128LogD48.d48_fromD128(x, d128.d128_signFlag(x)));
-        if (D48.d48_signFlag(t48) && !D48.d48_isZero(t48))
-        {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);   // x < -1
-        }
-        if (n == 0) { return d128.d128_fromInt64(1); }
-        if (D48.d48_isZero(t48)) { return compoundMinusOne(x, n, ctxnull); }
-        if (n == 1)
-        {
-            return d128_add_rnd_ctxnull(D128_COMPOUND_ONE, x, rounding, ctxnull);   // one rounding already
-        }
-        if (span > D48.D48_DIGITS)
-        {
-            t48 = compoundRoundToOdd(x, t48);
-        }
-        return compoundZeroResult(x, n, compoundPowerD48(t48, span <= D48.D48_DIGITS, n, rounding, ctxnull));
     }
 }
