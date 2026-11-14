@@ -59,7 +59,7 @@ internal readonly struct U192 : IEquatable<U192>
 
     public static bool operator !=(U192 left, U192 right) => !left.Equals(right);
 
-    public override string ToString() => $"U192(0x{dw2:X16}_{dw1:X16}_{dw0:X16})";
+    public override string ToString() => "U192(0x" + dw2.ToString("X16") + "_" + dw1.ToString("X16") + "_" + dw0.ToString("X16") + ")";
 }
 
 internal readonly struct U320 : IEquatable<U320>
@@ -127,7 +127,7 @@ internal readonly struct U320 : IEquatable<U320>
 
     public static bool operator !=(U320 left, U320 right) => !left.Equals(right);
 
-    public override string ToString() => $"U320(0x{dw4:X16}_{dw3:X16}_{dw2:X16}_{dw1:X16}_{dw0:X16})";
+    public override string ToString() => "U320(0x" + dw4.ToString("X16") + "_" + dw3.ToString("X16") + "_" + dw2.ToString("X16") + "_" + dw1.ToString("X16") + "_" + dw0.ToString("X16") + ")";
 
     // ----- Compare, bit length -----
 
