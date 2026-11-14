@@ -10,7 +10,10 @@ using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U256Sqrt;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.U256Div;
+using static Decimal128.Internal.U256DivMG;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.context;
 
@@ -36,7 +39,7 @@ internal static class D128Sqrt
             }
             if (d128.d128_signFlag(x))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO, d128.D128_QNAN0);
             }
             return sqrtMagnitudeFnz_ctxnull(x, rounding, ctxnull);
         }
@@ -47,7 +50,7 @@ internal static class D128Sqrt
         verify("", d128.d128_isINF(x));
         if (d128.d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_INFINITY);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_INFINITY, d128.D128_QNAN0);
         }
         return d128.D128_POS_INFINITY;
     }
@@ -76,7 +79,7 @@ internal static class D128Sqrt
     // i.e. its root reduces to <=34 significant digits.
     private static bool isMultipleOfPow10_4(U256 s)
     {
-        quot256Rem128 qr = u256DivRem128(s, U128.fromLoHi_128_64x64(10000, 0));
+        quot256Rem128 qr = u256DivRem128(s, U128Arith.fromLoHi_128_64x64(10000, 0));
         return isZero_bool_128(qr.remDw0, qr.remDw1);
     }
 }

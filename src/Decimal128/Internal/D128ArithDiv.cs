@@ -7,22 +7,27 @@
 using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U256Mul;
 using static Decimal128.Internal.U256Div;
+using static Decimal128.Internal.U256DivMG;
 using static Decimal128.Internal.U128DivRem;
 using static Decimal128.Internal.CalcBitLenDigitLen;
 using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128ToIntegral;
 using static Decimal128.Internal.U128Strip;
 using static Decimal128.Internal.PrimitiveTables;
+using static Decimal128.Internal.ResidueClassify;
 
 namespace Decimal128.Internal;
 
@@ -52,7 +57,7 @@ internal static class D128ArithDiv
             }
             if (d128_isZER(x) && d128_isZER(y))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
             }
             if (d128_isZER(x))
             {
@@ -67,7 +72,7 @@ internal static class D128ArithDiv
         verify("", d128_isINF(x) || d128_isINF(y));
         if (d128_isINF(x) && d128_isINF(y))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
         }
         if (d128_isINF(y))
         {
@@ -129,7 +134,7 @@ internal static class D128ArithDiv
             {
                 return d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y)));
             }
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         if (d128_isNAN(x) || d128_isNAN(y))
         {
@@ -137,7 +142,7 @@ internal static class D128ArithDiv
         }
         if (d128_isINF(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         return x;
     }
@@ -160,7 +165,7 @@ internal static class D128ArithDiv
             {
                 return d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y)));
             }
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         if (d128_isNAN(x) || d128_isNAN(y))
         {
@@ -168,7 +173,7 @@ internal static class D128ArithDiv
         }
         if (d128_isINF(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         return x;
     }
@@ -186,7 +191,7 @@ internal static class D128ArithDiv
             bool resultSign = d128_signFlag(x) != d128_signFlag(y);
             if (d128_isZER(x) && d128_isZER(y))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
             }
             if (d128_isZER(x))
             {
@@ -202,7 +207,7 @@ internal static class D128ArithDiv
         verify("", d128_isINF(x) || d128_isINF(y));
         if (d128_isINF(x) && d128_isINF(y))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
         }
         if (d128_isINF(x))
         {
@@ -249,7 +254,7 @@ internal static class D128ArithDiv
 
         U256 scaledNumerator = mulPow10_256_128(d128_coeffLo64(x), d128_hi49(x), numeratorScale);
         quot128Residue qr2 = u256DivResidue_128(scaledNumerator, yCoeff);
-        U128 coefficient = U128.fromLoHi_128_64x64(qr2.quotDw0, qr2.quotDw1);
+        U128 coefficient = U128Arith.fromLoHi_128_64x64(qr2.quotDw0, qr2.quotDw1);
         Residue res = qr2.residue;
 
         int qZ = qPreferred - numeratorScale;
@@ -257,7 +262,7 @@ internal static class D128ArithDiv
         if (res == Residue.EXACT && qZ < qPreferred)
         {
             stripped128StripCount ss = strip_s128sc_128(coefficient.dw0, coefficient.dw1, qPreferred - qZ);
-            coefficient = U128.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
+            coefficient = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
             qZ += (int)ss.stripCount;
         }
         return finalize_128_ctxnull(resultSign, qZ, coefficient, res, rounding, ctxnull);
@@ -271,7 +276,7 @@ internal static class D128ArithDiv
         if (m > 0)
         {
             stripped128StripCount ss = strip_s128sc_128(coefficient.dw0, coefficient.dw1, m);
-            coefficient = U128.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
+            coefficient = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
             qZ += (int)ss.stripCount;
         }
         return finalize_128_ctxnull(resultSign, qZ, coefficient, Residue.EXACT, rounding, ctxnull);
@@ -297,7 +302,7 @@ internal static class D128ArithDiv
         int headroom = 34 - d128_digitLen(q2);
         if (headroom < zQ)
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INT_OVERFLOWS_COEFFICIENT);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INT_OVERFLOWS_COEFFICIENT, d128.D128_QNAN0);
         }
         U128 scaled = mulPow10_128_128(d128_coeffLo64(q2), d128_hi49(q2), zQ);
         return d128.decimalFNZ_128(d128_signFlag(q2), 0, scaled.dw0, scaled.dw1);
@@ -343,7 +348,7 @@ internal static class D128ArithDiv
     private static U128 remMod(U128 a, U128 m)
     {
         quot128Rem128 qr = u256DivRem_128(new U256(a.dw0, a.dw1, 0L, 0L), m);
-        return U128.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
+        return U128Arith.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
     }
 
     // (a * b) mod m. The caller guarantees a * b / m < 2^128 (the u256DivRem_128
@@ -352,7 +357,7 @@ internal static class D128ArithDiv
     {
         U256 p = mul_256_128x128(a.dw0, a.dw1, b.dw0, b.dw1);
         quot128Rem128 qr = u256DivRem_128(p, m);
-        return U128.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
+        return U128Arith.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
     }
 
     // 10^k mod m, k in 1..12287, m >= 2. k <= 38 reads the table; larger k runs
@@ -457,7 +462,7 @@ internal static class D128ArithDiv
         // Exact: qI is already at the preferred exponent -- no strip, no fraction.
         if (qr.remDw0 == 0)
         {
-            return finalize_128_ctxnull(resultSign, qPreferred, U128.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1), Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1), Residue.EXACT, rounding, ctxnull);
         }
 
         int qILen = digitLen_int_128(qr.quotDw0, qr.quotDw1);
@@ -467,12 +472,12 @@ internal static class D128ArithDiv
             // qI fills all 34 digits (yCoeffDw0 is a single digit), so R0 < yCoeffDw0 <= 9 -- within the
             // 64-bit residue classifier's range. The integer remainder is the whole residue.
             Residue res = residueFromRemainderDivisor_64(qr.remDw0, yCoeffDw0);
-            return finalize_128_ctxnull(resultSign, qPreferred, U128.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1), res, rounding, ctxnull);
+            return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1), res, rounding, ctxnull);
         }
 
         // Fractional digits from the remainder only: (R0 * 10^fracScale) / yCoeffDw0.
         U256 scaledRemainder = mulPow10_256_128(qr.remDw0, 0, fracScale);
-        quot128Residue frac = u256DivResidue_128(scaledRemainder, U128.fromLoHi_128_64x64(yCoeffDw0, 0));
+        quot128Residue frac = u256DivResidue_128(scaledRemainder, U128Arith.fromLoHi_128_64x64(yCoeffDw0, 0));
         U128 qIscaled = mulPow10_128_128(qr.quotDw0, qr.quotDw1, fracScale);
         U128 coefficient = add_128_128x128(qIscaled.dw0, qIscaled.dw1, frac.quotDw0, frac.quotDw1);
         int qZ = qPreferred - fracScale;
@@ -481,7 +486,7 @@ internal static class D128ArithDiv
         if (frac.residue == Residue.EXACT)
         {
             stripped128StripCount ss = strip_s128sc_128(coefficient.dw0, coefficient.dw1, fracScale);
-            coefficient = U128.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
+            coefficient = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
             qZ += (int)ss.stripCount;
         }
         return finalize_128_ctxnull(resultSign, qZ, coefficient, frac.residue, rounding, ctxnull);

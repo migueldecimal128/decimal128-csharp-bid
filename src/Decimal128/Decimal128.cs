@@ -264,7 +264,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public int CompareTo(Decimal128 other)
     {
         int code = D128ArithCompare.d128_comparePartial(core, other.core);
-        if (code == D128ArithCompare.CMP754_UNORDERED)
+        if (code == Comparison754.CMP754_UNORDERED)
         {
             bool thisNaN = d128.d128_isNAN(core);
             bool otherNaN = d128.d128_isNAN(other.core);
@@ -401,13 +401,13 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public Decimal128 Subtract(Decimal128 other) => new Decimal128(D128ArithSub.d128_subtract_tte(core, other.core));
     public Decimal128 Multiply(Decimal128 other) => new Decimal128(D128ArithMul.d128_multiply_tte(core, other.core));
     public Decimal128 Divide(Decimal128 other) => new Decimal128(D128ArithDiv.d128_divide_tte(core, other.core));
-    public Decimal128 Negate() => new Decimal128(d128.d128_negate(core));
-    public Decimal128 Abs() => new Decimal128(d128.d128_abs(core));
+    public Decimal128 Negate() => new Decimal128(D128NonComputational.d128_negate(core));
+    public Decimal128 Abs() => new Decimal128(D128NonComputational.d128_abs(core));
 
     /// <summary>IEEE 754-2019 copySign: returns a value with the magnitude of
     /// <paramref name="value"/> and the sign of <paramref name="sign"/>.
     /// (Matches <c>IFloatingPointIeee754&lt;T&gt;.CopySign</c>.)</summary>
-    public static Decimal128 CopySign(Decimal128 value, Decimal128 sign) => new Decimal128(d128.d128_copySign(value.core, sign.core));
+    public static Decimal128 CopySign(Decimal128 value, Decimal128 sign) => new Decimal128(D128NonComputational.d128_copySign(value.core, sign.core));
     public Decimal128 Sqrt() => new Decimal128(D128Sqrt.d128_sqrt_tte(core));
     public Decimal128 Square() => new Decimal128(D128ArithMul.d128_square_tte(core));
     public Decimal128 FusedMultiplyAdd(Decimal128 a, Decimal128 b) => new Decimal128(D128ArithFma.d128_fma_tte(a.core, b.core, core));
@@ -490,7 +490,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public Decimal128 NextUp() => new Decimal128(D128NextUpDown.d128_nextUp_ctxnull(core, null));
     public Decimal128 NextDown() => new Decimal128(D128NextUpDown.d128_nextDown_ctxnull(core, null));
     public Decimal128 ScaleB(int n) => new Decimal128(D128LogBScaleB.d128_scaleB_ctxnull(core, n, null));
-    public Decimal128 Quantize(Decimal128 other) => new Decimal128(D128Quantize.d128_quantize_tte(core, other.core));
+    public Decimal128 Quantize(Decimal128 other) => new Decimal128(D128LogBScaleB.d128_quantize_tte(core, other.core));
     public bool SameQuantum(Decimal128 other) => D128LogBScaleB.d128_isSameQuantum(core, other.core);
     public int QuantumExponent() => D128LogBScaleB.d128_quantumInt_ctxnull(core, null);
     public Decimal128 StripTrailingZeros() => new Decimal128(D128StripTrailingZeros.d128_stripTrailingZeros(core, 99));

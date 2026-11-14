@@ -12,6 +12,7 @@ using System.Collections.Generic;
 using Xunit;
 using Decimal128.Internal;
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 
 namespace Decimal128.Tests;
 
@@ -75,7 +76,7 @@ public class NonCanonicalSweepTests
         ("sub", D128ArithSub.d128_subtract_tte),
         ("mul", D128ArithMul.d128_multiply_tte),
         ("div", D128ArithDiv.d128_divide_tte),
-        ("quantize", D128Quantize.d128_quantize_tte),
+        ("quantize", D128LogBScaleB.d128_quantize_tte),
         ("divideInteger", D128ArithDiv.d128_divideInteger),
         ("remainderTrunc", D128ArithDiv.d128_remainderTrunc),
         ("remainderNear", D128ArithDiv.d128_remainderNear),

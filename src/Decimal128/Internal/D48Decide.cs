@@ -12,6 +12,8 @@ using static Decimal128.Internal.CalcBitLenDigitLen;
 using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.D48;
 

@@ -14,8 +14,8 @@ internal static class U256AddSub
     // add_256_128x128 returns x + y as a u256; cannot overflow.
     public static U256 add_256_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
     {
-        UInt128 x = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
-        UInt128 y = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 x = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 y = U128Arith.fromLoHi_128_64x64(yDw0, yDw1).Value;
         UInt128 sum = x + y;
         ulong carry = (sum < x) ? 1UL : 0UL;
         return new U256((long)(ulong)sum, (long)(ulong)(sum >> 64), (long)carry, 0);
@@ -24,8 +24,8 @@ internal static class U256AddSub
     // add_256_256x64 returns x + y, trapping on 256-bit overflow.
     public static U256 add_256_256x64(long xDw0, long xDw1, long xDw2, long xDw3, long y)
     {
-        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
-        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 xLo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 xHi = U128Arith.fromLoHi_128_64x64(xDw2, xDw3).Value;
         UInt128 sumLo = xLo + (ulong)y;
         ulong carry = (sumLo < xLo) ? 1UL : 0UL;
         UInt128 sumHi = xHi + carry;
@@ -39,9 +39,9 @@ internal static class U256AddSub
     // add_256_256x128 returns x + y, trapping on 256-bit overflow.
     public static U256 add_256_256x128(long xDw0, long xDw1, long xDw2, long xDw3, long yDw0, long yDw1)
     {
-        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
-        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
-        UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 xLo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 xHi = U128Arith.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 yLo = U128Arith.fromLoHi_128_64x64(yDw0, yDw1).Value;
         UInt128 sumLo = xLo + yLo;
         ulong carry = (sumLo < xLo) ? 1UL : 0UL;
         UInt128 sumHi = xHi + carry;
@@ -57,10 +57,10 @@ internal static class U256AddSub
         long xDw0, long xDw1, long xDw2, long xDw3,
         long yDw0, long yDw1, long yDw2, long yDw3)
     {
-        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
-        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
-        UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
-        UInt128 yHi = U128.fromLoHi_128_64x64(yDw2, yDw3).Value;
+        UInt128 xLo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 xHi = U128Arith.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 yLo = U128Arith.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 yHi = U128Arith.fromLoHi_128_64x64(yDw2, yDw3).Value;
 
         UInt128 sumLo = xLo + yLo;
         ulong carry = (sumLo < xLo) ? 1UL : 0UL;
@@ -96,11 +96,11 @@ internal static class U256AddSub
     // subAbs_d128swap_128x128 returns |x - y| and whether the operands were swapped (y > x).
     public static diff128Swap subAbs_d128swap_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
     {
-        var (diff, borrow) = sub128Borrow(U128.fromLoHi_128_64x64(xDw0, xDw1), U128.fromLoHi_128_64x64(yDw0, yDw1));
+        var (diff, borrow) = sub128Borrow(U128Arith.fromLoHi_128_64x64(xDw0, xDw1), U128Arith.fromLoHi_128_64x64(yDw0, yDw1));
         bool swap = borrow != 0;
         if (swap)
         {
-            (diff, _) = sub128Borrow(U128.fromLoHi_128_64x64(0, 0), diff);
+            (diff, _) = sub128Borrow(U128Arith.fromLoHi_128_64x64(0, 0), diff);
         }
         return new diff128Swap(diff.dw0, diff.dw1, swap);
     }
@@ -130,10 +130,10 @@ internal static class U256AddSub
     // sub256Borrow returns x - y and the borrow-out (1 if y > x).
     public static (U256, ulong) sub256Borrow(U256 x, U256 y)
     {
-        UInt128 xLo = U128.fromLoHi_128_64x64(x.dw0, x.dw1).Value;
-        UInt128 xHi = U128.fromLoHi_128_64x64(x.dw2, x.dw3).Value;
-        UInt128 yLo = U128.fromLoHi_128_64x64(y.dw0, y.dw1).Value;
-        UInt128 yHi = U128.fromLoHi_128_64x64(y.dw2, y.dw3).Value;
+        UInt128 xLo = U128Arith.fromLoHi_128_64x64(x.dw0, x.dw1).Value;
+        UInt128 xHi = U128Arith.fromLoHi_128_64x64(x.dw2, x.dw3).Value;
+        UInt128 yLo = U128Arith.fromLoHi_128_64x64(y.dw0, y.dw1).Value;
+        UInt128 yHi = U128Arith.fromLoHi_128_64x64(y.dw2, y.dw3).Value;
 
         UInt128 diffLo = xLo - yLo;
         ulong borrow = (xLo < yLo) ? 1UL : 0UL;
@@ -162,16 +162,16 @@ internal static class U256AddSub
         long xDw0, long xDw1, long xDw2, long xDw3,
         long yDw0, long yDw1, long yDw2, long yDw3)
     {
-        UInt128 xHi = U128.fromLoHi_128_64x64(xDw2, xDw3).Value;
-        UInt128 yHi = U128.fromLoHi_128_64x64(yDw2, yDw3).Value;
+        UInt128 xHi = U128Arith.fromLoHi_128_64x64(xDw2, xDw3).Value;
+        UInt128 yHi = U128Arith.fromLoHi_128_64x64(yDw2, yDw3).Value;
         int cmpHi = xHi.CompareTo(yHi);
         if (cmpHi != 0)
         {
             return cmpHi;
         }
 
-        UInt128 xLo = U128.fromLoHi_128_64x64(xDw0, xDw1).Value;
-        UInt128 yLo = U128.fromLoHi_128_64x64(yDw0, yDw1).Value;
+        UInt128 xLo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
+        UInt128 yLo = U128Arith.fromLoHi_128_64x64(yDw0, yDw1).Value;
         return xLo.CompareTo(yLo);
     }
 }

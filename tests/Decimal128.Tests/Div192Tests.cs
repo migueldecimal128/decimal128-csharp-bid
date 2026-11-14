@@ -37,9 +37,9 @@ public class Div192Tests
     private static void CheckDifferential(ulong x0, ulong x1, ulong x2, ulong y)
     {
         U256 x = new U256((long)x0, (long)x1, (long)x2, 0);
-        U128 d = U128.fromLoHi_128_64x64((long)y, 0);
+        U128 d = U128Arith.fromLoHi_128_64x64((long)y, 0);
         quot256Rem128 old = U256Div.u256DivRem128(x, d);
-        Residue oldRes = ResidueCore.residueFromRemainderDivisor_128(old.remDw0, old.remDw1, d.dw0, d.dw1);
+        Residue oldRes = ResidueClassify.residueFromRemainderDivisor_128(old.remDw0, old.remDw1, d.dw0, d.dw1);
         quot128Rem128 got = U256Div.u256DivRem_128(x, d);
         Assert.True(got.quotDw0 == old.quotDw0 && got.quotDw1 == old.quotDw1 && old.quotDw2 == 0
             && old.quotDw3 == 0 && got.remDw0 == old.remDw0 && got.remDw1 == old.remDw1,

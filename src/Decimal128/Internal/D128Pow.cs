@@ -10,9 +10,10 @@
 
 using System;
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.context;
-using static Decimal128.Internal.CompareMag;
+using static Decimal128.Internal.D128ArithCompare;
 using static Decimal128.Internal.D128ToIntegral;
 using static Decimal128.Internal.D128Pown;
 
@@ -154,7 +155,7 @@ internal static class D128Pow
         // Negative base with non-integer exponent -> invalid.
         if (d128.d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT, d128.D128_QNAN0);
         }
         // GDAS preferred exponent floor(y*Q(x)), taken by exact results only.
         int preferred = powPreferredQExp(x, y);

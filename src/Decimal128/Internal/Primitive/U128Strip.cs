@@ -16,7 +16,7 @@ internal static class U128Strip
     public static stripped128StripCount strip_s128sc_128(long cDw0, long cDw1, int maxToStrip)
     {
         verify("", (cDw0 | cDw1) != 0);
-        U128 stripped = U128.fromLoHi_128_64x64(cDw0, cDw1);
+        U128 stripped = U128Arith.fromLoHi_128_64x64(cDw0, cDw1);
         int remaining = maxToStrip;
         int stripCount128 = 0;
         while (true)
@@ -28,7 +28,7 @@ internal static class U128Strip
             }
             int chunk = Math.Min(ntzBits, Math.Min(remaining, barrettPow10Max));
             quot128Rem64 qr = divPow10_q128r64_128_barrett(stripped.dw0, stripped.dw1, chunk);
-            U128 q = U128.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
+            U128 q = U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
             ulong rem = (ulong)qr.remDw0;
             if (rem != 0)
             {

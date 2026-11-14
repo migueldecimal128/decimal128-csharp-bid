@@ -115,8 +115,4 @@ internal static class CalcBitLenDigitLen
         return cmp_int_128x128(x.dw0, x.dw1, y.dw0, y.dw1) < 0;
     }
 
-    public static int digitLen(this U256 x)
-    {
-        return digitLen_int_256(x.dw0, x.dw1, x.dw2, x.dw3);
-    }
 }

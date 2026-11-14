@@ -45,7 +45,7 @@ internal static class MulPow10
             ulong p64 = (ulong)pow10_128_dw0(pow10);
             if (hiZero)
             {
-                return mul_256_128x64(new U128(U128.fromLoHi_128_64x64(xDw0, xDw1).Value), p64);
+                return mul_256_128x64(new U128(U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value), p64);
             }
             return mul_256_256x64(xDw0, xDw1, xDw2, xDw3, (long)p64);
         }
@@ -78,7 +78,7 @@ internal static class MulPow10
     public static U256 fusedMulPow10Add_256_256x64(U256 x, int pow10, ulong addend)
     {
         demand("fusedMulPow10Add: pow10 outside [0, 19]", pow10 >= 0 && pow10 <= 19);
-        demand("overflows 77 digits", CalcBitLenDigitLen.digitLen(x) + pow10 <= 77);
+        demand("overflows 77 digits", x.digitLen() + pow10 <= 77);
         ulong y = (ulong)pow10_128_dw0(pow10);
 
         ulong a0 = (ulong)x.dw0;

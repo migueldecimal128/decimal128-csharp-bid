@@ -93,7 +93,7 @@ internal static class BasicFinance
             d128 interest = d128_multiply_tte(balance, periodicRate);
             d128 principalPaid = d128_subtract_tte(payment, interest);
             balance = d128_subtract_tte(balance, principalPaid);
-            if (p == numPayments && d128_isLess(d128.d128_abs(balance), FIN_HALF_CENT))
+            if (p == numPayments && d128_isLess(D128NonComputational.d128_abs(balance), FIN_HALF_CENT))
             {
                 balance = FIN_ZERO;
             }
@@ -199,7 +199,7 @@ internal static class BasicFinance
             }
             d128 step = d128_divide_tte(npvVal, npvDeriv);
             rate = d128_subtract_tte(rate, step);
-            if (d128_isLess(d128.d128_abs(step), tolerance))
+            if (d128_isLess(D128NonComputational.d128_abs(step), tolerance))
             {
                 return rate;
             }
@@ -231,7 +231,7 @@ internal static class BasicFinance
             t += 1;
         }
         verify("mirr: no negative cash flows found", !d128.d128_isZER(pvNeg));
-        d128 ratio = d128_divide_tte(fvPos, d128.d128_negate(pvNeg));
+        d128 ratio = d128_divide_tte(fvPos, D128NonComputational.d128_negate(pvNeg));
         return d128_subtract_tte(d128_rootn_tte(ratio, n - 1), FIN_ONE);
     }
 }

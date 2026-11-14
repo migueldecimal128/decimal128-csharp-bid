@@ -42,7 +42,7 @@ internal static class U256Double
         ulong significand = (b & ((1UL << 52) - 1)) | (1UL << 52);
         if (exp <= 52)
         {
-            return U128.fromLoHi_128_64x64((long)(significand >> (52 - exp)), 0);
+            return U128Arith.fromLoHi_128_64x64((long)(significand >> (52 - exp)), 0);
         }
         return U128Arith.shl_128_128((long)significand, 0, exp - 52);
     }

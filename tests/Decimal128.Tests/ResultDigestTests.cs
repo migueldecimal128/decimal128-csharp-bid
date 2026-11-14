@@ -27,7 +27,7 @@ using static Decimal128.Internal.D128LogP1ExpM1;
 using static Decimal128.Internal.D128Parse;
 using static Decimal128.Internal.D128Pow;
 using static Decimal128.Internal.D128Pown;
-using static Decimal128.Internal.D128Quantize;
+using static Decimal128.Internal.D128LogBScaleB;
 using static Decimal128.Internal.D128Rootn;
 using static Decimal128.Internal.D128Sqrt;
 

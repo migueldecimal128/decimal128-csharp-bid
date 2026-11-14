@@ -8,6 +8,7 @@
 using Xunit;
 using Decimal128.Internal;
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 
 namespace Decimal128.Tests;
 

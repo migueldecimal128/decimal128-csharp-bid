@@ -20,7 +20,7 @@ public class FinanceCoreTests
 
     private static void Check(string label, string expected, d128 actual, string tol = "1e-15")
     {
-        d128 diff = d128.d128_abs(d128_subtract_tte(actual, Dec(expected)));
+        d128 diff = D128NonComputational.d128_abs(d128_subtract_tte(actual, Dec(expected)));
         Assert.True(d128_isLessEqual(diff, Dec(tol)), $"{label}: expected {expected}");
     }
 

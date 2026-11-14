@@ -16,47 +16,13 @@ using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.MulPow10;
+using static Decimal128.Internal.D128NextUpDown;
+using static Decimal128.Internal.RoundOps;
 
 namespace Decimal128.Internal;
 
 internal static class Finalize
 {
-    private const long ulpBiasMap = 0b0_00000000_00001110_00000000_00001100_00001000L;
-
-    public static bool needsRoundUp(Round rounding, bool sign, bool isOdd, Residue residue)
-    {
-        return ulpBias(forMagnitude(rounding, sign), isOdd, residue) != 0;
-    }
-
-    private static long ulpBias(Round roundingCode, bool isOdd, Residue residue)
-    {
-        verify("", ((int)residue & ~3) == 0);
-        long biasMapEvenOdd = ulpBiasMap | (boolToInt64(isOdd) << 2);
-        int bitIndex = ((int)roundingCode << 3) + (int)residue;
-        return (biasMapEvenOdd >> bitIndex) & 1;
-    }
-
-    public static Round forMagnitude(Round roundingCode, bool sign)
-    {
-        const long magnitudeMap = 0x0003421000043210L;
-        int index = (signBitOf(sign) << 3) | (int)roundingCode;
-        int shift = index << 2;
-        return (Round)((magnitudeMap >> shift) & 0xF);
-    }
-
-    public static bool roundingOverflowsToInfinity(Round rounding, bool sign)
-    {
-        const int table = 0x21033;
-        int shift = ((int)rounding << 2) + signBitOf(sign);
-        return ((table >> shift) & 1) != 0;
-    }
-
-    public static bool roundingUnderflowsToZero(Round rounding, bool sign)
-    {
-        const int table = 0x12333;
-        int shift = ((int)rounding << 2) + signBitOf(sign);
-        return ((table >> shift) & 1) != 0;
-    }
 
     public static d128 finalize_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
     {
@@ -425,15 +391,4 @@ internal static class Finalize
     }
 
     // --- magnitude limits ---
-
-    public static d128 maxFiniteMagnitude(bool sign)
-    {
-        U128 c = sub_128_128x128(pow10_128_dw0(34), pow10_128_dw1(34), 1, 0);
-        return d128.decimalFNZ_128(sign, 6111, c.dw0, c.dw1);
-    }
-
-    public static d128 minFiniteMagnitude(bool sign)
-    {
-        return d128.decimalFNZ_64x64(sign, -6176, 1, 0);
-    }
 }

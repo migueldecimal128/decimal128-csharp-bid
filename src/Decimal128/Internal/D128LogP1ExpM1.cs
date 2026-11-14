@@ -17,8 +17,10 @@ using System.Numerics;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.context;
-using static Decimal128.Internal.CompareMag;
+using static Decimal128.Internal.D128ArithCompare;
 using static Decimal128.Internal.D48;
 using static Decimal128.Internal.D48AddSub;
 using static Decimal128.Internal.D48Compare;
@@ -34,6 +36,7 @@ using static Decimal128.Internal.D128Pow;
 using static Decimal128.Internal.D128Log;
 using static Decimal128.Internal.U320Mul;
 using static Decimal128.Internal.DivPow10RecipMul320;
+using static Decimal128.Internal.D128Pown;
 
 namespace Decimal128.Internal;
 
@@ -117,7 +120,7 @@ internal static class D128LogP1ExpM1
             {
                 int cmp = cmpMagFnzFnz(x, d128.d128_fromInt64(1));
                 if (cmp == 0) { return ctxSignalDivByZero_ctxnull(ctxnull, true); }
-                if (cmp > 0) { return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER); }
+                if (cmp > 0) { return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0); }
             }
             return logP1FNZ(x, b, rounding, ctxnull);
         }
@@ -125,7 +128,7 @@ internal static class D128LogP1ExpM1
         verify("", d128.d128_isINF(x));
         if (d128.d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0);
         }
         return d128.D128_POS_INFINITY;
     }
@@ -139,16 +142,6 @@ internal static class D128LogP1ExpM1
     }
 
     // --- Log family ---
-
-    // log1p(ε) = ε·Σ (−1)^(k+1)·ε^(k−1)/k, Horner in D48 (10 terms) for |ε| < 10^-5.
-    internal static D48 d48_log1pSeries(D48 eps)
-    {
-        D48[] w = D48_LOG1P_WEIGHTS;
-        D48 acc = w[w.Length - 1];
-        int k = w.Length - 2;
-        while (k >= 0) { acc = d48_fma(acc, eps, w[k]); k -= 1; }
-        return d48_multiply(acc, eps);
-    }
 
     // ln(1 + x) / ln(base) for a finite non-zero x > −1.
     private static d128 logP1FNZ(d128 x, int b, Round rounding, context? ctxnull)

@@ -20,6 +20,7 @@ using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.CalcBitLenDigitLen;
 using static Decimal128.Internal.PrimitiveTables;
+using static Decimal128.Internal.D128NonComputational;
 
 namespace Decimal128.Internal;
 
@@ -142,7 +143,7 @@ internal readonly struct d128
     public static U128 d128_u128(d128 x)
     {
         verify("", d128_isFIN(x) && d128_isCanonical(x));
-        return U128.fromLoHi_128_64x64(x.bidLo64, d128_hi49(x));
+        return U128Arith.fromLoHi_128_64x64(x.bidLo64, d128_hi49(x));
     }
 
     // --- lengths and scientific exponent ---
@@ -159,13 +160,6 @@ internal readonly struct d128
     {
         verify("", d128_isFIN(x) && d128_isCanonical(x));
         return digitLen_int_128(x.bidLo64, d128_hi49(x));
-    }
-
-    public static int d128_sciExpWithDigitLen(d128 x, int digitLen)
-    {
-        int bitLen = bitLen_int_128(x.bidLo64, d128_hi49(x));
-        digitLen = digitLen_int_128_withBitLen(x.bidLo64, d128_hi49(x), bitLen);
-        return d128_qExp(x) + digitLen + (int)(-bitLen >> 63);
     }
 
     public static int d128_sciExp(d128 x)
@@ -221,12 +215,12 @@ internal readonly struct d128
 
     public static bool d128_isSubnormal(d128 x)
     {
-        return d128_isFNZ(x) && d128_sciExpWithDigitLen(x, d128_digitLen(x)) < -6143;
+        return d128_isFNZ(x) && d128_sciExp(x) < -6143;
     }
 
     public static bool d128_isNormal(d128 x)
     {
-        return d128_isFNZ(x) && d128_sciExpWithDigitLen(x, d128_digitLen(x)) >= -6143;
+        return d128_isFNZ(x) && d128_sciExp(x) >= -6143;
     }
 
     // isCanonical: real BID canonicality. Case A finite ⟺ coefficient < 10^34;
@@ -361,7 +355,7 @@ internal readonly struct d128
             return new U128(0);
         }
         long payloadHi46 = x.bidHi64 & ((1L << 46) - 1L);
-        return U128.fromLoHi_128_64x64(x.bidLo64, payloadHi46);
+        return U128Arith.fromLoHi_128_64x64(x.bidLo64, payloadHi46);
     }
 
     public static d128 d128_quieted(d128 x)
@@ -412,27 +406,9 @@ internal readonly struct d128
         return new d128(unchecked((long)u), 6176L << 49);
     }
 
-    public static d128 d128_negate(d128 x)
-    {
-        return new d128(x.bidLo64, x.bidHi64 ^ (1L << 63));
-    }
-
     public static d128 d128_negateIf(d128 x, bool performNegation)
     {
         return new d128(x.bidLo64, x.bidHi64 ^ (boolToInt64(performNegation) << 63));
-    }
-
-    public static d128 d128_abs(d128 x)
-    {
-        return new d128(x.bidLo64, x.bidHi64 & ~(1L << 63));
-    }
-
-    public static d128 d128_copy(d128 x) => x;
-
-    public static d128 d128_copySign(d128 x, d128 signDonor)
-    {
-        const long signBit = 1L << 63;
-        return new d128(x.bidLo64, (x.bidHi64 & ~signBit) | (signDonor.bidHi64 & signBit));
     }
 
     // Placeholder arithmetic/parsing methods for compiling Context/Rounding wrappers

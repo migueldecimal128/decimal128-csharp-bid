@@ -48,7 +48,7 @@ internal static class SerdeHexParse
         {
             return (default, false);
         }
-        return (U128.fromLoHi_128_64x64(lo, hi), true);
+        return (U128Arith.fromLoHi_128_64x64(lo, hi), true);
     }
 
     // dpd128ParseDecTestHex parses an IBM dectest "#" + 32-hex-digit DPD pattern.
@@ -70,7 +70,7 @@ internal static class SerdeHexParse
         {
             return (default, false);
         }
-        return (U128.fromLoHi_128_64x64(lo, hi), true);
+        return (U128Arith.fromLoHi_128_64x64(lo, hi), true);
     }
 
     // parseHex16 reads exactly 16 hex nibbles from s starting at off into dw,

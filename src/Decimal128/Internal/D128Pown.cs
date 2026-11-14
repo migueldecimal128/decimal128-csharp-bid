@@ -7,13 +7,33 @@
 // Transliterated from the Swift Core D128Pown.swift.
 
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.context;
-using static Decimal128.Internal.CompareMag;
+using static Decimal128.Internal.D128ArithCompare;
 using static Decimal128.Internal.D128ArithMul;
 using static Decimal128.Internal.D128ArithDiv;
+using System.Numerics;
+using static Decimal128.Internal.D48;
+using static Decimal128.Internal.D48AddSub;
+using static Decimal128.Internal.D48Compare;
+using static Decimal128.Internal.D48Decide;
+using static Decimal128.Internal.D48Div;
+using static Decimal128.Internal.D48Fma;
+using static Decimal128.Internal.D48RoundToIntegral;
+using static Decimal128.Internal.D48ExpConstants;
+using static Decimal128.Internal.D48LogConstants;
+using static Decimal128.Internal.D128LogD48;
+using static Decimal128.Internal.D128ExpD48;
+using static Decimal128.Internal.D128Pow;
+using static Decimal128.Internal.D128Log;
+using static Decimal128.Internal.U320Mul;
+using static Decimal128.Internal.DivPow10RecipMul320;
+using static Decimal128.Internal.D128LogP1ExpM1;
 
 namespace Decimal128.Internal;
 
@@ -200,6 +220,16 @@ internal static class D128Pown
         return D48Decide.d48_forceInexact(r, ctxnull);
     }
 
+    // log1p(ε) = ε·Σ (−1)^(k+1)·ε^(k−1)/k, Horner in D48 (10 terms) for |ε| < 10^-5.
+    internal static D48 d48_log1pSeries(D48 eps)
+    {
+        D48[] w = D48_LOG1P_WEIGHTS;
+        D48 acc = w[w.Length - 1];
+        int k = w.Length - 2;
+        while (k >= 0) { acc = d48_fma(acc, eps, w[k]); k -= 1; }
+        return d48_multiply(acc, eps);
+    }
+
     private static readonly System.UInt128 POW10_34 = new System.UInt128(0x0001_ED09_BEAD_87C0UL, 0x378D_8E64_0000_0000UL);
 
     // True if x^n (n >= 2) has at most 34 significant digits, i.e. is exact in
@@ -292,7 +322,7 @@ internal static class D128Pown
     internal static d128 d128_oneWithQExp(bool sign, int qExp)
     {
         int p = -qExp;
-        U128 coeff = U128.fromLoHi_128_64x64(pow10_128_dw0(p), pow10_128_dw1(p));
+        U128 coeff = U128Arith.fromLoHi_128_64x64(pow10_128_dw0(p), pow10_128_dw1(p));
         return d128.decimalFNZ_64x64(sign, qExp, coeff.dw0, coeff.dw1);
     }
 
@@ -302,9 +332,9 @@ internal static class D128Pown
         int coeffExp = n - preferredQExp;
         if (coeffExp <= 0 || coeffExp > 33)
         {
-            return finalize_128_ctxnull(sign, n, U128.fromLoHi_128_64x64(1, 0), Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(sign, n, U128Arith.fromLoHi_128_64x64(1, 0), Residue.EXACT, rounding, ctxnull);
         }
-        U128 coeff = U128.fromLoHi_128_64x64(pow10_128_dw0(coeffExp), pow10_128_dw1(coeffExp));
+        U128 coeff = U128Arith.fromLoHi_128_64x64(pow10_128_dw0(coeffExp), pow10_128_dw1(coeffExp));
         return finalize_128_ctxnull(sign, preferredQExp, coeff, Residue.EXACT, rounding, ctxnull);
     }
 }

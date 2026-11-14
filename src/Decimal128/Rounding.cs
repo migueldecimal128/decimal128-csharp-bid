@@ -45,7 +45,7 @@ public static class RoundingExtensions
     /// </summary>
     public static Decimal128 Quantize(this Rounding r, Decimal128 x, Decimal128 other)
     {
-        return new Decimal128(D128Quantize.d128_quantize_rnd(x.core, other.core, r.Core()));
+        return new Decimal128(D128LogBScaleB.d128_quantize_rnd(x.core, other.core, r.Core()));
     }
 
     /// <summary>

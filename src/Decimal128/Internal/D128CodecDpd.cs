@@ -151,7 +151,7 @@ internal static class D128CodecDpd
         int signCombo = encodeSignAndGCombinationFieldDpd128(d, mostSigBcd4);
         long dpdLo = (declets5Hi << 60) | declets6Lo;
         long dpdHi = ((long)signCombo << 46) | ushr_64_64(declets5Hi, 4);
-        return U128.fromLoHi_128_64x64(dpdLo, dpdHi);
+        return U128Arith.fromLoHi_128_64x64(dpdLo, dpdHi);
     }
 
     private static int encodeSignAndGCombinationFieldDpd128(d128 d, int mostSigBcd4)

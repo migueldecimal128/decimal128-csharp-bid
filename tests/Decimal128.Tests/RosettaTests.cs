@@ -193,7 +193,7 @@ public partial class RosettaTests
                 return checkUnaryCtx(c, (x, ctx) => D128StripTrailingZeros.d128_stripTrailingZeros_ctx(x, 6176, ctx));
             case "d128_quantize_ctx":
             case "quantize":
-                return checkBinaryCtx(c, D128Quantize.d128_quantize_ctx);
+                return checkBinaryCtx(c, D128LogBScaleB.d128_quantize_ctx);
             case "d128_logB_ctxnull":
             case "logb":
                 return checkUnaryCtx(c, D128LogBScaleB.d128_logB_ctxnull);
@@ -204,25 +204,25 @@ public partial class RosettaTests
             case "samequantum":
                 return checkBinaryBoolCtx(c, (x, y, _) => D128LogBScaleB.d128_isSameQuantum(x, y));
             case "d128_minimum_ctx":
-                return checkBinaryCtx(c, D128MinMax.d128_minimum_ctx);
+                return checkBinaryCtx(c, D128CtxMinMax.d128_minimum_ctx);
             case "d128_maximum_ctx":
-                return checkBinaryCtx(c, D128MinMax.d128_maximum_ctx);
+                return checkBinaryCtx(c, D128CtxMinMax.d128_maximum_ctx);
             case "d128_minimumMagnitude_ctx":
-                return checkBinaryCtx(c, D128MinMax.d128_minimumMagnitude_ctx);
+                return checkBinaryCtx(c, D128CtxMinMax.d128_minimumMagnitude_ctx);
             case "d128_maximumMagnitude_ctx":
-                return checkBinaryCtx(c, D128MinMax.d128_maximumMagnitude_ctx);
+                return checkBinaryCtx(c, D128CtxMinMax.d128_maximumMagnitude_ctx);
             case "d128_minimumNumber_ctx":
             case "min":
-                return checkMinMaxNumber(c, D128MinMax.d128_minimumNumber_ctx);
+                return checkMinMaxNumber(c, D128CtxMinMax.d128_minimumNumber_ctx);
             case "d128_maximumNumber_ctx":
             case "max":
-                return checkMinMaxNumber(c, D128MinMax.d128_maximumNumber_ctx);
+                return checkMinMaxNumber(c, D128CtxMinMax.d128_maximumNumber_ctx);
             case "d128_minimumMagnitudeNumber_ctx":
             case "minmag":
-                return checkMinMaxNumber(c, D128MinMax.d128_minimumMagnitudeNumber_ctx);
+                return checkMinMaxNumber(c, D128CtxMinMax.d128_minimumMagnitudeNumber_ctx);
             case "d128_maximumMagnitudeNumber_ctx":
             case "maxmag":
-                return checkMinMaxNumber(c, D128MinMax.d128_maximumMagnitudeNumber_ctx);
+                return checkMinMaxNumber(c, D128CtxMinMax.d128_maximumMagnitudeNumber_ctx);
             case "d128_totalOrder":
                 return checkBinaryBoolCtx(c, (x, y, _) => D128TotalOrder.d128_isTotallyOrdered(x, y));
             case "d128_totalOrderMag":
@@ -239,22 +239,22 @@ public partial class RosettaTests
                 return checkUnaryCtx(c, D128NextUpDown.d128_nextDown_ctxnull);
             case "d128_copy":
             case "copy":
-                return checkUnaryQuiet(c, d128.d128_copy);
+                return checkUnaryQuiet(c, D128NonComputational.d128_copy);
             case "d128_abs":
             case "copyabs":
-                return checkUnaryQuiet(c, d128.d128_abs);
+                return checkUnaryQuiet(c, D128NonComputational.d128_abs);
             case "d128_negate":
             case "copynegate":
-                return checkUnaryQuiet(c, d128.d128_negate);
+                return checkUnaryQuiet(c, D128NonComputational.d128_negate);
             case "d128_copySign":
             case "copysign":
-                return checkBinaryQuiet(c, d128.d128_copySign);
+                return checkBinaryQuiet(c, D128NonComputational.d128_copySign);
             case "d128_ieeeClass":
             case "class":
                 return checkClass(c);
             case "d128_canonical":
             case "canonical":
-                return checkUnaryQuiet(c, d128.d128_copy);
+                return checkUnaryQuiet(c, D128NonComputational.d128_copy);
             case "apply":
                 return dispatchApply(c);
             case "d128_quantexp":
@@ -318,9 +318,9 @@ public partial class RosettaTests
             // dectest computational abs / minus (value-only, as in Swift: dectest's
             // abs/minus quiet a NaN and signal on sNaN; those lines are skip-listed).
             case "abs":
-                return checkUnaryValueOnly(c, d128.d128_abs);
+                return checkUnaryValueOnly(c, D128NonComputational.d128_abs);
             case "minus":
-                return checkUnaryValueOnly(c, d128.d128_negate);
+                return checkUnaryValueOnly(c, D128NonComputational.d128_negate);
             // dectest to-string conversions: the operand is parsed in the case's
             // context (rounding to 34 digits and raising flags), then rendered.
             case "tosci":
@@ -632,7 +632,7 @@ public partial class RosettaTests
         int code = signaling ? D128ArithCompare.d128_comparePartialSignaling_ctx(x, y, ctx) : D128ArithCompare.d128_comparePartial_ctx(x, y, ctx);
         bool match;
         string got;
-        if (code == D128ArithCompare.CMP754_UNORDERED)
+        if (code == Comparison754.CMP754_UNORDERED)
         {
             d128 gotNaN = context.ctxNanOperand2_ctxnull(null, x, y);
             match = d128.d128_bitwiseEQ(gotNaN, decodeOperand(c.Result));
@@ -962,11 +962,11 @@ public partial class RosettaTests
         }
 
         if (!xNaN && !yNaN &&
-            D128ArithCompare.comparePartialQuiet754(op1, op2) == D128ArithCompare.CMP754_EQ &&
-            D128ArithCompare.comparePartialQuiet754(op1, zero) != D128ArithCompare.CMP754_EQ &&
+            D128ArithCompare.comparePartialQuiet754(op1, op2) == Comparison754.CMP754_EQ &&
+            D128ArithCompare.comparePartialQuiet754(op1, zero) != Comparison754.CMP754_EQ &&
             !d128.d128_bitwiseEQ(op1, op2))
         {
-            bool negative = D128ArithCompare.comparePartialQuiet754(op1, zero) == D128ArithCompare.CMP754_LT;
+            bool negative = D128ArithCompare.comparePartialQuiet754(op1, zero) == Comparison754.CMP754_LT;
             bool wantLargerExponent = isMax ? !negative : negative;
             int e1 = D128LogBScaleB.d128_quantumInt_ctxnull(op1, null);
             int e2 = D128LogBScaleB.d128_quantumInt_ctxnull(op2, null);

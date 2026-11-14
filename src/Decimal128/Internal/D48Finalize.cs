@@ -21,6 +21,11 @@ internal static class D48Finalize
     private const long POW10_48_DW1 = 0x0E43_95D6_9670_B12BL;
     private const long POW10_48_DW2 = 0xAF29_8D05L;
 
+    private static bool roundsHalfEven(Residue residue, U320 coeff)
+    {
+        return (residue == Residue.GT_HALF) || ((residue == Residue.HALF) && ((coeff.dw0 & 1L) != 0L));
+    }
+
     // Round a < 10^48 coefficient (dw3 = dw4 = 0) by `residue`; a carry to 10^48
     // rescales to 10^47 at qExp + 1. The carry check runs only after a round-up (CS-6;
     // Go's Phase 5 option A, as Java / Kotlin).
@@ -28,8 +33,7 @@ internal static class D48Finalize
     {
         verify("", U320.cmp_int_320x320(coeff, new U320(POW10_48_DW0, POW10_48_DW1, POW10_48_DW2, 0L, 0L)) < 0);
         long c0 = coeff.dw0, c1 = coeff.dw1, c2 = coeff.dw2;
-        bool roundUp = (residue == Residue.GT_HALF) || ((residue == Residue.HALF) && ((c0 & 1L) != 0L));
-        if (!roundUp)
+        if (!roundsHalfEven(residue, coeff))
         {
             if ((c0 | c1 | c2) == 0L)
             {

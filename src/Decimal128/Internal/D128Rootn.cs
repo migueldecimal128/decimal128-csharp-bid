@@ -11,6 +11,8 @@ using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128Sqrt;
 using static Decimal128.Internal.D128ArithDiv;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 
 namespace Decimal128.Internal;
 
@@ -28,7 +30,7 @@ internal static class D128Rootn
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
         if (n == 0)
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);
         }
         bool xSign = d128.d128_signFlag(x);
         bool nIsOdd = (n & 1) != 0;
@@ -49,7 +51,7 @@ internal static class D128Rootn
             // Finite non-zero.
             if (xSign && !nIsOdd)
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS);   // even root of a negative
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);   // even root of a negative
             }
             return rootnFNZ(x, n, rounding, ctxnull);
         }
@@ -65,7 +67,7 @@ internal static class D128Rootn
         }
         if (xSign)
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS);   // -inf, even n
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);   // -inf, even n
         }
         return (n < 0) ? d128.d128_zero(false, 0) : d128.D128_POS_INFINITY;        // +inf
     }
@@ -126,7 +128,7 @@ internal static class D128Rootn
             {
                 return exact.Value;
             }
-            d128 r = finalize_128_ctxnull(sign, (int)l, U128.fromLoHi_128_64x64(1L, 0L), Residue.EXACT, rounding, ctxnull);
+            d128 r = finalize_128_ctxnull(sign, (int)l, U128Arith.fromLoHi_128_64x64(1L, 0L), Residue.EXACT, rounding, ctxnull);
             return D48Decide.d48_forceInexact(r, ctxnull);
         }
         Scaled s = D128ExpD48.exp10Scaled_d48(u);
@@ -149,7 +151,7 @@ internal static class D128Rootn
                 // 10^u = 1 +- tiny, decided by u's sign; the magnitude rounds in the mode
                 // that gives the signed result the caller's rounding.
                 d128 r = D48Decide.d48_onePlusTiny(!D48.d48_signFlag(u), forMagnitude(rounding, sign), ctxnull);
-                return D48Decide.d48_forceInexact(sign ? d128.d128_negate(r) : r, ctxnull);
+                return D48Decide.d48_forceInexact(sign ? D128NonComputational.d128_negate(r) : r, ctxnull);
             }
         }
         return D128ExpD48.finalizeScaled(sign, s.z, s.n, rounding, ctxnull);

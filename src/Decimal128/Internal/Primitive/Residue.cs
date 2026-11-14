@@ -21,6 +21,31 @@ internal enum Residue : int
 
 internal static class ResidueClassify
 {
+    // Debug spelling of a residue value.
+    public static string residueName(Residue residue)
+    {
+        if (residue == Residue.EXACT)
+        {
+            return "EXACT";
+        }
+        else if (residue == Residue.LT_HALF)
+        {
+            return "LT_HALF";
+        }
+        else if (residue == Residue.HALF)
+        {
+            return "HALF";
+        }
+        else if (residue == Residue.GT_HALF)
+        {
+            return "GT_HALF";
+        }
+        else
+        {
+            return "<<< INVALID RESIDUE >>>";
+        }
+    }
+
     private const int digitResidueMap = 0b11_11_11_11_10_01_01_01_01_00;
 
     public static Residue residueFromDecimalDigit(int digit)

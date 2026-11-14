@@ -13,7 +13,8 @@ using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.D128TotalOrder;
-using static Decimal128.Internal.CompareMag;
+using static Decimal128.Internal.D128ArithCompare;
+using static Decimal128.Internal.context;
 
 namespace Decimal128.Internal;
 
@@ -91,10 +92,18 @@ internal static class D128MinMax
             // numeric variant: NaN treated as a missing operand.
             if (!d128.d128_isNAN(x))
             {
+                if (d128.d128_isSNAN(y))
+                {
+                    signalInvalidCompare_quiet();
+                }
                 return x;
             }
             if (!d128.d128_isNAN(y))
             {
+                if (d128.d128_isSNAN(x))
+                {
+                    signalInvalidCompare_quiet();
+                }
                 return y;
             }
             // both NaN: fall through to propagation
@@ -202,61 +211,5 @@ internal static class D128MinMax
         int xZer = d128.d128_isZER(x) ? 1 : 0;
         int yZer = d128.d128_isZER(y) ? 1 : 0;
         return (xInf - yInf) | (yZer - xZer);
-    }
-
-    private static void minMaxSignalSNaN(d128 x, d128 y, context ctx)
-    {
-        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
-        {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
-        }
-    }
-
-    public static d128 d128_minimum_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_minimum(x, y);
-    }
-
-    public static d128 d128_maximum_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_maximum(x, y);
-    }
-
-    public static d128 d128_minimumNumber_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_minimumNumber(x, y);
-    }
-
-    public static d128 d128_maximumNumber_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_maximumNumber(x, y);
-    }
-
-    public static d128 d128_minimumMagnitude_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_minimumMagnitude(x, y);
-    }
-
-    public static d128 d128_maximumMagnitude_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_maximumMagnitude(x, y);
-    }
-
-    public static d128 d128_minimumMagnitudeNumber_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_minimumMagnitudeNumber(x, y);
-    }
-
-    public static d128 d128_maximumMagnitudeNumber_ctx(d128 x, d128 y, context ctx)
-    {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_maximumMagnitudeNumber(x, y);
     }
 }

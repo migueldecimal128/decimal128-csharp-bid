@@ -12,6 +12,7 @@ using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U256Mul;
 using static Decimal128.Internal.U256AddSub;
 using static Decimal128.Internal.U256Div;
+using static Decimal128.Internal.U256DivMG;
 using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.U256Double;
 

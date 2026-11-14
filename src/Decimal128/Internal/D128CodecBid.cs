@@ -35,7 +35,7 @@ internal static class D128CodecBid
     // legally round-trips unchanged.
     public static U128 bid128Encode(d128 d)
     {
-        return U128.fromLoHi_128_64x64(d128.d128_rawLo64(d), d128.d128_rawHi64(d));
+        return U128Arith.fromLoHi_128_64x64(d128.d128_rawLo64(d), d128.d128_rawHi64(d));
     }
 
     // bid128Decode classifies an arbitrary 128-bit BID interchange pattern and

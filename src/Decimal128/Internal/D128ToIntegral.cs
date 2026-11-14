@@ -6,11 +6,14 @@
 using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.context;
@@ -133,7 +136,7 @@ internal static class D128ToIntegral
 
         // Case B: mixed integral/fractional — scale to qExp 0, finalize rounds.
         quot128Residue qr = div_128_pow10_q128res(d128_u128(x), fracDigitLen);
-        U128 coeff = U128.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
+        U128 coeff = U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
         context? ctxForFinalize = suppressInexact ? null : ctxnull;
         return finalize_128_ctxnull(xSign, 0, coeff, qr.residue, rounding, ctxForFinalize);
     }
@@ -286,7 +289,7 @@ internal static class D128ToIntegral
                 }
             }
         }
-        ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_CONVERT_NON_FINITE_TO_INTEGER);
+        ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_CONVERT_NON_FINITE_TO_INTEGER, d128.D128_QNAN0);
         return minInt64;
     }
 
@@ -330,7 +333,7 @@ internal static class D128ToIntegral
         d128 t = d128_roundToIntegral_rnd(x, rounding);
         if (!d128_fitsUInt64(t))
         {
-            ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_CONVERT_NON_FINITE_TO_INTEGER);
+            ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_CONVERT_NON_FINITE_TO_INTEGER, d128.D128_QNAN0);
             return 0;
         }
         // In range. For the SignalInexact variants, signal inexact iff a fraction

@@ -477,7 +477,7 @@ internal static class MsDispatch
         // wrong value. A pure-cohort divergence is a quantum-selection difference, not a
         // value error. (Both non-NaN here; NaN results are handled/skipped upstream.)
         bool sameValue = !d128.d128_isNAN(got) && !d128.d128_isNAN(expected)
-            && D128ArithCompare.comparePartialQuiet754(got, expected) == D128ArithCompare.CMP754_EQ;
+            && D128ArithCompare.comparePartialQuiet754(got, expected) == Comparison754.CMP754_EQ;
         string tag = sameValue ? "[COHORT]" : "[VALUE]";
         return (Verdict.Fail,
             $"{tag} got {D128Print.d128_format(got, D128Print.FORMAT_AUTO)} want {D128Print.d128_format(expected, D128Print.FORMAT_AUTO)}");

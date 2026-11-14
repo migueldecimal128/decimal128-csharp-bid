@@ -105,10 +105,10 @@ internal static class D128Print
             }
             if (formatStyle == FORMAT_ENGINEERING)
             {
-                return toEngineeringString(sign, qExp, eExp, u128, digitLen);
+                return toEngineeringString(sign, eExp, u128, digitLen);
             }
         }
-        return toExponentialString(sign, qExp, eExp, u128, digitLen);
+        return toExponentialString(sign, eExp, u128, digitLen);
     }
 
     private const int minPlainExponent = -6;
@@ -185,7 +185,7 @@ internal static class D128Print
         });
     }
 
-    private static string toExponentialString(bool sign, int qExp, int eExp, U128 u128, int digitLen)
+    private static string toExponentialString(bool sign, int eExp, U128 u128, int digitLen)
     {
         int eExpMask = eExp >> 31;
         int eExpAbs = (eExp ^ eExpMask) - eExpMask;
@@ -215,7 +215,7 @@ internal static class D128Print
         });
     }
 
-    private static string toEngineeringString(bool sign, int qExp, int eExp, U128 u128, int digitLen)
+    private static string toEngineeringString(bool sign, int eExp, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
         bool isZero = digitLen == 0;

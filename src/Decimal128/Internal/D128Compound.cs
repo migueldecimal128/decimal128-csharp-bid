@@ -54,7 +54,7 @@ internal static class D128Compound
         if (d128.d128_signFlag(x))
         {
             // -inf is below -1 -> invalid (even for n == 0).
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE, d128.D128_QNAN0);
         }
         if (n > 0) { return d128.D128_POS_INFINITY; }           // (1 + inf)^(n>0) = +inf
         if (n == 0) { return d128.d128_fromInt64(1); }            // compound(+inf, 0) = 1
@@ -70,7 +70,7 @@ internal static class D128Compound
             d128 t = d128_add_rnd_ctxnull(D128_COMPOUND_ONE, x, rounding, ctxnull);
             if (d128.d128_signFlag(t) && !d128.d128_isZER(t))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);   // x < -1
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE, d128.D128_QNAN0);   // x < -1
             }
             if (n == 0) { return d128.d128_fromInt64(1); }
             if (d128.d128_isZER(t)) { return compoundMinusOne(x, n, ctxnull); }
@@ -81,7 +81,7 @@ internal static class D128Compound
         D48 t48 = D48AddSub.d48_add(D48.d48_fromInt32(1), D128LogD48.d48_fromD128(x, d128.d128_signFlag(x)));
         if (D48.d48_signFlag(t48) && !D48.d48_isZero(t48))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE);   // x < -1
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE, d128.D128_QNAN0);   // x < -1
         }
         if (n == 0) { return d128.d128_fromInt64(1); }
         if (D48.d48_isZero(t48)) { return compoundMinusOne(x, n, ctxnull); }

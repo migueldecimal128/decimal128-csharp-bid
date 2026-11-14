@@ -7,6 +7,7 @@
 // Transliterated from the Swift Core D128Exp.swift.
 
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128ExpD48;

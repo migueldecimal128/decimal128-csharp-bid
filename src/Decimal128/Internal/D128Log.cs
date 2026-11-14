@@ -6,6 +6,7 @@
 // "Transcendental accuracy"). Transliterated from the Swift Core D128Log.swift.
 
 using static Decimal128.Internal.d128;
+using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.context;
@@ -39,7 +40,7 @@ internal static class D128Log
             }
             if (d128_signFlag(x))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0);
             }
             if (isLog10 && isExactPowerOf10(x))
             {
@@ -54,7 +55,7 @@ internal static class D128Log
         verify("", d128_isINF(x));
         if (d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0);
         }
         return D128_POS_INFINITY;                              // log(+inf) = +inf
     }

@@ -8,6 +8,8 @@ using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.U320Mul;
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.RoundOps;
+using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.D48;
 using static Decimal128.Internal.D48AddSub;
 using static Decimal128.Internal.D48Div;
@@ -105,7 +107,7 @@ internal static class D128ExpD48
         {
             if (l > 6144) { return finalizeOverflow_ctxnull(sign, rounding, ctxnull); }
             if (l < -6176) { return finalizeUnderflowFullySwamped(sign, rounding, ctxnull); }
-            return finalize_128_ctxnull(sign, (int)l, U128.fromLoHi_128_64x64(1L, 0L), Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(sign, (int)l, U128Arith.fromLoHi_128_64x64(1L, 0L), Residue.EXACT, rounding, ctxnull);
         }
         long nLong = d48_toLongOrMin(d48_roundToIntegralTiesToAway(xd));
         if (nLong == long.MinValue)
