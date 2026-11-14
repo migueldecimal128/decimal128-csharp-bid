@@ -13,57 +13,74 @@ internal static class D128CtxMinMax
 {
     public static d128 d128_minimum_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_minimum(x, y);
     }
 
     public static d128 d128_maximum_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_maximum(x, y);
     }
 
     public static d128 d128_minimumNumber_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_minimumNumber(x, y);
     }
 
     public static d128 d128_maximumNumber_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_maximumNumber(x, y);
     }
 
     public static d128 d128_minimumMagnitude_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_minimumMagnitude(x, y);
     }
 
     public static d128 d128_maximumMagnitude_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_maximumMagnitude(x, y);
     }
 
     public static d128 d128_minimumMagnitudeNumber_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
+        if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
+        {
+            ctx.flags.set(Exception754.INVALID_OPERATION);
+        }
         return d128_minimumMagnitudeNumber(x, y);
     }
 
     public static d128 d128_maximumMagnitudeNumber_ctx(d128 x, d128 y, context ctx)
     {
-        minMaxSignalSNaN(x, y, ctx);
-        return d128_maximumMagnitudeNumber(x, y);
-    }
-
-    private static void minMaxSignalSNaN(d128 x, d128 y, context ctx)
-    {
         if (d128.d128_isSNAN(x) || d128.d128_isSNAN(y))
         {
             ctx.flags.set(Exception754.INVALID_OPERATION);
         }
+        return d128_maximumMagnitudeNumber(x, y);
     }
+
 }
