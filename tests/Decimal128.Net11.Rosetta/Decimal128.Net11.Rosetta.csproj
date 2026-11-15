@@ -53,7 +53,7 @@
     <!-- native.index minus native.exclude (NativeCorpusExclusionWorkOrder.md). -->
     <Compile Include="..\Decimal128.Tests\NativeCorpus.cs" Link="shared\NativeCorpus.cs" />
     <!-- Test-side hex-operand codec the front-end's decodeOperand depends on. -->
-    <Compile Include="..\Decimal128.Tests\SerdeHexParse.cs" Link="shared\SerdeHexParse.cs" />
+    <Compile Include="..\Decimal128.Tests\CodecHexParse.cs" Link="shared\CodecHexParse.cs" />
   </ItemGroup>
 
 </Project>

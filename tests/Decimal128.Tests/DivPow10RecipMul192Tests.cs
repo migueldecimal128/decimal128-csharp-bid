@@ -70,7 +70,7 @@ public class DivPow10RecipMul192Tests
     }
 
     [Fact]
-    public void Recipmul192_BoundaryVectorsAllK()
+    public void recipmul192_boundaryVectorsAllK()
     {
         for (int k = 1; k <= 77; k++)
         {
@@ -101,7 +101,7 @@ public class DivPow10RecipMul192Tests
     }
 
     [Fact]
-    public void Recipmul192_RandomSweepAllK()
+    public void recipmul192_randomSweepAllK()
     {
         ulong smState = 0x0192_0192_0192_0192UL;
         ulong SmNext()
@@ -145,5 +145,85 @@ public class DivPow10RecipMul192Tests
                 }
             }
         }
+    }
+
+    // The dispatch gate (A = x >> (k - 1) < 2^191) equals the bit-length test
+    // bitLen(x) <= 190 + k that div_256_pow10_q128res uses to pick the 3x3 kernel.
+    [Fact]
+    public void dispatch_gateEquivalence()
+    {
+        ulong smState = 0x0DE7_0DE7_0DE7_0DE7UL;
+        int checkedN = 0;
+        for (int k = 1; k <= 77; k++)
+        {
+            for (int i = 0; i < 500; i++)
+            {
+                smState += 0x9E37_79B9_7F4A_7C15UL;
+                BigInteger x = RandBelowSeeded(TWO256, smState);
+                U256 xU = ToU256(x);
+                int bl = CalcBitLenDigitLen.bitLen_int_256(xU.dw0, xU.dw1, xU.dw2, xU.dw3);
+                Assert.True(AFits191(x, k) == (bl <= 190 + k), $"gate mismatch k={k} x={x}");
+                checkedN += 1;
+            }
+        }
+        Assert.True(checkedN > 0);
+    }
+
+    // div_256_pow10_q128res is correct on both sides of the gate: q*10^k + r with
+    // 2^128 <= x < 2^256, and both the 3x3 and the 4x4 branch are taken.
+    [Fact]
+    public void dispatch_correctBothBranches()
+    {
+        ulong smState = 0x0C0F_FEE0_C0FF_EE00UL;
+        BigInteger two256m1 = TWO256 - 1;
+        int took192 = 0;
+        int took256 = 0;
+        for (int k = 1; k <= 77; k++)
+        {
+            BigInteger powK = BigInteger.Pow(10, k);
+            BigInteger maxQ = BigInteger.Min(TWO128 - 1, two256m1 / powK);
+            BigInteger maxQexcl = maxQ + 1;
+            for (int i = 0; i < 400; i++)
+            {
+                smState += 0x9E37_79B9_7F4A_7C15UL;
+                BigInteger q = RandBelowSeeded(maxQexcl, smState);
+                smState += 0x9E37_79B9_7F4A_7C15UL;
+                BigInteger r = RandBelowSeeded(powK, smState);
+                BigInteger x = q * powK + r;
+                if (x < TWO128 || x > two256m1)
+                {
+                    continue;   // x.hi != 0, < 2^256
+                }
+                quot128Residue g = DivPow10.div_256_pow10_q128res(ToU256(x), k);
+                Assert.True(q == U128Of(g.quotDw0, g.quotDw1), $"dispatch quot 10^{k} x={x}");
+                Assert.True(ExpectedResidue(r, powK) == g.residue, $"dispatch residue 10^{k} x={x}");
+                if (AFits191(x, k))
+                {
+                    took192 += 1;
+                }
+                else
+                {
+                    took256 += 1;
+                }
+            }
+        }
+        Assert.True(took192 > 0 && took256 > 0);   // both branches genuinely exercised
+    }
+
+    // Four SplitMix64 words from seed, reduced mod bound.
+    private static BigInteger RandBelowSeeded(BigInteger bound, ulong seed)
+    {
+        ulong s = seed;
+        BigInteger v = 0;
+        for (int w = 0; w < 4; w++)
+        {
+            s += 0x9E37_79B9_7F4A_7C15UL;
+            ulong z = s;
+            z = (z ^ (z >> 30)) * 0xBF58_476D_1CE4_E5B9UL;
+            z = (z ^ (z >> 27)) * 0x94D0_49BB_1331_11EBUL;
+            z ^= z >> 31;
+            v = (v << 64) | z;
+        }
+        return v % bound;
     }
 }

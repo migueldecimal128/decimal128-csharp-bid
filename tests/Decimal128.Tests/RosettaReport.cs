@@ -33,10 +33,10 @@ internal sealed class RosettaReport
         this.runner = runner;
         this.source = source;
         this.log = log;
-        foreach (string e in RosettaTests.Shared.Errors) mismatches.Add("shared data: " + e);
+        foreach (string e in Rosetta.Shared.Errors) mismatches.Add("shared data: " + e);
     }
 
-    private string Prefix => $"ROSETTA {RosettaTests.RosettaPort} {runner} {source}";
+    private string Prefix => $"ROSETTA {Rosetta.RosettaPort} {runner} {source}";
 
     // Record and print one file's outcome; check it against expected.tsv.
     internal void File(string file, RosettaResult r)
@@ -50,9 +50,9 @@ internal sealed class RosettaReport
         foreach (var (tag, n) in r.SkipReasons) skipReasons[tag] = skipReasons.GetValueOrDefault(tag) + n;
         failures.AddRange(r.Failures.Select(f => $"{file}: {f}"));
         reported.Add(file);
-        if (!RosettaTests.Shared.Expected.TryGetValue(runner + "\t" + source + "\t" + file, out var want))
+        if (!Rosetta.Shared.Expected.TryGetValue(runner + "\t" + source + "\t" + file, out var want))
         {
-            mismatches.Add($"{file}: ran, but expected.tsv has no {RosettaTests.RosettaPort} {runner} {source} row");
+            mismatches.Add($"{file}: ran, but expected.tsv has no {Rosetta.RosettaPort} {runner} {source} row");
         }
         else if (want.Cases != c || want.Skipped != r.Skipped)
         {
@@ -65,7 +65,7 @@ internal sealed class RosettaReport
     internal void Finish()
     {
         log($"{Prefix} TOTAL cases={cases} passed={passed} skipped={skipped} failed={failed}");
-        foreach (var (tag, n) in skipReasons) log($"ROSETTA-SKIP {RosettaTests.RosettaPort} {runner} {source} {n} {tag}");
+        foreach (var (tag, n) in skipReasons) log($"ROSETTA-SKIP {Rosetta.RosettaPort} {runner} {source} {n} {tag}");
         CheckRows(reported);
     }
 
@@ -75,25 +75,25 @@ internal sealed class RosettaReport
     {
         foreach (string f in files.OrderBy(x => x, StringComparer.Ordinal))
         {
-            if (!RosettaTests.Shared.Expected.ContainsKey(runner + "\t" + source + "\t" + f))
+            if (!Rosetta.Shared.Expected.ContainsKey(runner + "\t" + source + "\t" + f))
             {
-                mismatches.Add($"{f}: selected, but expected.tsv has no {RosettaTests.RosettaPort} {runner} {source} row");
+                mismatches.Add($"{f}: selected, but expected.tsv has no {Rosetta.RosettaPort} {runner} {source} row");
             }
         }
         string prefix = runner + "\t" + source + "\t";
         int rows = 0;
-        foreach (string key in RosettaTests.Shared.ExpectedKeys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)))
+        foreach (string key in Rosetta.Shared.ExpectedKeys.Where(k => k.StartsWith(prefix, StringComparison.Ordinal)))
         {
             rows++;
             string f = key.Substring(prefix.Length);
             if (!files.Contains(f)) mismatches.Add($"expected.tsv row never run: {runner} {source} {f}");
         }
-        if (rows == 0) mismatches.Add($"expected.tsv has no {RosettaTests.RosettaPort} {runner} {source} rows");
+        if (rows == 0) mismatches.Add($"expected.tsv has no {Rosetta.RosettaPort} {runner} {source} rows");
     }
 
     private void PrintMismatches()
     {
-        foreach (string m in mismatches) log($"ROSETTA-MISMATCH {RosettaTests.RosettaPort} {runner} {source} {m}");
+        foreach (string m in mismatches) log($"ROSETTA-MISMATCH {Rosetta.RosettaPort} {runner} {source} {m}");
     }
 
     // The test-side verdict: cases ran, no failures, no count mismatches.
@@ -121,23 +121,23 @@ internal static class RosettaRun
     // The cases one runner runs from one corpus file, minus its runner.exclude tokens.
     internal static List<RosettaCase> Cases(string runner, string source, string file)
     {
-        string path = Path.Combine(RosettaTests.ResourcesPath, source, file);
+        string path = Path.Combine(Rosetta.ResourcesPath, source, file);
         List<RosettaCase> all = source switch
         {
-            "dectest" => RosettaTests.loadDectestFile(path),
-            "fptest" => File.ReadLines(path).Select(RosettaTests.parseFptestLine).Where(c => c != null).Select(c => c!).ToList(),
-            "intel" => File.ReadLines(path).Select(RosettaTests.parseIntelLine).Where(c => c != null).Select(c => c!).ToList(),
-            "native" => RosettaTests.loadNativeFile(path),
+            "dectest" => Rosetta.loadDectestFile(path),
+            "fptest" => File.ReadLines(path).Select(Rosetta.parseFptestLine).Where(c => c != null).Select(c => c!).ToList(),
+            "intel" => File.ReadLines(path).Select(Rosetta.parseIntelLine).Where(c => c != null).Select(c => c!).ToList(),
+            "native" => Rosetta.loadNativeFile(path),
             _ => throw new ArgumentException($"unknown Rosetta source '{source}'"),
         };
-        return all.Where(c => !RosettaTests.sharedExcludes(runner, source, c.Token)).ToList();
+        return all.Where(c => !Rosetta.sharedExcludes(runner, source, c.Token)).ToList();
     }
 
     // dectest, fptest or Intel: every file in files.index, then the source total.
     internal static void Source(string runner, string source, Func<List<RosettaCase>, RosettaResult> run, Action<string> log)
     {
         var report = new RosettaReport(runner, source, log);
-        foreach (string file in RosettaTests.sharedFiles(source)) report.File(file, run(Cases(runner, source, file)));
+        foreach (string file in Rosetta.sharedFiles(source)) report.File(file, run(Cases(runner, source, file)));
         report.Finish();
         report.AssertClean();
     }
@@ -154,7 +154,7 @@ internal static class RosettaRun
     // exactly expected.tsv's native rows for it; logs the exclusions.
     internal static void NativeSelection(string runner, Action<string> log)
     {
-        var files = NativeCorpus.Files(RosettaTests.ResourcesPath, runner, log).Select(p => Path.GetFileName(p)!).ToList();
+        var files = NativeCorpus.Files(Rosetta.ResourcesPath, runner, log).Select(p => Path.GetFileName(p)!).ToList();
         var report = new RosettaReport(runner, "native", log);
         report.CheckRows(files);
         report.AssertSelection();
@@ -162,5 +162,5 @@ internal static class RosettaRun
 
     // The native files this runner runs, for a theory.
     internal static IEnumerable<object[]> NativeFiles(string runner) =>
-        NativeCorpus.Files(RosettaTests.ResourcesPath, runner, _ => { }).Select(p => new object[] { Path.GetFileName(p)! });
+        NativeCorpus.Files(Rosetta.ResourcesPath, runner, _ => { }).Select(p => new object[] { Path.GetFileName(p)! });
 }

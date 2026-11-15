@@ -1,7 +1,8 @@
 using System.Numerics;
 using System.Runtime.CompilerServices;
 using Decimal128.Internal;
-using Decimal128.Tests;                   // shared front-end: RosettaTests + SerdeHexParse
+using Decimal128.Tests;                   // shared front-end: Rosetta as FrontEnd, CodecHexParse
+using FrontEnd = Decimal128.Tests.Rosetta;
 using Sys = System.Numerics.Decimal128;   // MS type — MUST be aliased: the port also
                                           // exports a `Decimal128` in namespace Decimal128,
                                           // which otherwise shadows System.Numerics.Decimal128.
@@ -93,10 +94,10 @@ internal static class SerdeXchk
 
     public static d128 decode(string s)
     {
-        d128 v = RosettaTests.decodeOperand(s);
+        d128 v = FrontEnd.decodeOperand(s);
         if (s.Length > 1 && s[0] == '#')
         {
-            var (u, ok) = SerdeHexParse.dpd128ParseDecTestHex(s);
+            var (u, ok) = CodecHexParse.dpd128ParseDecTestHex(s);
             if (ok)
             {
                 DpdChecked++;
@@ -115,7 +116,7 @@ internal static class SerdeXchk
         }
         else if (s.Length > 1 && s[0] == '[')
         {
-            var (u, ok) = SerdeHexParse.bid128ParseIntelHex(s);
+            var (u, ok) = CodecHexParse.bid128ParseIntelHex(s);
             if (ok)
             {
                 BidChecked++;

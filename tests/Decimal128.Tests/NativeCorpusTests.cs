@@ -67,9 +67,9 @@ public class NativeCorpusTests
     public void RealIndexNet11OmitsOnlyTheD48Files()
     {
         string[] d48Files = { "transcendental_sweep.txt", "transcendental_stress.txt", "transcendental_pown_rootn.txt", "transcendental_compound.txt" };
-        var core = NativeCorpus.Files(RosettaTests.ResourcesPath, "core", _ => { });
-        var wrapper = NativeCorpus.Files(RosettaTests.ResourcesPath, "wrapper", _ => { });
-        var net11 = NativeCorpus.Files(RosettaTests.ResourcesPath, "net11", _ => { });
+        var core = NativeCorpus.Files(Rosetta.ResourcesPath, "core", _ => { });
+        var wrapper = NativeCorpus.Files(Rosetta.ResourcesPath, "wrapper", _ => { });
+        var net11 = NativeCorpus.Files(Rosetta.ResourcesPath, "net11", _ => { });
         Assert.Equal(core, wrapper);
         foreach (string f in d48Files)
         {
@@ -82,7 +82,7 @@ public class NativeCorpusTests
     [Fact]
     public void RealIndexLoadsAndEveryFileExists()
     {
-        var files = NativeCorpus.Files(RosettaTests.ResourcesPath, "core", _ => { });
+        var files = NativeCorpus.Files(Rosetta.ResourcesPath, "core", _ => { });
         Assert.Contains(files, f => f.EndsWith("transcendental_pown.txt"));
     }
 }

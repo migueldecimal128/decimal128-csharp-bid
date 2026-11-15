@@ -10,10 +10,10 @@ namespace Decimal128.Tests;
 
 // Source-independent Rosetta FRONT-END (data model + four parsers + include/exclude
 // maps + skip lists + operand codec + rounding-token bridge). Declared as a partial
-// of RosettaTests so the net10 core dispatch (RosettaTests.cs) calls these unchanged;
+// of Rosetta so the net10 core dispatch (RosettaDispatch.cs) calls these unchanged;
 // ALSO linked into Decimal128.Net11.Rosetta, which drives the same cases against
 // System.Numerics.Decimal128. Nothing here touches the core dispatch or flags.
-public partial class RosettaTests
+public partial class Rosetta
 {
     // The Rosetta corpora live once in the shared decimal128-resources submodule,
     // mounted at <repo>/resources (resources/rosetta), rather than duplicated per
@@ -30,7 +30,7 @@ public partial class RosettaTests
         {
             return env;
         }
-        // thisFile = <repo>/tests/Decimal128.Tests/RosettaTests.cs
+        // thisFile = <repo>/tests/Decimal128.Tests/RosettaFrontEnd.cs
         string testsDir = Path.GetDirectoryName(thisFile)!;
         return Path.GetFullPath(Path.Combine(testsDir, "..", "..", "resources", "rosetta"));
     }
@@ -71,7 +71,7 @@ public partial class RosettaTests
         {
             if (s[0] == '#')
             {
-                var (u, ok) = SerdeHexParse.dpd128ParseDecTestHex(s);
+                var (u, ok) = CodecHexParse.dpd128ParseDecTestHex(s);
                 if (ok)
                 {
                     return D128CodecDpd.d128_from_dpd128(u);
@@ -79,7 +79,7 @@ public partial class RosettaTests
             }
             else if (s[0] == '[')
             {
-                var (u, ok) = SerdeHexParse.bid128ParseIntelHex(s);
+                var (u, ok) = CodecHexParse.bid128ParseIntelHex(s);
                 if (ok)
                 {
                     return D128CodecBid.d128_from_bid128(u);
@@ -127,7 +127,7 @@ public partial class RosettaTests
 
     // One active native line; `where` is "file:line". The case's Text is prefixed with
     // it. A malformed active line throws with its location instead of being dropped.
-    private static RosettaCase parseNativeLine(string line, string where)
+    internal static RosettaCase parseNativeLine(string line, string where)
     {
         line = line.Trim();
         int arrow = line.IndexOf("->");
@@ -310,7 +310,7 @@ public partial class RosettaTests
         return c;
     }
 
-    private static (string, bool) parseDectestRounding(string line)
+    internal static (string, bool) parseDectestRounding(string line)
     {
         string l = line.Trim().ToLower();
         if (!l.StartsWith("rounding:")) return ("", false);
@@ -334,7 +334,7 @@ public partial class RosettaTests
         return (int.Parse(precStr), true);
     }
 
-    private const string roundingUnsupported = "UNSUPPORTED_ROUNDING";
+    internal const string roundingUnsupported = "UNSUPPORTED_ROUNDING";
 
     internal static List<RosettaCase> loadDectestFile(string path)
     {
@@ -448,7 +448,7 @@ public partial class RosettaTests
     //
     // Per source, every corpus operator token is in exactly one of include (token ->
     // dispatch token) or exclude (token -> reason it is not run); the coverage facts in
-    // RosettaTests.cs fail otherwise. Keys and reasons are Swift's verbatim
+    // RosettaDispatch.cs fail otherwise. Keys and reasons are Swift's verbatim
     // (RosettaIntelMaps / RosettaDectestMaps / RosettaFptestMaps); include values are
     // this harness's dispatch tokens. Native is exempt (its tokens are dispatch names).
 
@@ -604,7 +604,9 @@ public partial class RosettaTests
         ["d128_maximumMagnitudeNumber_ctx"] = 2,
         ["maxmag"] = 2,
         ["d128_totalOrder"] = 2,
+        ["d128_compareTotal"] = 2,
         ["comparetotal"] = 2,
+        ["d128_compareTotalMag"] = 2,
         ["comparetotmag"] = 2,
         ["d128_copySign"] = 2,
         ["copysign"] = 2,

@@ -1,7 +1,8 @@
 using System.Collections.Generic;
 using System.Globalization;
 using Decimal128.Internal;
-using Decimal128.Tests;                     // shared front-end: RosettaTests, RosettaCase, Source
+using Decimal128.Tests;                     // shared front-end: Rosetta as FrontEnd, RosettaCase, Source
+using FrontEnd = Decimal128.Tests.Rosetta;
 using Sys = System.Numerics.Decimal128;     // MS type; aliased to avoid the port's Decimal128 shadow.
 
 namespace Decimal128.Net11.Rosetta;
@@ -47,10 +48,10 @@ internal static class MsDispatch
     internal static (Verdict, string) Run(RosettaCase c)
     {
         // Reuse the shared per-line skip lists (dectest/intel out-of-scope vectors).
-        if (RosettaTests.shouldSkip(c)) return (Verdict.SkipExcluded, "shared skip-list");
+        if (FrontEnd.shouldSkip(c)) return (Verdict.SkipExcluded, "shared skip-list");
 
         // Intel lines may carry operands the op ignores (R-7, as readtest.c); trim them.
-        RosettaTests.fitOperands(c);
+        FrontEnd.fitOperands(c);
 
         // MS is hardwired ties-to-even.
         if (c.Rounding != "TIES_TO_EVEN") return (Verdict.SkipNonTte, "non-TTE rounding: " + c.Rounding);

@@ -258,7 +258,7 @@ public class ResultDigestTests
         bool record = Environment.GetEnvironmentVariable("PARITY_DIGEST_RECORD") == "1";
         int failures = 0;
         int checked_ = 0;
-        foreach (string line in File.ReadLines(Path.Combine(RosettaTests.ResourcesPath, "digests.tsv")))
+        foreach (string line in File.ReadLines(Path.Combine(Rosetta.ResourcesPath, "digests.tsv")))
         {
             if ((line.Length == 0) || line.StartsWith("#"))
             {

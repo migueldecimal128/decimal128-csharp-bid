@@ -1,7 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using Decimal128.Tests;   // shared front-end: RosettaTests (loaders, codec), RosettaCase
+using Decimal128.Tests;   // shared front-end: Rosetta as FrontEnd (loaders, codec), RosettaCase
+using FrontEnd = Decimal128.Tests.Rosetta;
 
 namespace Decimal128.Net11.Rosetta;
 
@@ -15,7 +16,7 @@ internal static class Program
 {
     private static int Main()
     {
-        string res = RosettaTests.ResourcesPath;
+        string res = FrontEnd.ResourcesPath;
         Console.WriteLine($"resources: {res}\n");
 
         var grand = new Tally();
@@ -100,7 +101,7 @@ internal static class Program
         var all = new List<RosettaCase>();
         // native.index minus this port's net11 exclusions (NativeCorpus.cs).
         foreach (string f in NativeCorpus.Files(res, "net11", Console.WriteLine))
-            all.AddRange(RosettaTests.loadNativeFile(f));
+            all.AddRange(FrontEnd.loadNativeFile(f));
         return all;
     }
 
@@ -108,18 +109,18 @@ internal static class Program
     {
         var all = new List<RosettaCase>();
         // The shared file list (resources/rosetta/files.index).
-        foreach (string f in RosettaTests.sharedFiles("dectest"))
-            all.AddRange(RosettaTests.loadDectestFile(Path.Combine(res, "dectest", f)));
+        foreach (string f in FrontEnd.sharedFiles("dectest"))
+            all.AddRange(FrontEnd.loadDectestFile(Path.Combine(res, "dectest", f)));
         return all;
     }
 
     private static List<RosettaCase> loadFptest(string res)
     {
         var all = new List<RosettaCase>();
-        foreach (string f in RosettaTests.sharedFiles("fptest"))
+        foreach (string f in FrontEnd.sharedFiles("fptest"))
             foreach (string line in File.ReadLines(Path.Combine(res, "fptest", f)))
             {
-                RosettaCase? c = RosettaTests.parseFptestLine(line);
+                RosettaCase? c = FrontEnd.parseFptestLine(line);
                 if (c != null) all.Add(c);
             }
         return all;
@@ -130,7 +131,7 @@ internal static class Program
         var all = new List<RosettaCase>();
         foreach (string line in File.ReadLines(Path.Combine(res, "intel", "readtest.in")))
         {
-            RosettaCase? c = RosettaTests.parseIntelLine(line);
+            RosettaCase? c = FrontEnd.parseIntelLine(line);
             if (c != null) all.Add(c);
         }
         return all;

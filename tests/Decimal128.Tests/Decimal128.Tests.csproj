@@ -20,6 +20,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\Decimal128\Decimal128.csproj" />
+    <ProjectReference Include="..\Decimal128.TrapProbe\Decimal128.TrapProbe.csproj" />
   </ItemGroup>
 
 </Project>

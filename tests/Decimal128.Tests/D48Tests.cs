@@ -32,7 +32,7 @@ public class D48Tests
     }
 
     private static readonly string OpsPath =
-        Path.GetFullPath(Path.Combine(RosettaTests.ResourcesPath, "..", "d48", "ops.txt"));
+        Path.GetFullPath(Path.Combine(Rosetta.ResourcesPath, "..", "d48", "ops.txt"));
 
     private static D48 d48(string s) => D128Parse.d48_parse(s);
 

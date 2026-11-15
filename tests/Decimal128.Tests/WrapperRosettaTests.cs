@@ -15,10 +15,10 @@ namespace Decimal128.Tests;
 // Drives the SAME corpora (native, dectest, fptest, Intel) through the PUBLIC
 // Decimal128 / Context / Rounding API instead of the package-internal core, so
 // this validates the WRAPPER's forwarding correctness — the thing the core-driven
-// RosettaTests never touched. Green here means the public surface faithfully
+// Rosetta never touched. Green here means the public surface faithfully
 // transduces the validated core for every exposed op.
 //
-// It reuses RosettaTests' neutral RosettaCase model, corpus loaders, parsers, and
+// It reuses Rosetta' neutral RosettaCase model, corpus loaders, parsers, and
 // shared skip lists; only the dispatch and comparison differ:
 //   - operands  -> public construction: Decimal128.FromDpd128 / FromBid128 for
 //                  hex, Decimal128.ParseOrNaN for decimals, + Q/S NaN literals.
@@ -69,7 +69,7 @@ public class WrapperRosettaTests
             {
                 // dectest "#"+DPD-hex: parse the exact 32-hex pattern with the
                 // shared reader, then decode through the public DPD constructor.
-                var (u, ok) = SerdeHexParse.dpd128ParseDecTestHex(s);
+                var (u, ok) = CodecHexParse.dpd128ParseDecTestHex(s);
                 if (ok)
                 {
                     return Decimal128.FromDpd128(u.Value);
@@ -77,7 +77,7 @@ public class WrapperRosettaTests
             }
             else if (s[0] == '[')
             {
-                var (u, ok) = SerdeHexParse.bid128ParseIntelHex(s);
+                var (u, ok) = CodecHexParse.bid128ParseIntelHex(s);
                 if (ok)
                 {
                     return Decimal128.FromBid128(u.Value);
@@ -131,7 +131,7 @@ public class WrapperRosettaTests
     {
         // Intel lines may carry operands the op ignores (R-7); trim them as the core
         // harness does. The operand-count failure itself is the core runner's job.
-        RosettaTests.fitOperands(c);
+        Rosetta.fitOperands(c);
         switch (c.Operation)
         {
             // Binary arithmetic + pow — _ctx cross-checked against _rnd.
@@ -577,12 +577,12 @@ public class WrapperRosettaTests
     }
 
     // decimal64 -> decimal128 widening decode through the public static decode.
-    // Operand parsed op-specifically as a 16-hex decimal64 word (RosettaTests
+    // Operand parsed op-specifically as a 16-hex decimal64 word (Rosetta
     // .decode64Hex), NOT the generic decode(); result compared by BID pattern.
     private static (Outcome, string) fromDecimal64(RosettaCase c, Func<ulong, Decimal128> op)
     {
         if (c.Operands.Count != 1) return (Outcome.Unsupported, "bad operand count");
-        Decimal128 z = op(RosettaTests.decode64Hex(c.Operands[0]));
+        Decimal128 z = op(Rosetta.decode64Hex(c.Operands[0]));
         Decimal128 expected = decode(c.Result);
         if (z.ToBid128() == expected.ToBid128() && c.ExpectedFlags == "")
         {
@@ -642,7 +642,7 @@ public class WrapperRosettaTests
             {
                 operands.Add(decode(op).ToBid128());
             }
-            expected = RosettaTests.intelPublicExpected(c.Operation, operands, expected);
+            expected = Rosetta.intelPublicExpected(c.Operation, operands, expected);
         }
         bool valueOK = actual.ToBid128() == expected;
 
@@ -675,7 +675,7 @@ public class WrapperRosettaTests
             // flags follow 1985 conventions) — exactly as the core runner does
             // (WrapperSkipParityWorkOrder.md WS-1/WS-2).
             bool overflowed = (ctx.RaisedFlags & DecimalFlags.Overflow) != 0;
-            UInt128? unwrapped = RosettaTests.fptestTrapUnwrapPublic(c, actual.ToBid128(), expected.ToBid128(), overflowed);
+            UInt128? unwrapped = Rosetta.fptestTrapUnwrapPublic(c, actual.ToBid128(), expected.ToBid128(), overflowed);
             if (unwrapped.HasValue)
             {
                 return (unwrapped.Value == actual.ToBid128())
@@ -1079,9 +1079,9 @@ public class WrapperRosettaTests
 
     // MARK: - Runner
 
-    // Runs each case through the public API (RosettaTests.runCases: shared skips by
+    // Runs each case through the public API (Rosetta.runCases: shared skips by
     // tag; unsupported is a failure, R-5).
-    private static RosettaResult run(List<RosettaCase> cases) => RosettaTests.runCases(cases, dispatch);
+    private static RosettaResult run(List<RosettaCase> cases) => Rosetta.runCases(cases, dispatch);
 
     // The wrapper runner: the same files through the public Decimal128 API, one test
     // per source and one per native file (RosettaRun, RosettaShared.cs).

@@ -62,7 +62,7 @@ public class D48GapLinesTests
     {
         var counts = new SortedDictionary<string, int>(StringComparer.Ordinal);
         var diffs = new List<string>();
-        foreach (string line in File.ReadLines(Path.Combine(RosettaTests.ResourcesPath, "native", file)))
+        foreach (string line in File.ReadLines(Path.Combine(Rosetta.ResourcesPath, "native", file)))
         {
             const string bar = " | d48: ";
             int barAt = line.IndexOf(bar, StringComparison.Ordinal);
@@ -80,7 +80,7 @@ public class D48GapLinesTests
                 .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
             string d48Text = line.Substring(barAt + bar.Length).Trim();
             int arrow = body.IndexOf("->");
-            d128 got = evaluate(body[0], RosettaTests.roundingFromToken(body[1]), body.GetRange(2, arrow - 2));
+            d128 got = evaluate(body[0], Rosetta.roundingFromToken(body[1]), body.GetRange(2, arrow - 2));
             counts[tag] = counts.TryGetValue(tag, out int c) ? c + 1 : 1;
             if (!d128.d128_bitwiseEQ(got, D128Parse.d128_parseOrNaN(d48Text)))
             {

@@ -25,7 +25,7 @@ namespace Decimal128.Tests;
 // TestRosettaIncludeTargetsHaveArity checks every token it names has an arm. A
 // load error never throws here: the data is then empty, every count check
 // fails, and TestRosettaSharedDataLoads names it.
-public partial class RosettaTests
+public partial class Rosetta
 {
     internal const string RosettaPort = "csharp-bid";
 

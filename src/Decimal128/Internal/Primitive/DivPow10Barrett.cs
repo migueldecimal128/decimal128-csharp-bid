@@ -16,7 +16,7 @@ internal static class DivPow10Barrett
 {
     public const int barrettPow10Max = 13;
 
-    private static readonly ulong[] barrettPow5Mu = new ulong[14]
+    public static readonly ulong[] barrettPow5Mu = new ulong[14]
     {
         0,
         3_689_348_814_741_910_323UL,

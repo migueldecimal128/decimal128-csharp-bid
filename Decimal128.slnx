@@ -7,5 +7,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Decimal128.Tests/Decimal128.Tests.csproj" />
+    <Project Path="tests/Decimal128.TrapProbe/Decimal128.TrapProbe.csproj" />
   </Folder>
 </Solution>

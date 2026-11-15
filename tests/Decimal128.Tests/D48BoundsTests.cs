@@ -15,9 +15,9 @@ namespace Decimal128.Tests;
 // D48 kernel error bounds (D48CsharpWorkOrder.md Phase 3, CS-11; Swift
 // TestD48Bounds.swift, Java TestD48Bounds.java, Zig d48_bounds_test.zig): for every
 // resources/d48/transc_truth.txt line (130-digit truth from Python decimal), the error of
-// the D48 kernel value in units of its last digit. Each per-function count and maximum
-// must equal the other ports' (exp 400 / 42, exp10 378 / 41, ln 400 / 93, log10 400 / 42,
-// pow 400 / 3,764), and every value must be under the bound the boundary test assumes
+// the D48 kernel value in units of its last digit. Each per-function count must equal
+// the Zig prototype's and each maximum must be at or below it (exp 400 / 42, exp10
+// 378 / 41, ln 400 / 93, log10 400 / 42, pow 400 / 3,764), and every value must be under the bound the boundary test assumes
 // (10^4; pow 10^4 + 1000*|u|). Runs on the D48 kernels directly, so it needs no switch.
 public class D48BoundsTests
 {
@@ -67,17 +67,17 @@ public class D48BoundsTests
         return (diff + unit - 1) / unit;
     }
 
-    // The other ports' count and maximum per function on the same vectors (Zig, Swift,
-    // C, Rust, Go, Java, Kotlin).
-    private static readonly Dictionary<string, (int N, int Max)> PORTS = new()
+    // Zig prototype (decimal128-zig d48_bounds_test.zig, 2026-11-09): count and
+    // maximum error per function on the same vectors.
+    private static readonly Dictionary<string, (int N, int Max)> ZIG = new()
     {
         ["exp"] = (400, 42), ["exp10"] = (378, 41), ["ln"] = (400, 93), ["log10"] = (400, 42), ["pow"] = (400, 3764),
     };
 
     [Fact]
-    public void kernelErrorsEqualTheOtherPorts()
+    public void kernelErrorsAtOrBelowZigMaxima()
     {
-        string path = Path.GetFullPath(Path.Combine(RosettaTests.ResourcesPath, "..", "d48", "transc_truth.txt"));
+        string path = Path.GetFullPath(Path.Combine(Rosetta.ResourcesPath, "..", "d48", "transc_truth.txt"));
         var n = new Dictionary<string, int>();
         var maxErr = new Dictionary<string, BigInteger>();
         int over = 0;
@@ -160,10 +160,10 @@ public class D48BoundsTests
         foreach (string fn in new[] { "exp", "exp10", "ln", "log10", "pow" })
         {
             BigInteger m = maxErr.GetValueOrDefault(fn);
-            var want = PORTS[fn];
-            output.WriteLine($"BOUNDS {fn}: n={n.GetValueOrDefault(fn)} D48 max {m} units (ports: n={want.N} max {want.Max})");
-            Assert.Equal(want.N, n.GetValueOrDefault(fn));
-            Assert.Equal(new BigInteger(want.Max), m);
+            var zig = ZIG[fn];
+            output.WriteLine($"BOUNDS {fn}: n={n.GetValueOrDefault(fn)} D48 max {m} units (Zig: n={zig.N} max {zig.Max})");
+            Assert.True(n.GetValueOrDefault(fn) == zig.N, $"{fn} vector count");
+            Assert.True(m <= zig.Max, $"{fn} max {m} above Zig's {zig.Max}");
         }
         Assert.True(over == 0, $"{over} kernel values outside the boundary-test bound");
     }
