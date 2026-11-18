@@ -5,7 +5,6 @@
 
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Sign;
 
 namespace Decimal128.Internal;
 
@@ -54,7 +53,7 @@ internal class context
 
     public string exceptionLetters() => flags.exceptionLetters();
 
-    public int exceptionFlagsInt() => flags.raw();
+    public int exceptionFlagsInt() => (int)flags.raw();
 
     public static bool isRoundTowardNegative(context? ctx) => ctx != null && ctx.round == Round.ROUND_TOWARD_NEGATIVE;
 

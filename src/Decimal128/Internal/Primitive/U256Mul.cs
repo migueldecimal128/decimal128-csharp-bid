@@ -151,39 +151,39 @@ internal static class U256Mul
         ulong colHi = 0;
         bool didOverflow = false;
 
-        mulAddCol256(a0, b0, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a0, b0, ref colLo, ref colHi, ref didOverflow);
         ulong r0 = colLo;
         colLo = colHi;
         colHi = 0;
 
-        mulAddCol256(a1, b0, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a0, b1, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a1, b0, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a0, b1, ref colLo, ref colHi, ref didOverflow);
         ulong r1 = colLo;
         colLo = colHi;
         colHi = 0;
 
-        mulAddCol256(a2, b0, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a1, b1, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a0, b2, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a2, b0, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a1, b1, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a0, b2, ref colLo, ref colHi, ref didOverflow);
         ulong r2 = colLo;
         colLo = colHi;
         colHi = 0;
 
-        mulAddCol256(a3, b0, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a2, b1, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a1, b2, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a0, b3, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a3, b0, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a2, b1, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a1, b2, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a0, b3, ref colLo, ref colHi, ref didOverflow);
         ulong r3 = colLo;
         colLo = colHi;
         colHi = 0;
 
         // Columns 4+: any non-zero contribution here is overflow.
-        mulAddCol256(a3, b1, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a2, b2, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a1, b3, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a3, b2, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a2, b3, ref colLo, ref colHi, ref didOverflow);
-        mulAddCol256(a3, b3, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a3, b1, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a2, b2, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a1, b3, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a3, b2, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a2, b3, ref colLo, ref colHi, ref didOverflow);
+        addProduct(a3, b3, ref colLo, ref colHi, ref didOverflow);
 
         if (didOverflow || colLo != 0 || colHi != 0)
         {
@@ -192,7 +192,7 @@ internal static class U256Mul
         return new U256((long)r0, (long)r1, (long)r2, (long)r3);
     }
 
-    private static void mulAddCol256(ulong a, ulong b, ref ulong colLo, ref ulong colHi, ref bool didOverflow)
+    private static void addProduct(ulong a, ulong b, ref ulong colLo, ref ulong colHi, ref bool didOverflow)
     {
         ulong pHi = Math.BigMul(a, b, out ulong pLo);
         

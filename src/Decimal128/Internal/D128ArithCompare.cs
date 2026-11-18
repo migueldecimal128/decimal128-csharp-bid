@@ -10,7 +10,6 @@ using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Comparison754;
-using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.context;

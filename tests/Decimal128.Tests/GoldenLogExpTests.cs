@@ -72,7 +72,7 @@ public class GoldenLogExpTests
         {
             f.set(Exception754.INEXACT);
         }
-        return f.raw();
+        return (int)f.raw();
     }
 
     private static d128 parseBid(string hex)

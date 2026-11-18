@@ -32,7 +32,25 @@ internal static class U256DivMG
         long d0 = d.dw0;
         long v = vReciprocal_64_128_mg(d1, d0);
 
-        var (u0, u1, u2, u3, u4) = normalizeDividend(x, shift);
+        // Normalize the dividend into limbs u0..u4.
+        ulong x0 = (ulong)x.dw0;
+        ulong x1 = (ulong)x.dw1;
+        ulong x2 = (ulong)x.dw2;
+        ulong x3 = (ulong)x.dw3;
+        ulong u0, u1, u2, u3, u4;
+        if (shift == 0)
+        {
+            u0 = x0; u1 = x1; u2 = x2; u3 = x3; u4 = 0;
+        }
+        else
+        {
+            int rs = 64 - shift;
+            u0 = x0 << shift;
+            u1 = (x1 << shift) | (x0 >> rs);
+            u2 = (x2 << shift) | (x1 >> rs);
+            u3 = (x3 << shift) | (x2 >> rs);
+            u4 = x3 >> rs;
+        }
         verify("quotient exceeds 128 bits", u4 == 0);
 
         ulong remHi = u3;
@@ -48,8 +66,17 @@ internal static class U256DivMG
         remHi = (ulong)s2.remDw1;
         remLo = (ulong)s2.remDw0;
 
-        var (denormLo, denormHi) = denormalizeRemainder(remLo, remHi, shift);
-        return new quot128Rem128((long)qLo, (long)qHi, (long)denormLo, (long)denormHi);
+        ulong remainderLo, remainderHi;
+        if (shift == 0)
+        {
+            remainderLo = remLo; remainderHi = remHi;
+        }
+        else
+        {
+            remainderLo = (remLo >> shift) | (remHi << (64 - shift));
+            remainderHi = remHi >> shift;
+        }
+        return new quot128Rem128((long)qLo, (long)qHi, (long)remainderLo, (long)remainderHi);
     }
 
     // div_256_128_q256r128_mg: x > 2^128, y > 2^64, full quotient (sqrt).
@@ -66,7 +93,25 @@ internal static class U256DivMG
         long d0 = d.dw0;
         long v = vReciprocal_64_128_mg(d1, d0);
 
-        var (u0, u1, u2, u3, u4) = normalizeDividend(x, shift);
+        // Normalize the dividend into limbs u0..u4.
+        ulong x0 = (ulong)x.dw0;
+        ulong x1 = (ulong)x.dw1;
+        ulong x2 = (ulong)x.dw2;
+        ulong x3 = (ulong)x.dw3;
+        ulong u0, u1, u2, u3, u4;
+        if (shift == 0)
+        {
+            u0 = x0; u1 = x1; u2 = x2; u3 = x3; u4 = 0;
+        }
+        else
+        {
+            int rs = 64 - shift;
+            u0 = x0 << shift;
+            u1 = (x1 << shift) | (x0 >> rs);
+            u2 = (x2 << shift) | (x1 >> rs);
+            u3 = (x3 << shift) | (x2 >> rs);
+            u4 = x3 >> rs;
+        }
 
         ulong remHi = u4;
         ulong remLo = u3;
@@ -94,38 +139,16 @@ internal static class U256DivMG
         remHi = (ulong)s0.remDw1;
         remLo = (ulong)s0.remDw0;
 
-        var (denormLo, denormHi) = denormalizeRemainder(remLo, remHi, shift);
-        return new quot256Rem128((long)q0, (long)q1, (long)q2, (long)qh, (long)denormLo, (long)denormHi);
-    }
-
-    // normalizeDividend shifts x left by shift (0..63) into 5 limbs u0..u4.
-    private static (ulong u0, ulong u1, ulong u2, ulong u3, ulong u4) normalizeDividend(U256 x, int shift)
-    {
-        ulong x0 = (ulong)x.dw0;
-        ulong x1 = (ulong)x.dw1;
-        ulong x2 = (ulong)x.dw2;
-        ulong x3 = (ulong)x.dw3;
+        ulong remainderLo, remainderHi;
         if (shift == 0)
         {
-            return (x0, x1, x2, x3, 0);
+            remainderLo = remLo; remainderHi = remHi;
         }
-        int rs = 64 - shift;
-        ulong u0 = x0 << shift;
-        ulong u1 = (x1 << shift) | (x0 >> rs);
-        ulong u2 = (x2 << shift) | (x1 >> rs);
-        ulong u3 = (x3 << shift) | (x2 >> rs);
-        ulong u4 = x3 >> rs;
-        return (u0, u1, u2, u3, u4);
-    }
-
-    // denormalizeRemainder undoes the normalization shift on the final remainder.
-    private static (ulong, ulong) denormalizeRemainder(ulong remLo, ulong remHi, int shift)
-    {
-        if (shift == 0)
+        else
         {
-            return (remLo, remHi);
+            remainderLo = (remLo >> shift) | (remHi << (64 - shift));
+            remainderHi = remHi >> shift;
         }
-        U128 r = shrU128(U128Arith.fromLoHi_128_64x64((long)remLo, (long)remHi), shift);
-        return ((ulong)r.dw0, (ulong)r.dw1);
+        return new quot256Rem128((long)q0, (long)q1, (long)q2, (long)qh, (long)remainderLo, (long)remainderHi);
     }
 }

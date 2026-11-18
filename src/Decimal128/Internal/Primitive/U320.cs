@@ -167,33 +167,59 @@ internal readonly struct U320 : IEquatable<U320>
 
     // ----- Shifts -----
 
-    // Limb i of x (0 outside 0..4).
+    // The five limbs of x moved down by q whole limbs (zero-filled).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong limbAt(U320 x, int i)
+    private static (ulong, ulong, ulong, ulong, ulong) limbsDown_320(U320 x, int q)
     {
-        if (i == 0)
+        ulong x0 = (ulong)x.dw0, x1 = (ulong)x.dw1, x2 = (ulong)x.dw2;
+        ulong x3 = (ulong)x.dw3, x4 = (ulong)x.dw4;
+        if (q == 0)
         {
-            return (ulong)x.dw0;
+            return (x0, x1, x2, x3, x4);
         }
-        else if (i == 1)
+        else if (q == 1)
         {
-            return (ulong)x.dw1;
+            return (x1, x2, x3, x4, 0);
         }
-        else if (i == 2)
+        else if (q == 2)
         {
-            return (ulong)x.dw2;
+            return (x2, x3, x4, 0, 0);
         }
-        else if (i == 3)
+        else if (q == 3)
         {
-            return (ulong)x.dw3;
-        }
-        else if (i == 4)
-        {
-            return (ulong)x.dw4;
+            return (x3, x4, 0, 0, 0);
         }
         else
         {
-            return 0UL;
+            return (x4, 0, 0, 0, 0);
+        }
+    }
+
+    // The five limbs of x moved up by q whole limbs (zero-filled).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static (ulong, ulong, ulong, ulong, ulong) limbsUp_320(U320 x, int q)
+    {
+        ulong x0 = (ulong)x.dw0, x1 = (ulong)x.dw1, x2 = (ulong)x.dw2;
+        ulong x3 = (ulong)x.dw3, x4 = (ulong)x.dw4;
+        if (q == 0)
+        {
+            return (x0, x1, x2, x3, x4);
+        }
+        else if (q == 1)
+        {
+            return (0, x0, x1, x2, x3);
+        }
+        else if (q == 2)
+        {
+            return (0, 0, x0, x1, x2);
+        }
+        else if (q == 3)
+        {
+            return (0, 0, 0, x0, x1);
+        }
+        else
+        {
+            return (0, 0, 0, 0, x0);
         }
     }
 
@@ -202,14 +228,9 @@ internal readonly struct U320 : IEquatable<U320>
     {
         verify("", (n >= 0) && (n < 320));
         verify("shl_320_320 overflow", (n == 0) || (bitLen_int_320(x) + n <= 320));
-        int q = n >> 6;
+        var (a0, a1, a2, a3, a4) = limbsUp_320(x, n >> 6);
         int s = n & 63;
         int t = 63 - s;
-        ulong a0 = limbAt(x, -q);
-        ulong a1 = limbAt(x, 1 - q);
-        ulong a2 = limbAt(x, 2 - q);
-        ulong a3 = limbAt(x, 3 - q);
-        ulong a4 = limbAt(x, 4 - q);
         return new U320(
             (long)(a0 << s),
             (long)((a1 << s) | ((a0 >> 1) >> t)),
@@ -222,14 +243,9 @@ internal readonly struct U320 : IEquatable<U320>
     public static U320 shr_320_320(U320 x, int n)
     {
         verify("", (n >= 0) && (n < 320));
-        int q = n >> 6;
+        var (a0, a1, a2, a3, a4) = limbsDown_320(x, n >> 6);
         int s = n & 63;
         int t = 63 - s;
-        ulong a0 = limbAt(x, q);
-        ulong a1 = limbAt(x, q + 1);
-        ulong a2 = limbAt(x, q + 2);
-        ulong a3 = limbAt(x, q + 3);
-        ulong a4 = limbAt(x, q + 4);
         return new U320(
             (long)((a0 >> s) | ((a1 << 1) << t)),
             (long)((a1 >> s) | ((a2 << 1) << t)),

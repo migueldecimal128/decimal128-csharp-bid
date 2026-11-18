@@ -4,7 +4,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.U128Arith;
 
 namespace Decimal128.Internal;

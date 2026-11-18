@@ -5,7 +5,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.CalcBitLenDigitLen;
@@ -124,7 +123,7 @@ internal static class D128Print
 
     private static string toIntegerString(bool sign, U128 u128)
     {
-        long signBit = boolToInt64(sign);
+        long signBit = ((sign) ? 1L : 0L);
         if (cmp_int_128x128(u128.dw0, u128.dw1, smallIntegerMaxx, 0) < 0)
         {
             long raw = (signBit << smallIntegerMaxxPow2) + u128.dw0;

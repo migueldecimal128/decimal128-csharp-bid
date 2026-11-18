@@ -7,7 +7,6 @@ using System.Runtime.CompilerServices;
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Strip;
 using static Decimal128.Internal.context;

@@ -15,7 +15,6 @@
 using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Sign;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.CalcBitLenDigitLen;
@@ -41,7 +40,7 @@ internal readonly struct d128
     {
         verify("", qExp >= -6176 && qExp <= 6111);
         verify("", isLt_pow10_34_bool_128(coeffDw0, coeffDw1));
-        long saeBits = (boolToInt64(sign) << 63) | ((long)(qExp + 6176) << 49);
+        long saeBits = (((sign) ? 1L : 0L) << 63) | ((long)(qExp + 6176) << 49);
         return new d128(coeffDw0, saeBits | coeffDw1);
     }
 
@@ -126,7 +125,7 @@ internal readonly struct d128
     public static long d128_saeExpOnly(long sae) => sae & 0x3FFF;
 
     // saeFlipSign: flip the sae sign bit when flip is true.
-    public static long d128_saeFlipSign(long sae, bool flip) => sae ^ (boolToInt64(flip) << 14);
+    public static long d128_saeFlipSign(long sae, bool flip) => sae ^ (((flip) ? 1L : 0L) << 14);
 
     // qExpWindowOffset: the operand's qExp offset into the ratified fast-path
     // window qExp ∈ [-3072, 1023] ⟺ E ∈ [3104, 7199] (4096 = 2^12 wide; work
@@ -318,7 +317,7 @@ internal readonly struct d128
 
     public static d128 d128_infinity(bool sign)
     {
-        return new d128(0, (boolToInt64(sign) << 63) | d128InfHi64);
+        return new d128(0, (((sign) ? 1L : 0L) << 63) | d128InfHi64);
     }
 
     public static d128 d128_nan_64x64(bool sign, bool signaling, long payloadDw0, long payloadDw1)
@@ -338,8 +337,8 @@ internal readonly struct d128
         // remaining bits in the hi word's T field (canonical payload < 10^33
         // < 2^110, so the hi part fits the 46 T bits below the G field).
         verify("", ushr_64_64(payload110Hi, 46) == 0);
-        long signBit = boolToInt64(sign) << 63;
-        long snanBit = boolToInt64(signaling) << 57; // G5
+        long signBit = ((sign) ? 1L : 0L) << 63;
+        long snanBit = ((signaling) ? 1L : 0L) << 57; // G5
         return new d128(payload110Lo, d128NanHi64 | snanBit | signBit | payload110Hi);
     }
 
@@ -384,7 +383,7 @@ internal readonly struct d128
         verify("", qExp >= -6176 && qExp <= 6111);
         verify("", !isZero_bool_128(dw0, dw1));
         verify("", isLt_pow10_34_bool_128(dw0, dw1));
-        long saeBits = (boolToInt64(sign) << 63) | ((long)(qExp + 6176) << 49);
+        long saeBits = (((sign) ? 1L : 0L) << 63) | ((long)(qExp + 6176) << 49);
         return new d128(dw0, saeBits | dw1);
     }
 
@@ -406,9 +405,9 @@ internal readonly struct d128
         return new d128(unchecked((long)u), 6176L << 49);
     }
 
-    public static d128 d128_negateIf(d128 x, bool performNegation)
+    public static d128 d128_negate(d128 x, bool performNegation)
     {
-        return new d128(x.bidLo64, x.bidHi64 ^ (boolToInt64(performNegation) << 63));
+        return new d128(x.bidLo64, x.bidHi64 ^ (((performNegation) ? 1L : 0L) << 63));
     }
 
     // Placeholder arithmetic/parsing methods for compiling Context/Rounding wrappers

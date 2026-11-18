@@ -1,6 +1,5 @@
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Sign;
 
 namespace Decimal128.Internal;
 
@@ -28,7 +27,7 @@ internal static class RoundOps
     private static long ulpBias(Round roundingCode, bool isOdd, Residue residue)
     {
         verify("", ((int)residue & ~3) == 0);
-        long biasMapEvenOdd = ulpBiasMap | (boolToInt64(isOdd) << 2);
+        long biasMapEvenOdd = ulpBiasMap | (((isOdd) ? 1L : 0L) << 2);
         int bitIndex = ((int)roundingCode << 3) + (int)residue;
         return (biasMapEvenOdd >> bitIndex) & 1;
     }
@@ -36,7 +35,7 @@ internal static class RoundOps
     public static Round forMagnitude(Round roundingCode, bool sign)
     {
         const long magnitudeMap = 0x0003421000043210L;
-        int index = (signBitOf(sign) << 3) | (int)roundingCode;
+        int index = (((sign) ? 1 : 0) << 3) | (int)roundingCode;
         int shift = index << 2;
         return (Round)((magnitudeMap >> shift) & 0xF);
     }
@@ -44,14 +43,14 @@ internal static class RoundOps
     public static bool roundingOverflowsToInfinity(Round rounding, bool sign)
     {
         const int table = 0x21033;
-        int shift = ((int)rounding << 2) + signBitOf(sign);
+        int shift = ((int)rounding << 2) + ((sign) ? 1 : 0);
         return ((table >> shift) & 1) != 0;
     }
 
     public static bool roundingUnderflowsToZero(Round rounding, bool sign)
     {
         const int table = 0x12333;
-        int shift = ((int)rounding << 2) + signBitOf(sign);
+        int shift = ((int)rounding << 2) + ((sign) ? 1 : 0);
         return ((table >> shift) & 1) != 0;
     }
 }
