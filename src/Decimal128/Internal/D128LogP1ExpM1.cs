@@ -42,6 +42,9 @@ namespace Decimal128.Internal;
 
 internal static class D128LogP1ExpM1
 {
+    private static readonly D48 D48_EXP10M1_MINUS_ONE = d48_fromInt32(50);
+    private static readonly D48 D48_EXP10M1_OVERFLOW = d48_fromInt32(6200);
+    private static readonly d128 D128_LOGP1_ONE = d128.d128_fromInt64(1);
     // Ambiguity bounds, in units of the D48 result's 48th digit (§2; Phase 0 maxima:
     // series 6, log kernel 570, exp kernel 45 units of S). The +1 is the divide by
     // ln 10 / ln 2 (log family).
@@ -118,7 +121,7 @@ internal static class D128LogP1ExpM1
             if (d128.d128_isZER(x)) { return x; }                    // ±0, sign and exponent kept
             if (d128.d128_signFlag(x))
             {
-                int cmp = cmpMagFnzFnz(x, d128.d128_fromInt64(1));
+                int cmp = cmpMagFnzFnz(x, D128_LOGP1_ONE);
                 if (cmp == 0) { return ctxSignalDivByZero_ctxnull(ctxnull, true); }
                 if (cmp > 0) { return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0); }
             }
@@ -250,11 +253,11 @@ internal static class D128LogP1ExpM1
         if (d128_isExactIntegral(x)) { return exp10M1Integer(x, rounding, ctxnull); }
         bool neg = d128.d128_signFlag(x);
         D48 xd = d48_fromD128(x, neg);
-        if (!neg && (d48_cmpMag(xd, d48_fromInt32(6200)) > 0))
+        if (!neg && (d48_cmpMag(xd, D48_EXP10M1_OVERFLOW) > 0))
         {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull);    // x > 6200
         }
-        if (neg && (d48_cmpMag(xd, d48_fromInt32(50)) > 0))
+        if (neg && (d48_cmpMag(xd, D48_EXP10M1_MINUS_ONE) > 0))
         {
             return minusOnePlusTiny(rounding, ctxnull);                    // x < −50
         }

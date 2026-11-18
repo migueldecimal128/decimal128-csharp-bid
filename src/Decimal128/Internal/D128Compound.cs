@@ -23,6 +23,7 @@ namespace Decimal128.Internal;
 
 internal static class D128Compound
 {
+    private static readonly D48 D48_COMPOUND_ONE = D48.d48_fromInt32(1);
     private static readonly d128 D128_COMPOUND_ONE = d128.d128_fromInt64(1);
 
     // --- ladder ---
@@ -78,7 +79,7 @@ internal static class D128Compound
         }
         // t = 1 + x in D48. Rounding to 48 digits never changes the sign or makes a
         // non-zero sum zero, so the sign and zero tests below are exact.
-        D48 t48 = D48AddSub.d48_add(D48.d48_fromInt32(1), D128LogD48.d48_fromD128(x, d128.d128_signFlag(x)));
+        D48 t48 = D48AddSub.d48_add(D48_COMPOUND_ONE, D128LogD48.d48_fromD128(x, d128.d128_signFlag(x)));
         if (D48.d48_signFlag(t48) && !D48.d48_isZero(t48))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE, d128.D128_QNAN0);   // x < -1
@@ -165,7 +166,7 @@ internal static class D128Compound
     // at most 34 digits); the outer one only needs its sign, which rounding keeps.
     private static D48 compoundRoundToOdd(d128 x, D48 t48)
     {
-        D48 one = D48.d48_fromInt32(1);
+        D48 one = D48_COMPOUND_ONE;
         D48 x48 = D128LogD48.d48_fromD128(x, d128.d128_signFlag(x));
         D48 r = (d128.d128_sciExp(x) >= D48.D48_DIGITS)
             ? D48AddSub.d48_subtract(one, D48AddSub.d48_subtract(t48, x48))
