@@ -74,16 +74,19 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
 
     public static bool operator !=(U256 left, U256 right) => !left.Equals(right);
 
+    // Primitive-interior sugar (Section 3.4); internal -- core uses bitLen_int_256.
     public int bitLen()
     {
         return CalcBitLenDigitLen.bitLen_int_256(dw0, dw1, dw2, dw3);
     }
 
+    // Primitive-interior sugar (Section 3.4); internal -- core uses digitLen_int_256.
     public int digitLen()
     {
         return CalcBitLenDigitLen.digitLen_int_256(dw0, dw1, dw2, dw3);
     }
 
+    // Returns `x` shifted left by exactly 1 bit.
     public static U256 shl1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         UInt128 lo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
@@ -93,6 +96,8 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
         return U256.from_hi_lo(newHi, newLo);
     }
 
+    // Returns `x` shifted right by exactly 1 bit.
+    // The bottom bit of `hi` flows into the top bit of the new `lo`.
     public static U256 shr1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         UInt128 lo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
@@ -102,6 +107,7 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
         return U256.from_hi_lo(newHi, newLo);
     }
 
+    // Returns `x` shifted right by `n` bits; `n` in `0..<256`.
     public static U256 shr_256_256(long xDw0, long xDw1, long xDw2, long xDw3, long n)
     {
         Verify.verify("", n >= 0 && n < 256);

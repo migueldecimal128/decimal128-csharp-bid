@@ -20,8 +20,16 @@ namespace Decimal128.Internal;
 
 internal static class D128LogBScaleB
 {
-    // d128_logB_ctxnull returns logB(x): finite non-zero → D128 of its sciExp; ±0 → −∞ and
-    // signals divisionByZero; ±∞ → +∞; qNaN propagates; sNaN signals invalid.
+    // Returns `logB(x)` -- the adjusted (scientific) exponent as a `D128`,
+    // following IEEE 754-2019 Section 5.3.3.
+    //
+    // | Input           | Result                                    |
+    // |-----------------|-------------------------------------------|
+    // | finite non-zero | `D128.from(sciExp)`                 |
+    // | +/-0              | -inf, signals `divisionByZero`              |
+    // | +/-inf              | +inf                                        |
+    // | qNaN            | NaN (propagates, no flag)                 |
+    // | sNaN            | NaN, signals `invalidOperation`           |
     public static d128 d128_logB_ctxnull(d128 x, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -41,8 +49,11 @@ internal static class D128LogBScaleB
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
 
-    // d128_scaleB_ctxnull returns x × 10^pow10Delta, rounded as needed within ctx.
-    // Infinities pass through unchanged; sNaNs signal invalid_operation.
+    // Returns `x * 10^pow10Delta`, rounded as needed within `ctx`.
+    //
+    // Equivalent to IEEE 754-2019 Section 5.3.3 `scaleB`.
+    //
+    // Infinities pass through unchanged; sNaNs signal `invalid_operation`.
     public static d128 d128_scaleB_ctxnull(d128 x, int pow10Delta, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -64,10 +75,13 @@ internal static class D128LogBScaleB
         return ctxNanOperand1_ctxnull(ctxnull, x);
     }
 
-    // d128_isSameQuantum reports whether x and other share the same quantum (the
-    // same encoded exponent qExp), per IEEE 754-2019 §5.7.3 — regardless of value.
-    // It is quiet: two infinities share a quantum; a NaN shares one only with
-    // another NaN; no flags are ever raised (sNaN does not signal here).
+    // Returns `true` if `x` and `other` share the same *quantum* (same
+    // encoded exponent `qExp`), per IEEE 754-2019 Section 5.7.3.
+    //
+    // Two values have the same quantum when their exponents are identical
+    // after encoding, regardless of whether their numerical values are
+    // equal. For non-finite values: two infinities share a quantum; a NaN
+    // shares a quantum only with another NaN.
     public static bool d128_isSameQuantum(d128 x, d128 other)
     {
         // Classify at entry (work order §2): sameQuantum compares encoded
@@ -85,9 +99,8 @@ internal static class D128LogBScaleB
         return d128.d128_isNAN(other);
     }
 
-    // d128_quantumInt_ctxnull returns the encoded exponent qExp of a finite x; for a
-    // non-finite x it signals invalidOperation and returns the int sentinel
-    // int.MinValue.
+    // The quantum (encoded exponent) of a finite x. A non-finite x signals
+    // invalidOperation and returns the minimum integer as a sentinel.
     public static int d128_quantumInt_ctxnull(d128 x, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -99,15 +112,38 @@ internal static class D128LogBScaleB
         return int.MinValue;
     }
 
-    // _rnd_ctxnull is the canonical body; _tte/_rnd/_ctx forward into it — same
-    // factoring as d128_divide_* (D128ArithDiv). quantize is the sole rounding op
-    // with a _rnd form; non-rounding neighbours (scaleB/logB/…) keep bare _ctxnull.
+    // Returns `x` rescaled to the quantum (encoded exponent) of `y`, per
+    // IEEE 754-2019 Section 5.3.2 `quantize`.
+    //
+    // The numerical value of `x` is rounded -- under `ctx`'s rounding -- to the
+    // exponent of `y`, keeping the sign of `x`. Moving to a *finer* quantum
+    // (`qExp(y) < qExp(x)`) appends zeros and is always exact; moving to
+    // a *coarser* quantum rounds and may signal `inexact`.
+    //
+    // | Inputs                          | Result                              |
+    // |---------------------------------|-------------------------------------|
+    // | both finite, fits in 34 digits  | value of `x` at `qExp(y)`           |
+    // | both finite, needs > 34 digits  | NaN, signals `invalidOperation`     |
+    // | both +/-inf                         | +/-inf with the sign of `x`             |
+    // | exactly one +/-inf                  | NaN, signals `invalidOperation`     |
+    // | any NaN                         | propagated NaN (sNaN => invalid)     |
+    //
+    // `quantize` never signals `overflow` or `underflow`: the target exponent
+    // comes from a valid operand, and the coefficient either shrinks (coarser)
+    // or is checked against precision up front (finer).
+    //
+    // `_rnd_ctxnull` is the canonical body (rounding as a value, sink optional);
+    // the `_tte` / `_rnd` / `_ctx` rungs below forward into it -- the same factoring
+    // as `d128_divide_*` (D128ArithDiv). `quantize` is the sole rounding op with a
+    // `_rnd` form; the non-rounding neighbours (scaleB/logB/...) keep bare `_ctxnull`.
     public static d128 d128_quantize_tte(d128 x, d128 y) => d128_quantize_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
 
     public static d128 d128_quantize_rnd(d128 x, d128 y, Round rnd) => d128_quantize_rnd_ctxnull(x, y, rnd, null);
 
     public static d128 d128_quantize_ctx(d128 x, d128 y, context ctx) => d128_quantize_rnd_ctxnull(x, y, ctx.round, ctx);
 
+    // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
+    // x's sign (IEEE 754-2019 Section 5.3.2). The general body.
     public static d128 d128_quantize_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // Classify at entry (work order §2): the target quantum is y's encoded

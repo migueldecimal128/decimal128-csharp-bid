@@ -16,7 +16,7 @@ namespace Decimal128.Internal;
 
 internal static class U320DivMG
 {
-    // x / y and x mod y for a nonzero y < 2^160 and any x < 2^320.
+    // x / y and x mod y for a nonzero y < 2^160 (as a U192) and any x < 2^320.
     public static quot320Rem160 divRem_320_160_mg(U320 x, U192 y)
     {
         int i;

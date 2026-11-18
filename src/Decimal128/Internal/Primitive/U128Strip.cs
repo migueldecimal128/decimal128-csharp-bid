@@ -12,7 +12,11 @@ namespace Decimal128.Internal;
 
 internal static class U128Strip
 {
-    // strip_s128sc_128 strips up to maxToStrip trailing zero decimal digits from c.
+    // Strips up to `maxToStrip` trailing zero decimal digits from `c`
+    // (D18 shape). Bulk removal goes through the
+    // exact-remainder Barrett pow10 unit in chunks of BARRETT_POW10_MAX;
+    // a nonzero remainder ends the bulk phase and the dword tail helper
+    // finishes the job.
     public static stripped128StripCount strip_s128sc_128(long cDw0, long cDw1, int maxToStrip)
     {
         verify("", (cDw0 | cDw1) != 0);
@@ -43,6 +47,8 @@ internal static class U128Strip
         }
     }
 
+    // Strips up to maxToStrip trailing zero digits from a single dword (< 10^14),
+    // descending by powers of two; returns the stripped value and the count.
     public static (ulong, int) u64StripTrailingZeroDigits(ulong dw, int maxToStrip)
     {
         verify("", dw != 0);

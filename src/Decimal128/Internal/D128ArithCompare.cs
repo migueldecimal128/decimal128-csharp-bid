@@ -73,6 +73,8 @@ internal static class D128ArithCompare
 
     // --- tri-state cores ---
 
+    // IEEE 754 quiet compare core. NaN operands yield `.unordered`.
+    // Signaling NaNs do not signal under `Quiet` (flags discarded).
     public static int comparePartialQuiet754(d128 x, d128 y)
     {
         int fast = compareFastAligned(x, y);
@@ -91,6 +93,8 @@ internal static class D128ArithCompare
         return compareNonFinite(x, y);
     }
 
+    // IEEE 754 signaling compare core. Same as `comparePartialQuiet754` but signals
+    // invalid on any NaN (quiet or signaling). Under `Quiet`, signaling is a no-op.
     public static int comparePartialSignaling754(d128 x, d128 y)
     {
         int fast = compareFastAligned(x, y);
@@ -112,10 +116,16 @@ internal static class D128ArithCompare
 
     // --- Int boundary (quiet) ---
 
+    // IEEE 754 quiet compare. Returns a `CMP754_*` code; NaN operands yield
+    // `CMP754_UNORDERED`.
     public static int d128_comparePartial(d128 x, d128 y) => comparePartialQuiet754(x, y);
 
+    // IEEE 754 signaling compare. As `d128_comparePartial`, but signals invalid on any
+    // NaN. Returns a `CMP754_*` code.
     public static int d128_comparePartialSignaling(d128 x, d128 y) => comparePartialSignaling754(x, y);
 
+    // Magnitude compare of two finite-nonzero values: -1 / 0 / +1. Shared with the
+    // add and subtract cores.
     public static int cmpMagFnzFnz(d128 x, d128 y)
     {
         verify("", d128.d128_isFNZ(x) && d128.d128_isFNZ(y));
@@ -206,16 +216,22 @@ internal static class D128ArithCompare
 
     public static bool d128_isOrdered(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_UNORDERED;
 
+    // `not(x > y)` -- true when `x <= y` or unordered. Distinct from
+    // `isLessEqual` because NaN cases differ: this returns true on
+    // unordered, the other false.
     public static bool d128_isNotGreater(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_GT;
 
+    // `not(x < y)` -- true when `x >= y` or unordered.
     public static bool d128_isNotLess(d128 x, d128 y) => comparePartialQuiet754(x, y) != CMP754_LT;
 
+    // True when `x > y` or unordered.
     public static bool d128_isGreaterUnordered(d128 x, d128 y)
     {
         int r = comparePartialQuiet754(x, y);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
+    // True when `x < y` or unordered.
     public static bool d128_isLessUnordered(d128 x, d128 y)
     {
         int r = comparePartialQuiet754(x, y);

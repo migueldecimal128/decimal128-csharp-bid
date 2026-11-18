@@ -15,6 +15,16 @@ namespace Decimal128.Internal;
 
 internal static class D128StripTrailingZeros
 {
+    // Returns this value with up to `maxToStrip` trailing decimal zeros
+    // removed from the coefficient, increasing `qExp` by the same count.
+    // The numeric value is unchanged.
+    //
+    // Non-finite values: infinities are returned unchanged; NaNs propagate
+    // (with sNaN quieted -- no flag raised under Quiet).
+    // Zeros collapse to the canonical zero with `qExp = 0`.
+    //
+    // - Parameter maxToStrip: Upper bound on zeros to remove. Defaults
+    //   to 99 which effectively means "strip all available".
     public static d128 d128_stripTrailingZeros(d128 x, int maxToStrip)
     {
         return stripTrailingZerosImpl(x, maxToStrip, null);
@@ -25,6 +35,7 @@ internal static class D128StripTrailingZeros
         return stripTrailingZerosImpl(x, maxToStrip, ctx);
     }
 
+    // Shared implementation. `ctx == nil` for Quiet, non-nil for ctx-aware.
     private static d128 stripTrailingZerosImpl(d128 x, int maxToStrip, context? ctxnull)
     {
         x = d128_canonicalized(x); // classify at entry (work order §2)

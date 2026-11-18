@@ -64,8 +64,7 @@ internal static class U320Mul
     }
 
     // The full 640-bit product x * y as (lo, hi) halves: the 5x5 comba, 25 limb
-    // products. For the tests and non-hot callers: the recipmul divPow10 kernel carries
-    // the same comba inline.
+    // products. The recipmul divPow10 kernel's reciprocal multiply.
     public static U640 mulWide_640_320x320(U320 x, U320 y)
     {
         ulong a0 = (ulong)x.dw0, a1 = (ulong)x.dw1, a2 = (ulong)x.dw2, a3 = (ulong)x.dw3, a4 = (ulong)x.dw4;
@@ -126,10 +125,12 @@ internal static class U320Mul
     // x * 10^k, 0 <= k <= 96; the product must fit 320 bits.
     //
     // 10^k is read at its own width, never built as a five-limb value: 1 limb for
-    // k <= 19 (10^19 < 2^64), 2 for k <= 38 (region A), 3 for k <= 57 (10^57 < 2^192;
-    // region B's top dword is zero), 4 for k <= 77 (region B), 5 for 78..96 (region C).
-    // Only x's nonzero limbs take part. Region B's zero low dword for k >= 64 is part
-    // of the value (2^64 divides 10^k), not padding, and is not special-cased.
+    // k <= 19 (10^19 < 2^64), 2 for k <= 38 (region A), 3 for k <= 57 (10^57 <
+    // 2^192; region B's top dword is zero), 4 for k <= 77 (region B), 5 for
+    // 78..96 (region C). Only x's nonzero limbs take part, so a three-limb D48
+    // coefficient times 10^k (k <= 19) costs three limb products, not fifteen.
+    // Region B's zero low dword for k >= 64 is part of the value (2^64 divides
+    // 10^k), not padding, and is not special-cased.
     public static U320 mulPow10_320(U320 x, int k)
     {
         verify("", (k >= 0) && (k <= 96));
@@ -200,8 +201,8 @@ internal static class U320Mul
         return new U320((long)r[0], (long)r[1], (long)r[2], (long)r[3], (long)r[4]);
     }
 
-    // x * y for a one-limb y; the product must fit 320 bits. (exp's range reduction
-    // n * ln10.)
+    // x * y for a one-limb y; the product must fit 320 bits (exp's range
+    // reduction n * ln10).
     public static U320 mul_320_320x64(U320 x, long y)
     {
         return mulTrunc_320(x, y, 0L, 0L, 0L, 0L, (y == 0L) ? 0 : 1);

@@ -10,6 +10,7 @@ namespace Decimal128.Internal;
 
 internal static class D48Sqrt
 {
+    // D48 square root (ties-to-even) via the exact scaled integer floor root.
     public static D48 d48_sqrt(D48 x)
     {
         if (d48_isZero(x))

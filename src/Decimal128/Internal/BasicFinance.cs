@@ -78,7 +78,7 @@ internal static class BasicFinance
         return d128_divide_tte(num, denom);
     }
 
-    // Full amortization schedule — one `amortizationRow` per payment period. The
+    // Full amortization schedule -- one `AmortizationRow` per payment period. The
     // final balance is clamped to exactly zero when its magnitude is below half a
     // cent (fixed-payment rounding artifact).
     public static amortizationRow[] d128_amortizationSchedule_tte(d128 principal, d128 periodicRate, int numPayments)
@@ -164,7 +164,7 @@ internal static class BasicFinance
         return result;
     }
 
-    // Internal rate of return — the rate making NPV(cashFlows) = 0, via
+    // Internal rate of return -- the rate making NPV(cashFlows) = 0, via
     // Newton-Raphson with the analytic derivative. Returns NaN if the derivative
     // vanishes or it fails to converge within `maxIter`. Needs >= 2 cash flows.
     public static d128 d128_irr_tte(d128[] cashFlows, d128 guess, d128 tolerance, int maxIter)
@@ -208,7 +208,7 @@ internal static class BasicFinance
         return d128.D128_QNAN0;   // did not converge
     }
 
-    // Modified IRR — positive flows reinvested at `reinvestRate`, negative flows
+    // Modified IRR -- positive flows reinvested at `reinvestRate`, negative flows
     // discounted at `financeRate`: (FV_pos / |PV_neg|)^(1/(n-1)) - 1. Needs at
     // least one negative cash flow.
     public static d128 d128_mirr_tte(d128[] cashFlows, d128 financeRate, d128 reinvestRate)

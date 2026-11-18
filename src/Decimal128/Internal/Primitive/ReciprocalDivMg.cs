@@ -7,8 +7,9 @@ namespace Decimal128.Internal;
 
 internal static class ReciprocalDivMg
 {
-    // vReciprocal_64_64_mg returns the single-word reciprocal v of a normalized
-    // 1-word divisor d (top bit set): v = low 64 bits of floor((2^128 - 1) / d).
+    // Single-word reciprocal `v` of a normalized 1-word divisor `d` (top bit set):
+    // `v = floor((2^128 - 1) / d) - 2^64`. The value DIV2BY1 (Alg. 4) consumes.
+    // One 128/64 divide. Precondition: `d` normalized (`d >= 2^63`).
     public static long vReciprocal_64_64_mg(long d)
     {
         ulong dd = (ulong)d;
@@ -21,8 +22,10 @@ internal static class ReciprocalDivMg
         return (long)qLo;
     }
 
-    // vReciprocal_64_128_mg returns the single-word reciprocal v of the normalized
-    // 2-word divisor (d1:d0) (d1's top bit set).
+    // Single-word reciprocal `v` of the normalized 2-word divisor `(d1:d0)` (d1's
+    // top bit set): extends the Alg. 3 single-word reciprocal of `d1` to the
+    // two-word divisor. Returns the value DIV3BY2 (Alg. 5) consumes. One 128/64
+    // divide. Precondition: `d1 >= 2^63`.
     public static long vReciprocal_64_128_mg(long d1, long d0)
     {
         ulong D1 = (ulong)d1;
@@ -53,9 +56,9 @@ internal static class ReciprocalDivMg
         return (long)v;
     }
 
-    // divRem_q64r64_128x64x64_v_mg divides the 2-word numerator (u1:u0) by the
-    // normalized 1-word divisor d (top bit set) using the precomputed reciprocal v.
-    // Requires u1 < d. Returns the 64-bit quotient and the < d remainder. M&G Alg. 4.
+    // Divide the 2-word numerator `(u1:u0)` by the normalized 1-word divisor `d`
+    // (top bit set) using the precomputed reciprocal `v`. Requires `u1 < d`.
+    // Returns the 64-bit quotient and the `< d` remainder. No hardware divide.
     public static quot64Rem64 divRem_q64r64_128x64x64_v_mg(long u1, long u0, long d, long v)
     {
         ulong U1 = (ulong)u1;
@@ -88,10 +91,9 @@ internal static class ReciprocalDivMg
         return new quot64Rem64((long)q, (long)r);
     }
 
-    // divRem_q64r128_192x128x64_v_mg divides the 3-word numerator (n2:n1:n0) by the
-    // normalized 2-word divisor (d1:d0) using the precomputed reciprocal v. Requires
-    // (n2:n1) < (d1:d0). Returns the 64-bit quotient and the < d 128-bit remainder.
-    // M&G Alg. 5.
+    // Divide the 3-word numerator `(n2:n1:n0)` by the normalized 2-word divisor
+    // `(d1:d0)` using the precomputed reciprocal `v`. Requires `(n2:n1) < (d1:d0)`.
+    // Returns the 64-bit quotient and the `< d` 128-bit remainder. No hardware divide.
     public static quot64Rem128 divRem_q64r128_192x128x64_v_mg(long n2, long n1, long n0, long d1, long d0, long v)
     {
         ulong N2 = (ulong)n2;

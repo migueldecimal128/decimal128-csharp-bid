@@ -254,7 +254,8 @@ internal readonly struct U320 : IEquatable<U320>
             (long)(a4 >> s));
     }
 
-    // The low-n-bits mask for limb i (bits 64i .. 64i+63): all ones, partial or none.
+    // The low-n-bits mask for limb i (bits 64i .. 64i+63): all ones, partial or
+    // none, branch-free.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong lowMaskLimb(int n, int i)
     {
@@ -275,7 +276,7 @@ internal readonly struct U320 : IEquatable<U320>
 
     // ----- Add / sub -----
 
-    // x + y; a 320-bit overflow is impossible.
+    // x + y, trapping on 320-bit overflow.
     public static U320 add_320_320x320(U320 x, U320 y)
     {
         ulong x0 = (ulong)x.dw0, x1 = (ulong)x.dw1, x2 = (ulong)x.dw2, x3 = (ulong)x.dw3, x4 = (ulong)x.dw4;
@@ -300,14 +301,14 @@ internal readonly struct U320 : IEquatable<U320>
         return new U320((long)r0, (long)r1, (long)r2, (long)r3, (long)r4);
     }
 
-    // x + y for a one-limb y; a 320-bit overflow is impossible.
+    // x + y for a one-limb y, trapping on 320-bit overflow.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static U320 add_320_320x64(U320 x, long y)
     {
         return add_320_320x320(x, new U320(y));
     }
 
-    // x - y; an underflow (x < y) is impossible.
+    // x - y, trapping on underflow (x < y).
     public static U320 sub_320_320x320(U320 x, U320 y)
     {
         ulong x0 = (ulong)x.dw0, x1 = (ulong)x.dw1, x2 = (ulong)x.dw2, x3 = (ulong)x.dw3, x4 = (ulong)x.dw4;

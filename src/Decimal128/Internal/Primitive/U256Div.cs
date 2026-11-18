@@ -32,6 +32,7 @@ internal static class U256Div
         return shr_128_128(x.dw0, x.dw1, n);
     }
 
+    // Returns `(x / y, x % y)`.
     public static quot256Rem128 u256DivRem128(U256 x, U128 y)
     {
         if (y.dw1 == 0) // y < 2^64
@@ -74,6 +75,8 @@ internal static class U256Div
         return new quot128Rem128(qr.quotDw0, qr.quotDw1, qr.remDw0, qr.remDw1);
     }
 
+    // x / y with the residue of the discarded remainder (128-bit divisor; the
+    // quotient fits in 128 bits). The divider behind D128 divide.
     public static quot128Residue u256DivResidue_128(U256 x, U128 y)
     {
         quot128Rem128 qr = u256DivRem_128(x, y);

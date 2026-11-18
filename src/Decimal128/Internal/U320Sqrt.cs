@@ -28,6 +28,9 @@ internal readonly struct SqrtFloor48
 
 internal static class U320Sqrt
 {
+    // Scales the coefficient into a 95-96 digit integer R whose exact floor root
+    // has 48 digits, then classifies the exact remainder. The root is the Newton
+    // isqrt_320 kernel.
     public static SqrtFloor48 sqrtFloorScaled48(U192 coeff, int qExp, int digitLen)
     {
         verify("", !coeff.isZero);

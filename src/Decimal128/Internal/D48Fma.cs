@@ -94,6 +94,7 @@ internal static class D48Fma
         return d48_addWideUnlikeSign(cSign, cQ, cCoeff, prodSign, prodQ, prodCoeff);
     }
 
+    // D48 fused multiply-add (ties-to-even): x*y + c with one rounding.
     public static D48 d48_fma(D48 x, D48 y, D48 c)
     {
         U320 prod = mul_320_192x192(d48_u160(x), d48_u160(y));

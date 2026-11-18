@@ -21,13 +21,13 @@ namespace Decimal128.Internal;
 
 internal static class D48Decide
 {
-    // True if a value R = coeff*10^qExp, known only to within +-e units of its last
+    // True if a value R = coeff*10^qExp, known only to within +/-e units of its last
     // digit, could round differently into decimal128 than R itself: the digits that
-    // rounding drops (to 34 digits, or further in the subnormal range) lie within e of
-    // 0, of half a unit, or of a whole unit. e == 0 means R is exact.
+    // rounding drops (to 34 digits, or further in the subnormal range) lie within e
+    // of 0, of half a unit, or of a whole unit. e == 0 means R is exact.
     //
-    // The unit 10^drop is never built as a value (D-4): each comparison against it is
-    // cmp_int_320_pow10. tail >= unit - e <=> tail + e >= 10^drop, and (the unit is
+    // The unit 10^drop is never built as a value (D-4): each comparison against it
+    // is cmp_int_320_pow10. tail >= unit - e <=> tail + e >= 10^drop, and (the unit is
     // even) |tail - unit/2| <= e <=> 2*tail - 2e <= 10^drop <= 2*tail + 2e.
     public static bool d48_ambiguous(U320 coeff, int qExp, U320 e)
     {
@@ -49,8 +49,8 @@ internal static class D48Decide
     }
 
     // Emit an exact result c*10^q (c with trailing zeros stripped) at the exponent
-    // closest to `preferred`: pad zeros toward it, at most to 34 digits and not below
-    // Etiny (IEEE 754-2019 §5.2 / the D128 ops' preferred-exponent rule).
+    // closest to `preferred`: pad zeros toward it, at most to 34 digits and not
+    // below Etiny (IEEE 754-2019 Section 5.2 / the D128 ops' preferred-exponent rule).
     public static d128 d48_exactWithPreferred(bool sign, U128 cIn, int qIn, int preferred, Round rounding, context? ctxnull)
     {
         U128 c = cIn;
@@ -95,13 +95,13 @@ internal static class D48Decide
     public static d128 d48_onePlusTiny(bool positive, Round rounding, context? ctxnull)
         => d48_nudge_320(false, 0, new U320(1L), positive, rounding, ctxnull);
 
-    // round(v ± tiny) for an exact value v = ±coeff·10^qExp (coeff != 0, below
-    // 10^77): v moved toward +∞ (`up`) or −∞ by less than any ulp, rounded once into
-    // decimal128, Inexact (LogP1ExpM1WorkOrder.md §3, the nudge helper;
+    // round(v +/- tiny) for an exact value v = +/-coeff*10^qExp (coeff != 0, below
+    // 10^77): v moved toward +inf (`up`) or -inf by less than any ulp, rounded once into
+    // decimal128, Inexact (LogP1ExpM1WorkOrder.md Section 3, the nudge helper;
     // d48_onePlusTiny is v = 1). v may be a decimal128 point, a midpoint, or any
     // other value. coeff is first scaled to at least 35 digits, so the final round
     // always drops a digit; the tiny is then a residue below coeff's last digit:
-    // magnitude up is coeff + (0, ½), magnitude down (coeff − 1) + (½, 1).
+    // magnitude up is coeff + (0, 1/2), magnitude down (coeff - 1) + (1/2, 1).
     public static d128 d48_nudge_320(bool sign, int qExp, U320 coeffIn, bool up, Round rounding, context? ctxnull)
     {
         U320 c = coeffIn;

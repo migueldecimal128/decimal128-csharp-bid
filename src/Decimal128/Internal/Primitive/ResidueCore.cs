@@ -12,12 +12,15 @@ namespace Decimal128.Internal;
 
 internal static class ResidueCore
 {
+    // Merges two residues from a single quantity (left = the higher-order
+    // truncation).
     public static Residue residueMerge(Residue leftResidue, Residue rightResidue)
     {
         verify("", ((int)leftResidue | (int)rightResidue) <= 3);
         return (Residue)(((int)leftResidue | (int)rightResidue >> 1 | (int)rightResidue & 1) & 3);
     }
 
+    // The residue of the additive inverse (subtraction) of a value.
     public static Residue residueSubtractionInverse(Residue residue)
     {
         verify("", (int)residue <= 3);
@@ -25,6 +28,7 @@ internal static class ResidueCore
         return (Residue)((inverseMap >> ((int)residue << 2)) & 0x3);
     }
 
+    // Residue of a 256-bit remainder against a 256-bit divisor.
     public static Residue residueFromRemainderDivisor_256(U256 remainder, U256 divisor)
     {
         if ((remainder.dw3 >> 63) == 0)
@@ -41,6 +45,7 @@ internal static class ResidueCore
         return Residue.GT_HALF;
     }
 
+    // Residue of truncating an entire decade (all digitLen digits) from a value.
     public static Residue residueFromDecadeWithDigitLen_128(long dw0, long dw1, int digitLen)
     {
         if (digitLen >= 0 && digitLen <= 38)

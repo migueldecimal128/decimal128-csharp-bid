@@ -17,6 +17,8 @@ namespace Decimal128.Internal;
 
 internal static class DivPow10
 {
+    // x / 10^pow10 with the residue of the discarded digits. Tolerant entry point:
+    // pow10 in 0...13000, in any relation to digitLen(x).
     public static quot128Residue div_128_pow10_checked_q128res(U128 x, int pow10)
     {
         verify("", pow10 >= 0 && pow10 <= 13000);
@@ -41,6 +43,8 @@ internal static class DivPow10
         return new quot128Residue(0, 0, res);
     }
 
+    // x / 10^pow10 with the residue of the discarded digits. Requires 1 <= pow10 <
+    // digitLen(x).
     public static quot128Residue div_128_pow10_q128res(U128 x, int pow10)
     {
         verify("", pow10 >= 1 && pow10 < digitLen_int_128(x.dw0, x.dw1));
@@ -83,6 +87,7 @@ internal static class DivPow10
         return new quot256Residue(0, 0, 0, 0, res);
     }
 
+    // currently only used by AddWide
     public static quot256Residue div_256_pow10_q256res(U256 x, int pow10)
     {
         int pow10Remaining = pow10;

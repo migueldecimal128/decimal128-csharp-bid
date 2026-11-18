@@ -100,8 +100,9 @@ internal static class D128ArithAdd
 
     public static d128 d128_add_ctx(d128 x, d128 y, context ctx) => d128_add_rnd_ctxnull(x, y, ctx.round, ctx);
 
-    // Fast entry: same sign and exponent with a sum that fits in 112 bits returns
-    // inline (no rounding); every other case tail-calls the cold slow entry.
+    // Fast entry: same sign and exponent, and a coefficient sum that fits in 112
+    // bits, returns directly (no rounding, no flags). Every other case tail-calls
+    // the out-of-line d128_add_slow_rnd_ctxnull.
     public static d128 d128_add_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         long xHi49 = d128_hi49(x);
@@ -123,23 +124,23 @@ internal static class D128ArithAdd
         return d128_add_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    // Cold entry. Two proof gates up front, then a finite ladder that runs on
-    // PROVEN-canonical operands with no classifier on the path:
-    //   1. specials gate — isSpecialTerm on either sae routes every IEEE
-    //      special AND every Case B pattern to the cold handler; what falls
-    //      through is finite Case A.
-    //   2. per-operand magnitude fold — hi49 < 2^48 ⟺ coefficient < 2^112
-    //      < 10^34 ⟹ canonical. The fold is conservative: its fail set mixes
-    //      genuinely oversized patterns (≥ 10^34, treat-as-zero) with the
-    //      canonical top of the 34-digit range ([2^112, 10^34)); the
-    //      addLargeCoeff arm disambiguates with the exact compare. P-fin never
-    //      fails the fold; P-max fails it routinely, so that arm stays a
-    //      compare-and-rejoin, not a second ladder.
-    // Past both gates the finite machinery needs no d128_canonicalized calls
-    // and no Case B handling — that is this entry's entire point.
+    // Slow entry: the non-finite, zero, and general finite-nonzero cases. Kept out
+    // of line so the fast entry stays small.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 d128_add_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
+        // Two proof gates up front, then a finite ladder that runs on PROVEN-canonical
+        // operands with no classifier on the path: (1) specials gate -- isSpecialTerm on
+        // either sae routes every IEEE special AND every Case B pattern to the cold
+        // handler; what falls through is finite Case A. (2) per-operand magnitude fold
+        // -- hi49 < 2^48 <=> coefficient < 2^112 < 10^34 => canonical. The fold is
+        // conservative: its fail set mixes genuinely oversized patterns (>= 10^34,
+        // treat-as-zero) with the canonical top of the 34-digit range ([2^112, 10^34));
+        // the addLargeCoeff arm disambiguates with the exact compare. P-fin never fails
+        // the fold; P-max fails it routinely, so that arm stays a compare-and-rejoin,
+        // not a second ladder. Past both gates the finite machinery needs no
+        // d128_canonicalized calls and no Case B handling -- that is this entry's entire
+        // point.
         long xSae = d128_qExpAndSignBit(x);
         long ySae = d128_qExpAndSignBit(y);
         if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
@@ -178,6 +179,10 @@ internal static class D128ArithAdd
         return addFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
+    // Finite-nonzero + finite-nonzero add core: nearly aligned operands are
+    // aligned exactly, the rest go to the unaligned kernels. Subtract delegates
+    // here through subtract(x, y) = add(x, negate(y)), so it is module-internal
+    // rather than file-private.
     internal static d128 addFnzFnz_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         int qAligned = Math.Min(d128_qExp(x), d128_qExp(y));
@@ -332,6 +337,9 @@ internal static class D128ArithAdd
         return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MAGNITUDE_SUBTRACTION_OF_INFINITIES, d128.D128_QNAN0);
     }
 
+    // Lowers x's exponent toward otherExp by scaling its coefficient up into the
+    // free digits, exactly (the value is unchanged). Returns x unchanged when
+    // there is no headroom or otherExp >= qExp(x). Shared with fma.
     public static d128 preferMinimumQExp_exact(d128 x, int otherExp)
     {
         bool xSign = d128_signFlag(x);

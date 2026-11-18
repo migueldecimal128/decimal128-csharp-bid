@@ -161,6 +161,9 @@ internal static class PrimitiveTables
 
     // --- read surface ---
 
+    // Region A -- 10^p (p <= 38), read as its (lo, hi) long dwords for the
+    // core-facing surface. The index is masked with POW10_BCE so the read is
+    // provably in-bounds (BCE); for in-contract p the mask is a no-op.
     public static long pow10_128_dw0(int p)
     {
         verify("", p <= 38);
@@ -173,8 +176,12 @@ internal static class PrimitiveTables
         return (long)(ulong)(POW10[p & POW10_BCE] >> 64);
     }
 
+    // Region B -- 10^(39+i) as its four dwords dw0..dw3, ascending. `i` is the
+    // 0-based index into the region (i = p - 39), so core call sites need no edits.
     public static long pow10_256_dw0(int i)
     {
+        // Storage: a (lo128, hi128) UInt128 pair at POW10_QUAD_BASE + (i << 1); dw0/dw1
+        // are the lo128 halves, dw2/dw3 the hi128 halves.
         return (long)(ulong)POW10[(POW10_QUAD_BASE + (i << 1)) & POW10_BCE];
     }
 
@@ -267,18 +274,25 @@ internal static class PrimitiveTables
         return POW10_320[(i & POW10_320_BCE) * 5 + 4];
     }
 
+    // POW5_64 region -- 5^p (p <= 13) as a single long limb (5^13 < 2^31, so the
+    // sign bit is always clear).
     public static long pow5_64(int p)
     {
         verify("", p <= 13);
         return POW5_64[p & POW5_BCE];
     }
 
-    // pow10U128 is the whole 10^p value as a U128 (p <= 38).
+    // Whole-value read of table ENTRY e as a U128. Region-A entries are 10^e;
+    // Region-B entries are the lo128/hi128 halves of 10^(39 + (e - 39)/2).
     public static U128 pow10U128(int p)
     {
         return new U128(POW10[p & POW10_BCE]);
     }
 
+    // The FNZ/canonical coefficient bound predicates over 10^34, the seam form of
+    // Core's `coeff < 10^34` / `coeff >= 10^34`. Naming follows isZero_bool_128. Non-verify Core reads the dword
+    // surface, so the body does too. No fixed _38 pair was added: the general
+    // cmp_int_128x128_pow10 (below) serves the 10^38 and variable-power compares (D40).
     public static bool isLt_pow10_34_bool_128(long dw0, long dw1)
     {
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(34), pow10_128_dw1(34)) < 0;
@@ -289,6 +303,9 @@ internal static class PrimitiveTables
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(34), pow10_128_dw1(34)) >= 0;
     }
 
+    // Core's `cmp(coeff, 10^p)` against the POW10 table, with both dword lookups
+    // folded into the Primitive layer so Core carries no table reads. Returns the
+    // cmp_int_128x128 sign code (<0 / 0 / >0); Core applies the relational test.
     public static int cmp_int_128x128_pow10(long dw0, long dw1, int p)
     {
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(p), pow10_128_dw1(p));

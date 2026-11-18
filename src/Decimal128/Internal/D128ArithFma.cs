@@ -27,6 +27,8 @@ namespace Decimal128.Internal;
 
 internal static class D128ArithFma
 {
+    // `d128_fma_rnd_ctxnull` is the general body; the `_tte` (bare), `_rnd`,
+    // and `_ctx` forms are thin specializations.
     public static d128 d128_fma_rnd_ctxnull(d128 x, d128 y, d128 a, Round rounding, context? ctxnull)
     {
         U256 prod = mul_256_128x128(d128_coeffLo64(x), d128_hi49(x), d128_coeffLo64(y), d128_hi49(y));
@@ -122,6 +124,11 @@ internal static class D128ArithFma
             zeroSign, rounding, ctxnull);
     }
 
+    // NaN propagation across three operands. sNaN priority: if any operand is
+    // sNaN, signal invalid-op and pick an sNaN to quiet; otherwise pick the
+    // first qNaN in (x, y, a) order. IEEE 754 also requires invalid-op to be
+    // raised if the product would have been 0*INF, even when a NaN is being
+    // propagated.
     private static d128 fmaNanOperand_ctxnull(d128 x, d128 y, d128 a, context? ctxnull)
     {
         bool hasSNAN = d128_isSNAN(x) || d128_isSNAN(y) || d128_isSNAN(a);
@@ -172,6 +179,8 @@ internal static class D128ArithFma
         return quieted;
     }
 
+    // Product is zero (x or y is ZER, both finite). a is FIN. Determine the
+    // signed-zero or scaled-FNZ result per IEEE 754.
     private static d128 fmaZeroProd_ctxnull(d128 x, d128 y, d128 a, Round rounding, context? ctxnull)
     {
         bool prodSign = d128_signFlag(x) != d128_signFlag(y);
@@ -196,12 +205,16 @@ internal static class D128ArithFma
         return a;
     }
 
+    // Product is infinite. a is FIN. The product dominates; result is the
+    // signed infinity.
     private static d128 fmaInfProdCtx(bool infSign, d128 a)
     {
         verify("", !d128_isNAN(a) && d128_isFIN(a));
         return d128_infinity(infSign);
     }
 
+    // FNZ * FNZ + (signed zero). Result equals the product with preferred-
+    // exponent rule: result qExp = min(prodQ, aQ) when achievable.
     private static d128 fmaFnzFnzZer_ctxnull(bool prodSign, int prodQ, U128 prodHi, U128 prodLo, d128 a, Round rounding, context? ctxnull)
     {
         U256 prodU256 = new U256(prodLo.dw0, prodLo.dw1, prodHi.dw0, prodHi.dw1);
@@ -245,6 +258,9 @@ internal static class D128ArithFma
     // right with a residue, which keeps the far-addend case on finalize's 128-bit path.
     private const int FMA_EXACT_ALIGN_DIGITS = 69;
 
+    // Like-sign path. Result magnitude is |m| + |n| >= |m|.
+    // shiftLeft cap = max(0, targetDigits - m.digitLen()). Truncated bits of n
+    // are at most half an ULP at qAlign, absorbed by residue.
     private static d128 addWideAndFinalizeLikeSign_rnd_ctxnull(bool sign, int mQ, U256 mCoeff, int nQ, U256 nCoeff, Round rounding, context? ctxnull)
     {
         int qDelta = mQ - nQ;

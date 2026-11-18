@@ -11,6 +11,9 @@ namespace Decimal128.Internal;
 
 internal static class U256DivRem64
 {
+    // Returns `(x / y0, x % y0)` -- the simple-division unit
+    // (PrimitiveLayer.md D3, Section 4.4), full 256/64 quotient and 64-bit
+    // remainder, divisor nonzero.
     public static quot256Rem64 divRem_q256r64_256x64(long xDw0, long xDw1, long xDw2, long xDw3, long y0)
     {
         ulong d = (ulong)y0;
@@ -54,7 +57,13 @@ internal static class U256DivRem64
         return divRem256by64(x.dw0, x.dw1, x.dw2, x.dw3, y0);
     }
 
-    // divRem256by64 is the Möller–Granlund Alg. 4 path.
+    // Moller-Granlund Algorithm 4 division: U256 / ulong, base 2^64, for the
+    // 33-64-bit-divisor strategy of `divRem_q256r64_256x64`. One reciprocal build
+    // (`vReciprocal_64_64_mg`) + four DIV2BY1 steps replace the four serial
+    // hardware divides -- no per-limb hardware divide, no Knuth machinery.
+    // Module-internal (not Core-facing), so Core reaches 256/64 only through the
+    // canonical dispatcher. Precondition: 33-64-bit divisor (`y >> 32 != 0`), so
+    // the normalization shift <= 31 and the top normalized limb `u4 < dn`.
     public static quot256Rem64 divRem256by64(long xDw0, long xDw1, long xDw2, long xDw3, long y)
     {
         ulong x0 = (ulong)xDw0;

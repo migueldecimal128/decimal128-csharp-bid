@@ -129,6 +129,8 @@ internal static class D128MinMax
         return d128.d128_quieted(y);
     }
 
+    // Signed numeric compare for min/max. Returns -1/0/1. Assumes no NaN.
+    // Treats +0 == -0. Cohort differences yield 0.
     private static int compareNumericSigned(d128 x, d128 y)
     {
         verify("", !d128.d128_isNAN(x) && !d128.d128_isNAN(y));
@@ -199,6 +201,7 @@ internal static class D128MinMax
         return -1;
     }
 
+    // Unsigned magnitude compare for min/max. Returns -1/0/1. Assumes no NaN.
     private static int compareNumericMagnitude(d128 x, d128 y)
     {
         verify("", !d128.d128_isNAN(x) && !d128.d128_isNAN(y));

@@ -46,10 +46,14 @@ internal static class D128Pown
     private const int POWN_QEXP_UNDER = -6250;
 
     // --- ladder ---
+
     public static d128 d128_pown_tte(d128 x, int n) => d128_pown_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_pown_rnd(d128 x, int n, Round rnd) => d128_pown_rnd_ctxnull(x, n, rnd, null);
     public static d128 d128_pown_ctx(d128 x, int n, context ctx) => d128_pown_rnd_ctxnull(x, n, ctx.round, ctx);
 
+    // IEEE 754-2019 Section 9.2 pown(x, n): x raised to a signed integer power.
+    // Correctly rounded, except within the documented 1-ulp gap
+    // (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_pown_rnd_ctxnull(d128 x, int n, Round rounding, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -75,6 +79,7 @@ internal static class D128Pown
     }
 
     // --- special classes ---
+
     private static d128 pownINF(d128 x, int n)
     {
         bool resultSign = d128_signFlag(x) && (n & 1) != 0;
@@ -168,9 +173,9 @@ internal static class D128Pown
 
     // --- D48-base bodies (shared with compound, CompoundD48OnePlusXWorkOrder.md CX-2) ---
 
-    // Left-to-right binary exponentiation m^n (n >= 1; n = 1 returns m) in the
-    // 48-digit D48 domain. Stops at the first guard-band crossing and returns that
-    // value: the caller tests d48_qExp against POWN_QEXP_OVER / POWN_QEXP_UNDER.
+    // Left-to-right binary exponentiation m^n (n >= 1) in the 48-digit D48 domain.
+    // Stops at the first guard-band crossing and returns that value: the caller
+    // tests d48_qExp against POWN_QEXP_OVER / POWN_QEXP_UNDER.
     internal static D48 pown_d48Ladder(D48 m, long n)
     {
         if (n == 1L) { return m; }   // the top-bit shift needs n >= 2
@@ -220,7 +225,9 @@ internal static class D128Pown
         return D48Decide.d48_forceInexact(r, ctxnull);
     }
 
-    // log1p(ε) = ε·Σ (−1)^(k+1)·ε^(k−1)/k, Horner in D48 (10 terms) for |ε| < 10^-5.
+    // log1p(eps) for |eps| < 10^-5: eps*sum (-1)^(k+1)*eps^(k-1)/k, Horner in D48. Ten terms
+    // reach 48 digits relative to eps however small eps is; the general
+    // d48_logMagnitude is only absolutely accurate near 1.
     internal static D48 d48_log1pSeries(D48 eps)
     {
         D48[] w = D48_LOG1P_WEIGHTS;
@@ -255,22 +262,23 @@ internal static class D128Pown
         return true;
     }
 
+    // Clamps an exponent to +/-10^9; finalize turns it into the overflow or
+    // underflow it stands for.
     private static int saturate(long v)
     {
         return (int)System.Math.Max(-1_000_000_000L, System.Math.Min(1_000_000_000L, v));
     }
 
-    // Exact 1/x^m (m >= 1) when it exists in decimal128, else null. Strip x's trailing
-    // zeros: x = c'*10^e. 1/x^m is a terminating decimal iff c' = 2^a or 5^b (or 1), and
-    // fits 34 digits iff a*m <= 48 (5^48 < 10^34) or b*m <= 112 (2^112 < 10^34). The
-    // result takes the exponent closest to the preferred n*Q(x). m is |n| as a long
-    // (CS-9: up to 2^31).
+    // Exact 1/x^m (m >= 1) when it exists in decimal128, else nil. Strip x's
+    // trailing zeros: x = c'*10^e. 1/x^m is a terminating decimal iff c' = 2^a or
+    // 5^b (or 1), and fits 34 digits iff a*m <= 48 (5^48 < 10^34) or b*m <= 112
+    // (2^112 < 10^34). The result takes the exponent closest to the preferred n*Q(x).
     private static d128? pownNegativeExact(d128 x, long m, Round rounding, context? ctxnull) =>
         pown_negativeExactCoeff(d128_signFlag(x), d128_u128(x).Value, d128_qExp(x), d128_qExp(x), m, rounding, ctxnull);
 
-    // pownNegativeExact on a value +-c*10^qExp (m >= 1); an exact result takes the
-    // exponent nearest -m*preferredBaseQExp (the base's quantum exponent before any
-    // trailing zeros were stripped).
+    // pownNegativeExact on a value c*10^qExp with sign `xSign` (m >= 1); an exact
+    // result takes the exponent nearest -m*`preferredBaseQExp` (the base's quantum
+    // exponent before any trailing zeros were stripped).
     internal static d128? pown_negativeExactCoeff(bool xSign, System.UInt128 c, int qExp, int preferredBaseQExp, long m,
                                                   Round rounding, context? ctxnull)
     {
@@ -318,7 +326,7 @@ internal static class D128Pown
 
     // --- exact builders ---
 
-    /// ±1 carrying quantum exponent `qExp` (in [-33, 0]); coefficient is 10^(-qExp).
+    /// +/-1 carrying quantum exponent `qExp` (in [-33, 0]); coefficient is 10^(-qExp).
     internal static d128 d128_oneWithQExp(bool sign, int qExp)
     {
         int p = -qExp;
@@ -326,7 +334,8 @@ internal static class D128Pown
         return d128.d128Pack(sign, qExp, coeff.dw0, coeff.dw1);
     }
 
-    /// ±10^n with the preferred cohort exponent `preferredQExp`.
+    /// +/-10^n with the preferred cohort exponent `preferredQExp`; `finalize` clamps
+    /// the exponent into range / overflows in the large-n branch.
     private static d128 tenPowN(bool sign, int n, int preferredQExp, Round rounding, context? ctxnull)
     {
         int coeffExp = n - preferredQExp;

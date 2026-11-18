@@ -27,22 +27,44 @@ namespace Decimal128.Internal;
 
 internal static class D128NextUpDown
 {
+    // The largest finite magnitude, (10^34 - 1) * 10^6111, with the given sign
+    // (also finalize's overflow saturation value).
     public static d128 maxFiniteMagnitude(bool sign)
     {
         U128 c = sub_128_128x128(pow10_128_dw0(34), pow10_128_dw1(34), 1, 0);
         return d128.decimalFNZ_128(sign, 6111, c.dw0, c.dw1);
     }
 
+    // The smallest finite (subnormal) magnitude, 1 * 10^-6176, with the given
+    // sign.
     public static d128 minFiniteMagnitude(bool sign)
     {
         return d128.decimalFNZ_64x64(sign, -6176, 1, 0);
     }
 
+    // Returns the smallest representable value greater than `x`.
+    // IEEE 754-2019 Section 5.3.1 `nextUp`.
+    //
+    // - For finite values, walks one ulp toward +inf.
+    // - `+inf` returns `+inf`; `-inf` returns the most-negative finite.
+    // - `+0` and `-0` return the smallest positive subnormal.
+    // - A quiet NaN is returned unchanged.
+    // - A signaling NaN is quieted; under a context, `invalidOperation`
+    //   is signaled. Under Quiet (`ctx == nil`), no flag is raised.
     public static d128 d128_nextUp_ctxnull(d128 x, context? ctxnull)
     {
         return nextUpOrDown_ctxnull(x, true, ctxnull);
     }
 
+    // Returns the largest representable value smaller than `x`.
+    // IEEE 754-2019 Section 5.3.1 `nextDown`.
+    //
+    // - For finite values, walks one ulp toward -inf.
+    // - `-inf` returns `-inf`; `+inf` returns the most-positive finite.
+    // - `+0` and `-0` return the smallest negative subnormal magnitude.
+    // - A quiet NaN is returned unchanged.
+    // - A signaling NaN is quieted; under a context, `invalidOperation`
+    //   is signaled. Under Quiet (`ctx == nil`), no flag is raised.
     public static d128 d128_nextDown_ctxnull(d128 x, context? ctxnull)
     {
         return nextUpOrDown_ctxnull(x, false, ctxnull);
@@ -93,6 +115,7 @@ internal static class D128NextUpDown
         return signalSNanOperandFound_quiet(x);
     }
 
+    // Walk one ulp away from zero (increase magnitude).
     private static d128 nextFnzAwayFromZero(d128 x)
     {
         verify("", d128.d128_isFNZ(x));
@@ -124,6 +147,7 @@ internal static class D128NextUpDown
         return d128.decimalFNZ_128(signX, qExp, coeff.dw0, coeff.dw1);
     }
 
+    // Walk one ulp toward zero (decrease magnitude).
     private static d128 nextFnzTowardZero(d128 x)
     {
         verify("", d128.d128_isFNZ(x));

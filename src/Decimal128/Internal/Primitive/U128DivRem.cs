@@ -8,9 +8,12 @@ namespace Decimal128.Internal;
 
 internal static class U128DivRem
 {
-    // divRem_q128r64_128x64 returns (x / y, x % y) for a 64-bit divisor; y nonzero.
+    // Returns `(x / y, x % y)` for a 64-bit divisor; `y` nonzero.
     public static quot128Rem64 divRem_q128r64_128x64(long xDw0, long xDw1, long y)
     {
+        // Fast/slow split: the one-word dividend arm is a single hardware divide with no
+        // tuple construction, so it inlines cheaply everywhere; the two-word arm compiles
+        // standalone instead of half-inlining into a budget-exhausted caller.
         Verify.demand("division by zero", y != 0);
         UInt128 x = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
         ulong d = (ulong)y;
@@ -18,16 +21,16 @@ internal static class U128DivRem
         return new quot128Rem64((long)(ulong)q, (long)(ulong)(q >> 64), (long)(ulong)r);
     }
 
-    // divRem_q128r64_192x64 returns (x / y, x % y) for a 192-bit dividend
-    // (xDw2:xDw1:xDw0) and a 64-bit divisor, when the quotient fits 128 bits
-    // (PrimitiveLayer.md D54). Precondition: xDw2 <u y, which is exactly that bound
-    // and also excludes y == 0. Two quotient words, high first. y < 2^32: four native
-    // 64-bit divides on 32-bit chunks; otherwise one M&G reciprocal build + two
-    // DIV2BY1 steps. (M&G alone regressed P-gen here: the reciprocal build is a
-    // software UInt128 divide; two chained UInt128.DivRem measured slower still.)
+    // Returns `(x / y, x % y)` for a 192-bit dividend `(xDw2:xDw1:xDw0)` and a 64-bit
+    // divisor, when the quotient fits 128 bits (PrimitiveLayer.md D54). Precondition:
+    // `xDw2 <u y`, which is exactly that bound and also excludes `y == 0`. Two quotient
+    // words, high first: one M&G reciprocal build + two DIV2BY1 steps.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static quot128Rem64 divRem_q128r64_192x64(long xDw0, long xDw1, long xDw2, long y)
     {
+        // y < 2^32 takes four native 64-bit divides on 32-bit chunks instead (M&G alone
+        // regressed P-gen there: the reciprocal build is a software UInt128 divide; two
+        // chained UInt128.DivRem measured slower still).
         Verify.verify("quotient exceeds 128 bits", (ulong)xDw2 < (ulong)y);
         ulong d = (ulong)y;
         ulong x0 = (ulong)xDw0, x1 = (ulong)xDw1, x2 = (ulong)xDw2;
@@ -60,7 +63,7 @@ internal static class U128DivRem
         return new quot128Rem64(s0.quotDw0, s1.quotDw0, (long)((ulong)s0.remDw0 >> shift));
     }
 
-    // divRem_q128r128_128x128 returns (x / y, x % y); y nonzero.
+    // Returns `(x / y, x % y)`; `y` nonzero (D15).
     public static quot128Rem128 divRem_q128r128_128x128(long xDw0, long xDw1, long yDw0, long yDw1)
     {
         UInt128 x = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;

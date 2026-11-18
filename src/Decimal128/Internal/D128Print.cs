@@ -21,6 +21,7 @@ internal static class D128Print
     public const int FORMAT_ENGINEERING = 2;      // scientific, exponent a multiple of 3
     public const int FORMAT_COEFFICIENT_QEXP = 3; // raw coefficient × 10^qExp
 
+    // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles.
     public static string d128_format(d128 x, int formatStyle)
     {
         return d128ToString(x, formatStyle);

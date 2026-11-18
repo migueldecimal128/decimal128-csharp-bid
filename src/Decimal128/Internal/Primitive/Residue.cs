@@ -48,12 +48,18 @@ internal static class ResidueClassify
 
     private const int digitResidueMap = 0b11_11_11_11_10_01_01_01_01_00;
 
+    // Residue of a single discarded decimal digit: 0 -> EXACT, 1-4 -> LT_HALF, 5
+    // -> HALF, 6-9 -> GT_HALF.
     public static Residue residueFromDecimalDigit(int digit)
     {
         verify("", digit < 10);
         return (Residue)((digitResidueMap >> (digit << 1)) & 3);
     }
 
+    // Residue of the remainder of a truncating division. The divPow10 kernels
+    // classify in place and return Quot*Residue directly (the D17 shape). The
+    // _pow10 forms look up the 10^pow10 divisor; the _divisor forms take an
+    // arbitrary divisor (also used by Core's general-division residue).
     public static Residue residueFromRemainderPow10_64(long remainder, int pow10)
     {
         return residueFromRemainderDivisor_64(remainder, PrimitiveTables.pow10_128_dw0(pow10));
@@ -76,6 +82,7 @@ internal static class ResidueClassify
         return Residue.GT_HALF;
     }
 
+    // Residue of a 128-bit remainder against 10^pow10.
     public static Residue residueFromRemainderPow10_128(long remDw0, long remDw1, int pow10)
     {
         verify("", pow10 >= 0 && pow10 <= 38);

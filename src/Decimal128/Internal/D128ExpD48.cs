@@ -37,8 +37,8 @@ internal readonly struct Scaled
 
 internal static class D128ExpD48
 {
-    // exp(x) = z*10^n via range reduction + [12/12] Padé of r/8 + three squarings. The
-    // caller has checked sciExp(x) < 6, so n = round(x/ln10) is small.
+    // exp(x) = z*10^n via range reduction + [12/12] Pade of r/8 + three squarings.
+    // The caller has checked sciExp(x) < 6, so n = round(x/ln10) is small.
     public static Scaled expScaled_d48(d128 x)
     {
         D48 xd = d48_fromD128(x, d128.d128_signFlag(x));
@@ -83,9 +83,10 @@ internal static class D128ExpD48
     // measured maximum on transc_truth.txt is 42 (D48BoundsTests); x250 slack.
     public static readonly U320 E_EXP_D48 = new U320(10_000L);
 
-    // +-exp(z)^8 scaled by 10^n, rounded once into decimal128; a non-special exp / exp10 /
-    // pow / rootn result is irrational, hence Inexact. `sign` is the result's sign: false
-    // except for rootn of a negative x (odd n).
+    // +/-exp(z)^8 scaled by 10^n, rounded once into decimal128; a non-special exp /
+    // exp10 / pow / large-n pown result is irrational, hence Inexact. `sign` is the
+    // result's sign: false except for pown of a negative base to an odd large n
+    // (PownLargeNWorkOrder.md LN-5).
     public static d128 finalizeScaled(bool sign, D48 e, int n, Round rounding, context? ctxnull)
     {
         d128 result = finalize_256_ctxnull(sign, d48_qExp(e) + n, new U256(e.coeffDw0, e.coeffDw1, e.coeffDw2, 0L),
@@ -98,8 +99,8 @@ internal static class D128ExpD48
         return d48_ambiguous(d48_u320(s.z), d48_qExp(s.z) + s.n, e);
     }
 
-    // +-10^xd when it needs no kernel: an exact integer power, or certain overflow /
-    // underflow. null otherwise. `sign` as for finalizeScaled.
+    // +/-10^xd when it needs no kernel: an exact integer power, or certain overflow /
+    // underflow. nil otherwise. `sign` as for finalizeScaled.
     public static d128? exp10Trivial(bool sign, D48 xd, Round rounding, context? ctxnull)
     {
         long l = d48_toLongOrMin(xd);

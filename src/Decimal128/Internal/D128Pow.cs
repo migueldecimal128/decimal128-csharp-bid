@@ -27,10 +27,17 @@ internal static class D128Pow
     private const int Q_TINY = -6176;
 
     // --- ladder ---
+
     public static d128 d128_pow_tte(d128 x, d128 y) => d128_pow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_pow_rnd(d128 x, d128 y, Round rnd) => d128_pow_rnd_ctxnull(x, y, rnd, null);
     public static d128 d128_pow_ctx(d128 x, d128 y, context ctx) => d128_pow_rnd_ctxnull(x, y, ctx.round, ctx);
 
+    // IEEE 754-2019 Section 9.2 pow(x, y): x raised to a decimal power. An integer
+    // y delegates to pown (or, beyond 32 bits, to powHugeIntegerY); the
+    // finite-nonzero core computes x^y = 10^(y * log10(x)) in D48 with one final
+    // rounding, then applies the GDAS preferred exponent floor(y * Q(x)).
+    // Correctly rounded, except within the documented 1-ulp gap
+    // (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_pow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         x = d128_canonicalized(x); // classify at entry (work order §2)
@@ -85,7 +92,7 @@ internal static class D128Pow
     }
 
     // pow(x, y) for an integer y outside pown's int window (|y| >= 2^31): x's sign
-    // survives iff y is odd (IEEE 754-2019 §9.2.1); ±0 and ±1 take pown's cohorts.
+    // survives iff y is odd (IEEE 754-2019 Section 9.2.1); +/-0 and +/-1 take pown's cohorts.
     // A finite non-zero |x| != 1 goes through powFromD48 with the result's sign; the
     // result is never an exact decimal128 (PowHugeIntegerExponentWorkOrder.md HY-3).
     private static d128 powHugeIntegerY(d128 x, d128 y, Round rounding, context? ctxnull)
@@ -119,6 +126,7 @@ internal static class D128Pow
 
     // --- special classes (non-integer y) ---
 
+    // pow(+/-0, y), y finite non-integer. Sign is always positive (y can't be odd).
     private static d128 powZerFnz(d128 y, context? ctxnull)
     {
         if (d128_signFlag(y))
@@ -128,6 +136,7 @@ internal static class D128Pow
         return d128_zero(false, 0);                         // y>0 -> +0
     }
 
+    // pow(+/-inf, y), y finite non-integer.
     private static d128 powInfFnz(d128 y)
     {
         if (d128_signFlag(y))
@@ -137,6 +146,7 @@ internal static class D128Pow
         return D128_POS_INFINITY;                           // y>0 -> +inf
     }
 
+    // pow(x, +/-inf), x finite non-zero or +/-inf.
     private static d128 powFnzInf(d128 x, d128 y)
     {
         if (d128_isFNZ(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0)
@@ -182,15 +192,15 @@ internal static class D128Pow
         return (int)System.Math.Max(System.Math.Min(l, (long)Q_MAX), (long)Q_TINY);
     }
 
-    // pow(x, y) = 10^u, u = y*log10(x), over D48, rounded once. The D48 bound grows with
-    // |u|: log10(x)'s relative error ~E_LOG_D48 units becomes an absolute error
-    // |u|*1e-44 in u, a relative error ~2.3*|u|*1e-44 of 10^u: < 1000*|u| units. An
-    // ambiguous result goes to the exact rules (powExact, then the tiny-argument rule);
-    // one they don't decide is rounded as is (the documented 1-ulp gap). `sign` is the
-    // result's sign (true only for a negative base to an odd huge integer y). `integerY`:
-    // y is an integer with |y| >= 2^31, so x^y is never an exact decimal128 -- no exact
-    // rules, and a D48 u that lands on an integer is still Inexact
-    // (PowHugeIntegerExponentWorkOrder.md HY-3).
+    // pow(x, y) = 10^u, u = y*log10(x), over D48, rounded once. The D48 bound grows
+    // with |u|: log10(x)'s relative error ~E_LOG_D48 units becomes an absolute error
+    // |u|*1e-44 in u, a relative error ~= 2.3*|u|*1e-44 of 10^u: < 1000*|u| units.
+    // An ambiguous result goes to the exact rules (powExact, then the tiny-argument
+    // rule); one they don't decide is rounded as is (the documented 1-ulp gap).
+    // `sign` is the result's sign (true only for a negative base to an odd huge
+    // integer y). `integerY`: y is an integer with |y| >= 2^31, so x^y is never an
+    // exact decimal128 -- no exact rules, and a D48 u that lands on an integer is
+    // still Inexact (PowHugeIntegerExponentWorkOrder.md HY-3).
     private static d128 powFromD48(d128 x, d128 y, int preferred, Round rounding, context? ctxnull,
                                    bool sign, bool integerY)
     {
@@ -237,14 +247,13 @@ internal static class D128Pow
 
     private static readonly UInt128 POW10_34 = new UInt128(0x0001_ED09_BEAD_87C0UL, 0x378D_8E64_0000_0000UL);
 
-    // x^y when it is exactly a decimal128 value (D48ZigPrototypeWorkOrder.md §6.7), for
-    // x > 0 and y not an integer; null otherwise. Write y = m/n in lowest terms
+    // x^y when it is exactly a decimal128 value (D48ZigPrototypeWorkOrder.md Section 6.7),
+    // for x > 0 and y not an integer; nil otherwise. Write y = m/n in lowest terms
     // (n = 2^a2*5^a5 >= 2) and x = 2^A*5^B*w with w coprime to 10. x^y is a finite
     // decimal iff n | A, n | B and w = r^n; then x^y = 2^(A*m/n)*5^(B*m/n)*r^m. For
     // w > 1, r >= 3 and r^m < 10^34 bound n and m by 71, and m must be positive (a
-    // negative power of r doesn't terminate). Integer operations only (UInt128 /
-    // Int128, as Swift; off the hot path); the result takes the exponent closest to
-    // `preferred` (pow's preferred exponent).
+    // negative power of r doesn't terminate). Integer operations only; the result
+    // takes the exponent closest to `preferred` (pow's preferred exponent).
     private static d128? powExact(d128 x, d128 y, int preferred, Round rounding, context? ctxnull)
     {
         int i;
@@ -362,10 +371,10 @@ internal static class D128Pow
         return (lo * lo * lo * lo * lo == v) ? lo : null;
     }
 
-    // floor(sqrt(v)) for a UInt128: the 320-bit isqrt takes <= 128-bit radicands on its
-    // 128-bit Newton path (Java's spelling).
+    // floor(sqrt(v)) for a U128, Newton from above.
     private static UInt128 isqrt_u128(UInt128 v)
     {
+        // The 320-bit isqrt takes <= 128-bit radicands on its 128-bit Newton path.
         U192 s = U320Isqrt.isqrt_320(new U320((long)(ulong)v, (long)(ulong)(v >> 64), 0L, 0L, 0L));
         return ((UInt128)(ulong)s.dw1 << 64) | (ulong)s.dw0;
     }

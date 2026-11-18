@@ -18,6 +18,9 @@ namespace Decimal128.Internal;
 
 internal static class D48AddSub
 {
+    // D48 add/subtract (ties-to-even, no flags). Mirrors D38AddSub: aligns
+    // operands by exponent, folding the smaller operand's shifted-out digits into a
+    // residue, then routes through d48_finalize_320. Intermediates are U320.
     public static D48 d48_add(D48 x, D48 y)
     {
         // A zero operand must short-circuit: the alignment paths would shift the
@@ -141,6 +144,7 @@ internal static class D48AddSub
         return D48_ZERO;
     }
 
+    // |m| - |s| with sign zSign, for qExp(m) != qExp(s) and |m| > |s|.
     public static D48 d48_subMagUnalignedFnzFnz(bool zSign, D48 m, D48 s)
     {
         verify("", d48_qExp(m) != d48_qExp(s));

@@ -21,10 +21,14 @@ internal static class D128Rootn
     private static readonly d128 D128_ROOTN_ONE = d128.d128_fromInt64(1);
 
     // --- ladder ---
+
     public static d128 d128_rootn_tte(d128 x, int n) => d128_rootn_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_rootn_rnd(d128 x, int n, Round rnd) => d128_rootn_rnd_ctxnull(x, n, rnd, null);
     public static d128 d128_rootn_ctx(d128 x, int n, context ctx) => d128_rootn_rnd_ctxnull(x, n, ctx.round, ctx);
 
+    // IEEE 754-2019 Section 9.2 rootn(x, n) = x^(1/n) for integer n != 0.
+    // Correctly rounded, except within the documented 1-ulp gap
+    // (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_rootn_rnd_ctxnull(d128 x, int n, Round rounding, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -157,12 +161,12 @@ internal static class D128Rootn
         return D128ExpD48.finalizeScaled(sign, s.z, s.n, rounding, ctxnull);
     }
 
-    // If y = cy*10^qy is exactly |x|^(1/n), return +-y at the exponent nearest the
-    // preferred floor(Q(x)/n) (RootnGeneralNWorkOrder.md RN-3); null otherwise. Integers
-    // only, with x and y stripped of trailing zeros: n > 0 needs qx = n*qy and cy^n = cx
-    // (cx < 10^34, so the power is abandoned once it passes cx); n < 0 needs
-    // cx*cy^|n| = 10^k with k = n*qy - qx, so both coefficients are 2^a*5^b and it reduces
-    // to exponent arithmetic.
+    // If y = cy*10^qy is exactly |x|^(1/n), return +/-y at the exponent nearest the
+    // preferred floor(Q(x)/n) (RootnGeneralNWorkOrder.md RN-3); nil otherwise. Integers
+    // only, with x and y stripped of trailing zeros: n > 0 needs qx = n*qy and
+    // cy^n = cx (cx < 10^34, so the power is abandoned once it passes cx); n < 0
+    // needs cx*cy^|n| = 10^k with k = n*qy - qx, so both coefficients are 2^a*5^b
+    // and it reduces to exponent arithmetic.
     private static d128? rootnExactGeneral(d128 x, int n, System.UInt128 cy, long qy, Round rounding, context? ctxnull)
     {
         var ys = stripTens(cy, (int)qy);
@@ -212,10 +216,10 @@ internal static class D128Rootn
 
     // --- D48 chain for power-of-two n (Swift D128Rootn.swift) ---
 
-    // x^(+-1/2^shifts) for x > 0 over D48, rounded once. The boundary test gates the
-    // exactness check (rootnExact); a result it doesn't decide is rounded as is, and is
-    // inexact. Error bound: each sqrt halves the error so far and adds 1/2 ulp (< 1 ulp
-    // in total), 1/z adds 1/2: under 1.5 units; 40 leaves wide slack.
+    // x^(+/-1/2^shifts) for x > 0 over D48, rounded once. The boundary test gates the
+    // exactness check (rootnExact); a result it doesn't decide is rounded as is, and
+    // is inexact. Error bound: each sqrt halves the error so far and adds 1/2 ulp (< 1
+    // ulp in total), 1/z adds 1/2: under 1.5 units; 40 leaves wide slack.
     private static d128 rootnChain_d48(d128 x, int shifts, bool invert, Round rounding, context? ctxnull)
     {
         D48 z = D128LogD48.d48_fromD128(x, false);
@@ -258,14 +262,13 @@ internal static class D128Rootn
         return (c == 1) ? (a, b) : null;
     }
 
-    // If y = candidate is exactly x^(+-1/2^shifts), return it at the exponent closest to
-    // the preferred one the D128 chain would give (sqrt: floor(Q/2) per step; 1/z:
-    // -Q(z)). Exact test in integers: y^(2^s) == x, or y^(2^s)*x == 1.
+    // If y = candidate is exactly x^(+/-1/2^shifts), return it at the exponent
+    // closest to the preferred one the D128 chain would give (sqrt: floor(Q/2) per step;
+    // 1/z: -Q(z)). Exact test in integers: y^(2^s) == x, or y^(2^s)*x == 1.
     //
-    // y^(2^s) == x needs the power to equal x's coefficient (< 2^113), so it is computed
-    // in 128 bits and abandoned on overflow; y^(2^s)*x = 10^k needs both stripped
-    // coefficients to be 2^a*5^b, which reduces it to exponent arithmetic. shifts is up
-    // to 31 (n = int.MinValue), so q*2^shifts and a*2^shifts are long (CS-9).
+    // y^(2^s) == x needs the power to equal x's coefficient (< 2^113), so it is
+    // computed in U128 and abandoned on overflow; y^(2^s)*x = 10^k needs both
+    // stripped coefficients to be 2^a*5^b, which reduces it to exponent arithmetic.
     private static d128? rootnExact(d128 x, int shifts, bool invert, d128 candidate, Round rounding, context? ctxnull)
     {
         int j;

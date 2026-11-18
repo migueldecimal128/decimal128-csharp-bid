@@ -11,12 +11,15 @@ namespace Decimal128.Internal;
 
 internal static class CalcBitLenDigitLen
 {
+    // Bit length of a non-negative Int; calcBitLenInt(0) == 0.
     public static int calcBitLenInt(int x)
     {
         verify("", x >= 0);
         return 32 - BitOperations.LeadingZeroCount((uint)x);
     }
 
+    // Decimal digit length of a small non-negative scalar (qExp etc.): the same
+    // (bitLen * 1233) >> 12 estimate plus one POW10 compare as the 128-bit form.
     public static int digitLen_int_32(int x)
     {
         verify("", x >= 0);
@@ -25,6 +28,8 @@ internal static class CalcBitLenDigitLen
         return calcDigitLen64(bitLen, x64);
     }
 
+    // Digit length of a 64-bit value given its bit length: the (bitLen * 1233) >>
+    // 12 estimate plus one unsigned POW10 compare.
     public static int calcDigitLen64(int bitLen, ulong x)
     {
         int loDigitCount = (bitLen * 1233) >> 12;

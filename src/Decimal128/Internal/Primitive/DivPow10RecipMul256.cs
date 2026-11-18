@@ -116,6 +116,9 @@ internal static class DivPow10RecipMul256
         acc2 += cOut;
     }
 
+    // Full 256x256 -> 512 product, M supplied as its two 128-bit limbs. A comba
+    // whose column accumulator never loses the carry of up to four 64x64 products:
+    // columns 0..3 of a 4-limb M = A*Mlo, columns 4..7 = A*Mhi, summed in place.
     public static (U256, U256) mul512_256x256(
         ulong a0, ulong a1, ulong a2, ulong a3,
         ulong m0, ulong m1, ulong m2, ulong m3)
@@ -168,14 +171,15 @@ internal static class DivPow10RecipMul256
         return (pLo, pHi);
     }
 
-    // Dword accessors over the single interleaved rmp10_256_m table (D50): the two
-    // 128-bit limbs of M live at [k<<1] (low) / [(k<<1)|1] (high); dw0..dw3 are M's
-    // four 64-bit dwords in ascending significance. Mirrors pow10_256_dw*.
+    // Dword accessors over the single interleaved RMP10_256_M table (D50); dw0..dw3
+    // are the four 64-bit dwords of M in ascending significance. Mirrors
+    // pow10_256_dw*.
     private static long rmp10_256_dw0(int k) => (long)(ulong)rmp10_256_m[k << 1];
     private static long rmp10_256_dw1(int k) => (long)(ulong)(rmp10_256_m[k << 1] >> 64);
     private static long rmp10_256_dw2(int k) => (long)(ulong)rmp10_256_m[(k << 1) | 1];
     private static long rmp10_256_dw3(int k) => (long)(ulong)(rmp10_256_m[(k << 1) | 1] >> 64);
 
+    // True iff any of the low `n` bits (0 <= n < 256) of x are set.
     public static bool lowBitsNonZero_256(long d0, long d1, long d2, long d3, int n)
     {
         if (n <= 0)
@@ -213,6 +217,11 @@ internal static class DivPow10RecipMul256
         return (u0 | u1 | u2) != 0 || (u3 & ((1UL << (n - 192)) - 1UL)) != 0;
     }
 
+    // Single reciprocal-multiply kernel for x / 10^pow10 (256-bit dividend,
+    // coefficient above 128 bits), pow10 1..77, returning the 128-bit quotient and
+    // the classified residue. One 256*256->512 multiply plus a shift, uniform
+    // across the whole range (PrimitiveLayer.md D47). Backs Core's
+    // div_256_pow10_q128res dispatch when the high half is nonzero.
     public static quot128Residue divPow10_q128res_256_recipmul(U256 x, int pow10)
     {
         demand("recipmul256: pow10 outside [1, 77]", pow10 > 0 && pow10 <= 77);

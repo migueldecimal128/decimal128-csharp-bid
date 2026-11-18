@@ -20,13 +20,17 @@ namespace Decimal128.Internal;
 
 internal static class DivPow10RecipMul320
 {
+    // The 320-bit-dividend recipmul divPow10 kernel for the D48 domain: x / 10^k
+    // with the residue of the discarded digits. Contract: 1 <= k <= 96, x < 10^96
+    // (every D48 intermediate).
     public static quot320Residue divPow10_q320res_320_recipmul(U320 x, int k)
     {
         return recipmul320(x, k);
     }
 
-    // Fixed-k entry points for d48_finalize_320's common drops: a 95-96-digit product
-    // loses 47 or 48 digits, a 49-digit quotient 1.
+    // Fixed-k entry points for d48_finalize_320's common drops: a 95-96-digit
+    // product loses 47 or 48 digits, a 49-digit quotient 1. With k a constant, the
+    // table reads, the shift amounts and the limb selection fold at compile time.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static quot320Residue divPow10_q320res_320_recipmul_48(U320 x)
     {
@@ -213,11 +217,11 @@ internal static class DivPow10RecipMul320
     }
 
     // As divPow10_q320res, but any k >= 0: beyond 96 the quotient is 0 and x
-    // (< 10^96 <= 10^(k-1)) is under half a unit unless it is zero. Calls the kernel
-    // directly (one call layer fewer on the FMA alignment path) and sends k = 1, the
-    // alignment's common gap of one digit, to the fixed-k body.
+    // (< 10^96 <= 10^(k-1)) is under half a unit unless it is zero.
     public static quot320Residue divPow10_checked_q320res(U320 x, int k)
     {
+        // Calls the kernel directly (one call layer fewer on the FMA alignment path) and
+        // sends k = 1, the alignment's common gap of one digit, to the fixed-k body.
         verify("", k >= 0);
         if (k == 0)
         {

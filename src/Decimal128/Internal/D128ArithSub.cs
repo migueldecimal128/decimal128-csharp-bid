@@ -69,8 +69,10 @@ internal static class D128ArithSub
 
     public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx) => d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
 
-    // Fast entry: same exponent with a magnitude add/subtract that fits in 112
-    // bits (and is non-zero) returns inline; every other case tail-calls slow.
+    // Fast entry: same exponent and a coefficient sum that fits in 112 bits.
+    // Opposite signs add the magnitudes; same signs subtract them, returning
+    // directly unless the difference is zero. A zero difference, and every other
+    // case, tail-calls the out-of-line d128_subtract_slow_rnd_ctxnull.
     public static d128 d128_subtract_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         long xHi49 = d128_hi49(x);
@@ -103,18 +105,20 @@ internal static class D128ArithSub
         return d128_subtract_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    // Cold entry, proof-gated like add's (see d128_add_slow_rnd_ctxnull): the
-    // specials and per-operand magnitude-fold gates route every non-canonical
-    // and special pattern to the cold handlers, so the finite line runs on
-    // proven-canonical operands with no classifier call — negate y and rejoin
-    // add's finite ladder (subtraction(x,y) = addition(x, −y) exactly; NaN,
-    // the one exception, never reaches the finite line). The aligned leftovers
-    // the fast entry didn't consume (zero-diff, aligned magnitude-add
-    // overflow) fall through the kernels' shift-0 arm correctly, so this rung
-    // hoists no aligned arm of its own.
+    // Slow entry: NaN operands, then everything else the fast entry did not
+    // resolve, through add's non-finite, zero and finite-nonzero paths with y
+    // negated (subtract(x, y) = add(x, negate(y))).
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 d128_subtract_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
+        // Proof-gated like add's (see d128_add_slow_rnd_ctxnull): the specials and
+        // per-operand magnitude-fold gates route every non-canonical and special pattern
+        // to the cold handlers, so the finite line runs on proven-canonical operands
+        // with no classifier call -- negate y and rejoin add's finite ladder (NaN, the
+        // one exception, never reaches the finite line). The aligned leftovers the fast
+        // entry didn't consume (zero-diff, aligned magnitude-add overflow) fall through
+        // the kernels' shift-0 arm correctly, so this rung hoists no aligned arm of its
+        // own.
         long xSae = d128_qExpAndSignBit(x);
         long ySae = d128_qExpAndSignBit(y);
         if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)

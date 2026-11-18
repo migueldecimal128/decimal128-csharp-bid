@@ -82,22 +82,25 @@ internal static class D128ArithDiv
 
     // divideInteger never rounds: trunc(x/y) is exact (or NaN/Inf).
 
+    // divideInteger never rounds -- `trunc(x/y)` is exact (or NaN/Inf), so there
+    // is no `_rnd`/`_tte` rung. `_ctxnull` is the general body; `_ctx` forwards
+    // with a flag sink, and the bare form forwards with none. Mirrors remainder.
     public static d128 d128_divideInteger(d128 x, d128 y) => d128_divideInteger_ctxnull(x, y, null);
 
     public static d128 d128_divideInteger_ctx(d128 x, d128 y, context ctx) => d128_divideInteger_ctxnull(x, y, ctx);
 
-    // Fast entry: both operands in the §3.2 window with coefficients below 2^112
-    // and nonzero go straight to the FNZ÷FNZ core on their raw bits; everything
-    // else tail-calls the cold slow entry. The window is placement-unconstrained
-    // for divide — quotient exponents SUBTRACT, so the placement constant
-    // cancels — and the shared mul-window constants are reused unchanged. The
-    // gate proves canonicality: in-window excludes specials and Case B (their E
-    // prefix sits far above any 4096-wide finite window), and the hi49 fold
-    // excludes Case A (10^34 > 2^112), so the slow entry's classifier preamble
-    // is not needed here. Canonical coefficients in [2^112, 10^34) route slow by
-    // design — same conservative trade the mul window gate makes.
     public static d128 d128_divide_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
+        // Fast entry: both operands in the Section 3.2 window with coefficients below
+        // 2^112 and nonzero go straight to the FNZ/FNZ core on their raw bits;
+        // everything else tail-calls the cold slow entry. The window is
+        // placement-unconstrained for divide -- quotient exponents SUBTRACT, so the
+        // placement constant cancels -- and the shared mul-window constants are reused
+        // unchanged. The gate proves canonicality: in-window excludes specials and Case
+        // B (their E prefix sits far above any 4096-wide finite window), and the hi49
+        // fold excludes Case A (10^34 > 2^112), so the slow entry's classifier preamble
+        // is not needed here. Canonical coefficients in [2^112, 10^34) route slow by
+        // design -- same conservative trade the mul window gate makes.
         long windowOr = d128_qExpWindowOffset(d128_qExpAndSignBit(x)) |
             d128_qExpWindowOffset(d128_qExpAndSignBit(y));
         long xHi49 = d128_hi49(x);
@@ -268,6 +271,11 @@ internal static class D128ArithDiv
     }
 
     // PT fast path: divide by a power of ten (value 10^(m + qExp(y))).
+    // The result is exact and keeps the dividend's coefficient: `Cx * 10^(qPreferred - m)`,
+    // where `qPreferred = qExp(x) - qExp(y)`. As in the general exact case, the natural
+    // exponent sits `m` below the preferred exponent, so strip up to `m` trailing zeros
+    // from `Cx` back toward it (no-op when `Cx` has none), then let `finalize` apply the
+    // usual range/clamp/subnormal handling. Never rounds.
     private static d128 divPow10Divisor_rnd_ctx(d128 x, bool resultSign, int qPreferred, int m, Round rounding, context? ctxnull)
     {
         int qZ = qPreferred - m;
@@ -360,10 +368,10 @@ internal static class D128ArithDiv
         return U128Arith.fromLoHi_128_64x64(qr.remDw0, qr.remDw1);
     }
 
-    // 10^k mod m, k in 1..12287, m >= 2. k <= 38 reads the table; larger k runs
-    // left-to-right over 5-bit windows of k: acc <- acc^32 * 10^w mod m. Each
-    // squaring has acc < m, and each window multiply has 10^w < 2^103, so every
-    // quotient stays below 2^128.
+    // 10^k mod m, k in 1...12287, m >= 2. k <= 38 reads the table; larger k
+    // runs left-to-right over 5-bit windows of k: acc <- acc^32 * 10^w mod m.
+    // Each squaring has acc < m, and each window multiply has 10^w < 2^103, so
+    // every quotient stays below 2^128.
     private static U128 remPow10Mod(int k, U128 m)
     {
         if (k <= 38)

@@ -54,6 +54,14 @@ internal static class D128Sqrt
         return d128.D128_POS_INFINITY;
     }
 
+    // Square root of a positive, finite, non-zero value, correctly rounded.
+    //
+    // The coefficient is scaled to a 75-76 digit integer `R` (parity chosen so
+    // `(scaleUp - rQExp)` is even, keeping the exponent halving exact). Its exact
+    // integer floor root `s = floor(sqrtR)` then has 38 digits -- 34 for the result
+    // plus 4 guard digits -- and the exact remainder `rem = R - s^2` gives the
+    // residue for the final round. `R`, `s^2` and the Newton intermediates all
+    // stay below U256's 1.157*10^77 ceiling.
     private static d128 sqrtMagnitudeFnz_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         sqrtFloor f = sqrtFloorScaled(d128.d128_u128(x), d128.d128_qExp(x), d128.d128_digitLen(x));
@@ -74,8 +82,8 @@ internal static class D128Sqrt
         return result;
     }
 
-    // isMultipleOfPow10_4 is true iff s (always 38 digits) is divisible by 10^4 —
-    // i.e. its root reduces to <=34 significant digits.
+    // True iff `s` is divisible by 10^4. Since `s` is always exactly 38 digits,
+    // this holds exactly when its root reduces to <=34 significant digits.
     private static bool isMultipleOfPow10_4(U256 s)
     {
         quot256Rem128 qr = u256DivRem128(s, U128Arith.fromLoHi_128_64x64(10000, 0));

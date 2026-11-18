@@ -36,6 +36,10 @@ internal static class DivPow10Barrett
 
     // --- 128-bit entry ---
 
+    // Computes `x / 10^pow10` and returns the exact remainder.
+    //
+    // Strategy: `10 = 2 * 5`, so dividing by `10^k` = dividing by `2^k` then by `5^k`.
+    // The `2^k` part is a shift; the `5^k` part uses Barrett reduction.
     public static quot128Rem64 divPow10_q128r64_128_barrett(long xDw0, long xDw1, int pow10)
     {
         verify("", pow10 >= 1);
@@ -48,6 +52,8 @@ internal static class DivPow10Barrett
         return new quot128Rem64(qr.quotDw0, qr.quotDw1, (long)remainder10);
     }
 
+    // Computes `x / 5^pow5` using Barrett reduction. Specialized by `pow5` and
+    // dividend bit length.
     public static quot128Rem64 barrett_128_pow5_q128r64(long xDw0, long xDw1, int pow5)
     {
         verify("", pow5 >= 1 && pow5 <= barrettPow10Max);
@@ -56,6 +62,10 @@ internal static class DivPow10Barrett
         return barrett_128_32_mu_q128r64(xDw0, xDw1, denom, mu);
     }
 
+    // 32-bit chunk kernel: divides a 128-bit dividend by denom (a tabulated 5^k,
+    // with its reciprocal mu), three Barrett steps folding the high dword and the
+    // two 32-bit halves of the low dword, high to low. Shared with the 256-bit
+    // chunk ladder.
     public static quot128Rem64 barrett_128_32_mu_q128r64(long xDw0, long xDw1, long denom, long mu)
     {
         long dwA = lo32_64(xDw0);
@@ -76,6 +86,7 @@ internal static class DivPow10Barrett
 
     // --- residue-classifying entries ---
 
+    // `x / 10^pow10` (128-bit dividend): quotient + classified residue.
     public static quot128Residue divPow10_q128res_128_barrett(long xDw0, long xDw1, int pow10)
     {
         quot128Rem64 qr = divPow10_q128r64_128_barrett(xDw0, xDw1, pow10);
@@ -83,6 +94,7 @@ internal static class DivPow10Barrett
         return new quot128Residue(qr.quotDw0, qr.quotDw1, res);
     }
 
+    // `x / 10^pow10` (256-bit dividend): 256-bit quotient + classified residue.
     public static quot256Residue divPow10_q256res_256_barrett(long xDw0, long xDw1, long xDw2, long xDw3, int pow10)
     {
         quot256Rem64 qr = divPow10_q256r64_256_barrett(xDw0, xDw1, xDw2, xDw3, pow10);
@@ -92,6 +104,10 @@ internal static class DivPow10Barrett
 
     // --- 256-bit entry, width dispatch, and chunk ladder ---
 
+    // Computes `x / 10^pow10` (256-bit dividend) and returns the exact remainder.
+    //
+    // Strategy: `10 = 2 * 5`, so dividing by `10^k` = dividing by `2^k` then by `5^k`.
+    // The `2^k` part is a shift; the `5^k` part uses Barrett reduction.
     public static quot256Rem64 divPow10_q256r64_256_barrett(long xDw0, long xDw1, long xDw2, long xDw3, int pow10)
     {
         verify("", pow10 >= 1 && pow10 <= barrettPow10Max);
@@ -102,6 +118,8 @@ internal static class DivPow10Barrett
         return new quot256Rem64(qr.quotDw0, qr.quotDw1, qr.quotDw2, qr.quotDw3, remainder10);
     }
 
+    // Computes `x / 5^pow5` using Barrett reduction. Specialized by `pow5` and
+    // dividend bit length.
     public static quot256Rem64 barrett_256_pow5_q256r64(U256 x, int pow5)
     {
         verify("", pow5 >= 1 && pow5 <= barrettPow10Max);

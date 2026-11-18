@@ -17,13 +17,21 @@ namespace Decimal128.Internal;
 internal static class D128Exp
 {
     // --- exp ladder ---
+
     public static d128 d128_exp_tte(d128 x) => d128_exp_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_exp_rnd(d128 x, Round rnd) => d128_exp_rnd_ctxnull(x, rnd, null);
     public static d128 d128_exp_ctx(d128 x, context ctx) => d128_exp_rnd_ctxnull(x, ctx.round, ctx);
+    // IEEE 754-2019 Section 9.2 exp(x) = e^x. The finite nonzero magnitude is
+    // computed in the 48-digit D48 domain (range reduction, a [12/12] Pade
+    // approximant, three squarings), then rounded once with the caller's rounding.
+    // A non-special result is irrational, hence always inexact. Correctly rounded,
+    // except within the documented 1-ulp gap (CrossPlatformArchitecture.md,
+    // "Transcendental accuracy").
     public static d128 d128_exp_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
         => expDispatch(x, false, rounding, ctxnull);
 
     // --- exp10 ladder ---
+
     public static d128 d128_exp10_tte(d128 x) => d128_exp10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_exp10_rnd(d128 x, Round rnd) => d128_exp10_rnd_ctxnull(x, rnd, null);
     public static d128 d128_exp10_ctx(d128 x, context ctx) => d128_exp10_rnd_ctxnull(x, ctx.round, ctx);

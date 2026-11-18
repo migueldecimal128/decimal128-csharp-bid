@@ -29,10 +29,19 @@ internal static class DivPow10RecipMul192
         acc2 += cOut;
     }
 
-    // Full 192x192 -> 384 product as (pLo, pHi): the low / high 192 bits, each with
-    // a zero top limb (P < 2^383). 9 macs / 6 columns; mirrors mul512_256x256.
+    // Full 192x192 -> 384 product, M supplied as its three dwords m0/m1/m2.
+    // A comba over the 256 kernel's accumulator and mac/emit helpers, 9 macs across
+    // 6 columns:
+    //   r0: a0*m0
+    //   r1: a1*m0 + a0*m1
+    //   r2: a2*m0 + a1*m1 + a0*m2
+    //   r3: a2*m1 + a1*m2
+    //   r4: a2*m2
+    //   r5: final carry
     private static (U256, U256) mul384_192x192(ulong a0, ulong a1, ulong a2, ulong m0, ulong m1, ulong m2)
     {
+        // Returns (pLo, pHi): the low / high 192 bits, each with a zero top limb
+        // (P < 2^383); mirrors mul512_256x256.
         ulong acc0 = 0;
         ulong acc1 = 0;
         ulong acc2 = 0;
@@ -68,8 +77,8 @@ internal static class DivPow10RecipMul192
         return (pLo, pHi);
     }
 
-    // The three 64-bit dwords of M = ceil(2^S192/5^k) ascending, from the flat
-    // table at rmp10_192_m[k*3 + 0..2] (m3 == 0 by the N=191 gate).
+    // Dword accessors over the flat RMP10_192_M table: the three dwords of M live at
+    // [k*3 + 0/1/2] in ascending significance (m3 is implicitly 0 by the N=191 gate).
     private static long rmp10_192_dw0(int k) => rmp10_192_m[k * 3];
     private static long rmp10_192_dw1(int k) => rmp10_192_m[k * 3 + 1];
     private static long rmp10_192_dw2(int k) => rmp10_192_m[k * 3 + 2];
@@ -112,6 +121,13 @@ internal static class DivPow10RecipMul192
         return (u0 | u1 | u2) != 0 || (u3 & ((1UL << (n - 192)) - 1UL)) != 0;
     }
 
+    // 3x3 recipmul kernel for x / 10^pow10 when the stripped dividend A = x >>
+    // (pow10 - 1) fits 3 limbs (A < 2^191), pow10 1..77. A narrowed sibling of the
+    // 4x4 divPow10_q128res_256_recipmul: the reciprocal M also fits 3 limbs, so
+    // the reciprocal multiply is a 192*192->384 comba, 9 64*64 macs against the
+    // 4x4's 16 (PrimitiveLayer.md D52). Same 128-bit quotient and classified
+    // residue. Backs Core's div_256_pow10_q128res dispatch when bitLen(x) <= 190 +
+    // pow10.
     public static quot128Residue divPow10_q128res_192_recipmul(U256 x, int pow10)
     {
         demand("recipmul192: pow10 outside [1, 77]", pow10 > 0 && pow10 <= 77);

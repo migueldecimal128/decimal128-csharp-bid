@@ -16,16 +16,19 @@ namespace Decimal128.Internal;
 
 internal static class D128TotalOrder
 {
+    // Returns `true` iff `x` totalOrders before-or-equal-to `other`.
     public static bool d128_isTotallyOrdered(d128 x, d128 other)
     {
         return d128_compareTotal(x, other) <= 0;
     }
 
+    // Returns `true` iff `|x|` totalOrders before-or-equal-to `|other|`.
     public static bool d128_isTotallyOrderedMag(d128 x, d128 other)
     {
         return d128_compareTotalMag(x, other) <= 0;
     }
 
+    // Internal: returns negative / 0 / positive, like memcmp.
     public static int d128_compareTotal(d128 x, d128 y)
     {
         int xSignMask = (int)d128.d128_signMask(x); // 0 or -1
@@ -137,6 +140,8 @@ internal static class D128TotalOrder
         return 0;
     }
 
+    // (cmp ^ signMask) - signMask: cmp when signMask == 0, -cmp when signMask ==
+    // -1.
     private static int negateForSign(int cmp, int signMask)
     {
         return (cmp ^ signMask) - signMask;

@@ -13,13 +13,13 @@ namespace Decimal128.Internal;
 
 internal static class MulPow10
 {
-    // mulPow10_128_128 returns the low 128 bits of x * 10^pow10 (wrapping).
+    // Returns the low 128 bits of `x * 10^pow10` (wrapping).
     public static U128 mulPow10_128_128(long xDw0, long xDw1, int pow10)
     {
         return mul_128_128x128(xDw0, xDw1, pow10_128_dw0(pow10), pow10_128_dw1(pow10));
     }
 
-    // mulPow10_256_128 returns x * 10^pow10 as a U256, trapping where it must fit.
+    // Returns `x * 10^pow10` as a U256, trapping where the result must fit.
     public static U256 mulPow10_256_128(long xDw0, long xDw1, int pow10)
     {
         if (pow10 <= 38)
@@ -31,7 +31,7 @@ internal static class MulPow10
         return mul_256_256x128(pow10_256_dw0(b), pow10_256_dw1(b), pow10_256_dw2(b), pow10_256_dw3(b), xDw0, xDw1);
     }
 
-    // mulPow10_256_256 returns x * 10^pow10, trapping where it must fit.
+    // Returns `x * 10^pow10`, trapping where the result must fit.
     public static U256 mulPow10_256_256(long xDw0, long xDw1, long xDw2, long xDw3, int pow10)
     {
         if (pow10 <= 0)
@@ -74,7 +74,9 @@ internal static class MulPow10
         return mul_256_256x256(xDw0, xDw1, xDw2, xDw3, pd0, pd1, pd2, pd3);
     }
 
-    // fusedMulPow10Add_256_256x64 returns x * 10^pow10 + addend.
+    // Returns `x * 10^pow10 + addend`, interleaving the limb products with
+    // the addend's carry chain. Preconditions: pow10 in [0, 19], result
+    // fits 77 digits.
     public static U256 fusedMulPow10Add_256_256x64(U256 x, int pow10, ulong addend)
     {
         demand("fusedMulPow10Add: pow10 outside [0, 19]", pow10 >= 0 && pow10 <= 19);

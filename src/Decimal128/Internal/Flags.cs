@@ -44,7 +44,16 @@ internal class flags
         return bits;
     }
 
-    // exceptionLetters renders the signaled exceptions in canonical xuozi order.
+    // Canonical letter rendering of the signaled exceptions.
+    //
+    // This is *the* standard flag representation across all three test
+    // suites (fptest, Intel, dectest) -- fptest's letter string, promoted to
+    // the lingua franca. Maps each flag to its single letter:
+    //
+    //   `x` = inexact, `u` = underflow, `o` = overflow,
+    //   `z` = divisionByZero, `i` = invalidOperation
+    //
+    // Returned in `xuozi` order regardless of which combination is set.
     public string exceptionLetters()
     {
         var sb = new StringBuilder();

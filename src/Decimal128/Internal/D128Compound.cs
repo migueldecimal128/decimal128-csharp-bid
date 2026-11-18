@@ -27,10 +27,14 @@ internal static class D128Compound
     private static readonly d128 D128_COMPOUND_ONE = d128.d128_fromInt64(1);
 
     // --- ladder ---
+
     public static d128 d128_compound_tte(d128 x, int n) => d128_compound_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_compound_rnd(d128 x, int n, Round rnd) => d128_compound_rnd_ctxnull(x, n, rnd, null);
     public static d128 d128_compound_ctx(d128 x, int n, context ctx) => d128_compound_rnd_ctxnull(x, n, ctx.round, ctx);
 
+    // IEEE 754-2019 Section 9.2 compound(x, n) = (1 + x)^n for x >= -1 and integer
+    // n. Correctly rounded, except within the documented 1-ulp gap
+    // (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_compound_rnd_ctxnull(d128 x, int n, Round rounding, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)

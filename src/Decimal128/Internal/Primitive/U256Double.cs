@@ -7,14 +7,17 @@ namespace Decimal128.Internal;
 
 internal static class U256Double
 {
-    // scalb2 returns x * 2^n, building the power of two directly.
+    // `x * 2^n` built by constructing the power of two directly -- no libm
+    // dependency. `n` must keep `n + 1023` inside the double exponent field
+    // (0 < n + 1023 < 2047), which holds for every bit index of a U256.
     private static double scalb2(double x, int n)
     {
         return x * BitConverter.UInt64BitsToDouble((ulong)(n + 1023) << 52);
     }
 
-    // u256ToFloorDouble renders the top (at most) 53 bits of x scaled by their bit
-    // position — x floored to double precision.
+    // Renders the top (at most) 53 bits of `x`, scaled by their bit position --
+    // i.e. `x` floored to double precision. Used only to seed the Newton
+    // iteration, so discarding the low bits is immaterial.
     public static double u256ToFloorDouble(U256 x)
     {
         int bitLen = CalcBitLenDigitLen.bitLen_int_256(x.dw0, x.dw1, x.dw2, x.dw3);
@@ -29,8 +32,9 @@ internal static class U256Double
         return scalb2(hiBits, hiBitIndex);
     }
 
-    // u128FromDouble widens a finite, non-negative double's integer value to a
-    // U128, truncating any fraction.
+    // Widens a finite, non-negative double's integer value to a 128-bit
+    // unsigned integer, truncating any fraction. The seed value -- `sqrt` of a
+    // ~48-digit radicand -- is <= ~24 digits ~= 80 bits, so it always fits U128.
     public static U128 u128FromDouble(double d)
     {
         ulong b = BitConverter.DoubleToUInt64Bits(d);

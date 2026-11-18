@@ -48,7 +48,7 @@ internal static class U320Isqrt
         return x.u192;
     }
 
-    // floor(sqrt(r)) for a 128-bit radicand (lo, hi), Newton from above.
+    // floor(sqrt(r)) for a 128-bit radicand, Newton from above.
     private static long isqrt_128(long lo, long hi)
     {
         if ((hi == 0L) && ((ulong)lo < 2UL))

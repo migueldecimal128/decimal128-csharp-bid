@@ -45,8 +45,8 @@ internal readonly struct D48
 
     public static readonly D48 D48_ZERO = new D48(0, 0L, 0L, 0L);
 
-    // From an explicit sign, qExp, and a coefficient below 10^48 (Zig
-    // d48_fromSignQExp_160; the value is < 2^160, held as a U192).
+    // From an explicit sign, qExp, and a coefficient below 10^48 (the value is
+    // < 2^160, held as a U192).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static D48 d48_fromSignQExp_160(bool sign, int qExp, U192 coeff)
     {
@@ -82,7 +82,7 @@ internal readonly struct D48
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static D48 d48_negated(D48 x) => new D48(x.qExpAndSignBit ^ 1, x.coeffDw0, x.coeffDw1, x.coeffDw2);
 
-    // The coefficient as a U192 / U320 value (Zig's d48_u160 / d48_u320).
+    // The coefficient as a U192 / U320 value.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static U192 d48_u160(D48 x) => new U192(x.coeffDw0, x.coeffDw1, x.coeffDw2);
 
@@ -108,6 +108,8 @@ internal readonly struct D48
         return d48_finalize_320(false, zExp, p, Residue.EXACT);
     }
 
+    // n as a D48 (exact, qExp 0); |n| is taken as unsigned, so the minimum is
+    // safe.
     public static D48 d48_fromInt32(int n)
     {
         ulong mag = (n < 0) ? (ulong)(-(long)n) : (ulong)n;   // |n|, int.MinValue safe

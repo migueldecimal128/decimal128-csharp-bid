@@ -39,8 +39,8 @@ internal static class IntegerParsePrint
         u64ToASCII(digitPrintCount, (long)u, ascii, off);
     }
 
-    // u64ToASCII renders the low digitPrintCount decimal digits of value into ascii
-    // starting at off.
+    // Render the low `digitPrintCount` decimal digits of `value` into `ascii`
+    // starting at `off`. Returns `digitPrintCount`.
     public static void u64ToASCII(int digitPrintCount, long value, Span<char> ascii, int off)
     {
         int digitsRemaining = digitPrintCount;
@@ -61,7 +61,8 @@ internal static class IntegerParsePrint
         }
     }
 
-    // u128ToASCII renders the low digitPrintCount decimal digits of a 128-bit value.
+    // Render the low `digitPrintCount` decimal digits of `value` into `ascii`
+    // starting at `off`. Returns `digitPrintCount`.
     public static void u128ToASCII(int digitPrintCount, U128 value, Span<char> ascii, int off)
     {
         long hi = value.dw1;

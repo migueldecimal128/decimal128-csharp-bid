@@ -63,9 +63,14 @@ internal static class D128LogP1ExpM1
     private const int LOGP1_BASE_10 = 10;
 
     // --- lnp1 / log2p1 / log10p1 ladders ---
+
     public static d128 d128_lnp1_tte(d128 x) => d128_lnp1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_lnp1_rnd(d128 x, Round rnd) => d128_lnp1_rnd_ctxnull(x, rnd, null);
     public static d128 d128_lnp1_ctx(d128 x, context ctx) => d128_lnp1_rnd_ctxnull(x, ctx.round, ctx);
+    // IEEE 754-2019 Section 9.2 lnp1(x) = ln(1 + x), computed in D48 with one
+    // final rounding: accurate for x near 0, where ln(1 + x) composed in
+    // decimal128 loses digits. Correctly rounded, except within the documented
+    // 1-ulp gap (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_lnp1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
         => logP1Dispatch(x, LOGP1_BASE_E, rounding, ctxnull);
 
@@ -82,6 +87,7 @@ internal static class D128LogP1ExpM1
         => logP1Dispatch(x, LOGP1_BASE_10, rounding, ctxnull);
 
     // --- expm1 / exp10m1 ladders ---
+
     public static d128 d128_expm1_tte(d128 x) => d128_expm1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     public static d128 d128_expm1_rnd(d128 x, Round rnd) => d128_expm1_rnd_ctxnull(x, rnd, null);
     public static d128 d128_expm1_ctx(d128 x, context ctx) => d128_expm1_rnd_ctxnull(x, ctx.round, ctx);
@@ -112,7 +118,7 @@ internal static class D128LogP1ExpM1
 
     // --- Special values (IEEE 754-2019 §9.2, LP-6) ---
 
-    // Log family: −1 → −∞ with divideByZero; below −1 (and −∞) → invalid; +∞ → +∞.
+    // Log family: -1 -> -inf with divideByZero; below -1 (and -inf) -> invalid; +inf -> +inf.
     private static d128 logP1Dispatch(d128 x, int b, Round rounding, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -136,7 +142,7 @@ internal static class D128LogP1ExpM1
         return d128.D128_POS_INFINITY;
     }
 
-    // Exp family: +∞ → +∞, −∞ → −1 exactly, NaN propagates.
+    // Exp family: +inf -> +inf, -inf -> -1 exactly, NaN propagates.
     private static d128 expM1NonFinite(d128 x, context? ctxnull)
     {
         if (d128.d128_isNAN(x)) { return ctxNanOperand1_ctxnull(ctxnull, x); }
@@ -146,7 +152,7 @@ internal static class D128LogP1ExpM1
 
     // --- Log family ---
 
-    // ln(1 + x) / ln(base) for a finite non-zero x > −1.
+    // ln(1 + x) / ln(base) for a finite non-zero x > -1.
     private static d128 logP1FNZ(d128 x, int b, Round rounding, context? ctxnull)
     {
         D48 xd = d48_fromD128(x, d128.d128_signFlag(x));
@@ -214,7 +220,8 @@ internal static class D128LogP1ExpM1
 
     // --- Exp family ---
 
-    // expm1(x) = x·Σ x^(k−1)/k!, Horner in D48 (9 terms) for |x| < 10^-5.
+    // expm1(x) = x*sum x^(k-1)/k!, Horner in D48 (D48_EXPM1_WEIGHTS, 9 terms): 48 digits
+    // relative to x for |x| < 10^-5.
     internal static D48 d48_expm1Series(D48 x)
     {
         D48[] w = D48_EXPM1_WEIGHTS;
@@ -224,7 +231,7 @@ internal static class D128LogP1ExpM1
         return d48_multiply(acc, x);
     }
 
-    // e^x − 1 for a finite non-zero x.
+    // e^x - 1 for a finite non-zero x.
     private static d128 expM1FNZ(d128 x, Round rounding, context? ctxnull)
     {
         bool neg = d128.d128_signFlag(x);
@@ -247,7 +254,7 @@ internal static class D128LogP1ExpM1
         return expM1Kernel(expScaled_d48(x), false, default, rounding, ctxnull);
     }
 
-    // 10^x − 1 for a finite non-zero x.
+    // 10^x - 1 for a finite non-zero x.
     private static d128 exp10M1FNZ(d128 x, Round rounding, context? ctxnull)
     {
         if (d128_isExactIntegral(x)) { return exp10M1Integer(x, rounding, ctxnull); }
@@ -270,9 +277,9 @@ internal static class D128LogP1ExpM1
         return expM1Kernel(exp10Scaled_d48(xd), true, xd, rounding, ctxnull);
     }
 
-    // r = S − 1 for the kernel's S = z·10^n, rounded once. The bound scales with the
-    // digits the subtraction cancels: E_EXP_D48·10^max(0, sciExp(S) − sciExp(r)) + 1
-    // units of r's 48th digit. isExp10m1 enables RN on xd.
+    // r = S - 1 for the kernel's S = z*10^n, rounded once. The bound scales with
+    // the digits the subtraction cancels: E_EXP_D48*10^max(0, sciExp(S) - sciExp(r))
+    // + 1 units of r's 48th digit. `xd` is exp10m1's argument (for RN), nil for expm1.
     private static d128 expM1Kernel(Scaled s, bool isExp10m1, D48 xd, Round rounding, context? ctxnull)
     {
         D48 bigS = d48_fromSignQExp_64x64x64(false, d48_qExp(s.z) + s.n, s.z.coeffDw0, s.z.coeffDw1, s.z.coeffDw2);
@@ -290,9 +297,9 @@ internal static class D128LogP1ExpM1
         return d48_forceInexact(finalizeD48_ctxnull(r, rounding, ctxnull), ctxnull);
     }
 
-    // exp10m1's integer exit (LP-4): 10^k − 1 exact for |k| <= 34 (99…9 at exponent 0,
-    // −0.99…9 at exponent k); 10^k nudged down for k >= 35; −1 nudged up for k <= −35.
-    // Never through D48: for |k| >= 48 the D48 10^k − 1 is rounded.
+    // exp10m1's integer exit (LP-4): 10^k - 1 exact for |k| <= 34 (99...9 at exponent
+    // 0, -0.99...9 at exponent k); 10^k nudged down for k >= 35; -1 nudged up for
+    // k <= -35. Never through D48: for |k| >= 48 the D48 10^k - 1 is rounded.
     private static d128 exp10M1Integer(d128 x, Round rounding, context? ctxnull)
     {
         bool neg = d128.d128_signFlag(x);
@@ -306,9 +313,9 @@ internal static class D128LogP1ExpM1
                        : d128.d128Pack(true, (int)k, nines.dw0, nines.dw1);
     }
 
-    // RN (§3): exp10m1 at x = k + δ, k = round(x) in [−34, −1], sciExp(δ) + k <
-    // RN_SCI_EXP: 10^x − 1 = (10^k − 1) + 10^k·(10^δ − 1), whose second term is below
-    // D48's resolution; the result is 10^k − 1 nudged by δ's sign. null otherwise.
+    // RN (Section 3): exp10m1 at x = k + delta, k = round(x) in [-34, -1], sciExp(delta) + k <
+    // RN_SCI_EXP: 10^x - 1 = (10^k - 1) + 10^k*(10^delta - 1), whose second term is below
+    // D48's resolution; the result is 10^k - 1 nudged by delta's sign. nil otherwise.
     private static d128? nearNegativeInteger(D48 xd, Round rounding, context? ctxnull)
     {
         if (!d48_signFlag(xd)) { return null; }
@@ -323,11 +330,11 @@ internal static class D128LogP1ExpM1
 
     // --- Shared rules ---
 
-    // −1 + tiny (Inexact): e^x or 10^x below every rounding step of −1.
+    // -1 + tiny (Inexact): e^x or 10^x below every rounding step of -1.
     private static d128 minusOnePlusTiny(Round rounding, context? ctxnull)
         => d48_nudge_320(true, 0, new U320(1L), true, rounding, ctxnull);
 
-    // The decimal128 x nudged toward +∞ (`up`) or −∞: the tiny rules.
+    // The decimal128 x nudged toward +inf (`up`) or -inf: the tiny rules.
     private static d128 nudgeD128(d128 x, bool up, Round rounding, context? ctxnull)
     {
         U128 c = d128.d128_u128(x);
@@ -335,10 +342,10 @@ internal static class D128LogP1ExpM1
                              rounding, ctxnull);
     }
 
-    // R2 (§3), lnp1 / expm1 series path, TINY_SCI_EXP <= sciExp(x) < R2_SCI_EXP, x of at
-    // most 8 significant digits: v2 = x ∓ x²/2 (lnp1 −, expm1 +), exact, nudged toward
-    // x's sign (the x³ term has x's sign in both). Only such x can put v2 on a
-    // decimal128 point or midpoint. null when the gate fails.
+    // R2 (Section 3), lnp1 / expm1 series path, TINY_SCI_EXP <= sciExp(x) < R2_SCI_EXP, x of
+    // at most 8 significant digits: v2 = x -/+ x^2/2 (lnp1 -, expm1 +), exact, nudged
+    // toward x's sign (the x^3 term has x's sign in both). Only such x can put v2 on
+    // a decimal128 point or midpoint. nil when the gate fails.
     private static d128? secondOrder(d128 x, bool isExpm1, Round rounding, context? ctxnull)
     {
         if (d128.d128_sciExp(x) >= R2_SCI_EXP) { return null; }

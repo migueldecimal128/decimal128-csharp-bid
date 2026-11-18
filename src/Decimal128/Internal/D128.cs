@@ -61,11 +61,12 @@ internal readonly struct d128
 
     public static int d128_signMask(d128 x) => (int)(x.bidHi64 >> 63);
 
-    // qExp: the naive Case A extract. Meaningful only for classified-finite
-    // canonical operands — Case B carries its E field two bits lower, and
-    // specials have no exponent — hence the verify.
+    // The encoded exponent (quantum) of a finite x.
     public static int d128_qExp(d128 x)
     {
+        // The naive Case A extract. Meaningful only for classified-finite canonical
+        // operands -- Case B carries its E field two bits lower, and specials have no
+        // exponent -- hence the verify.
         verify("", d128_isFIN(x));
         return (int)(ushr_64_64(x.bidHi64, 49) & 0x3FFF) - 6176;
     }
@@ -139,6 +140,7 @@ internal readonly struct d128
     // (Ebase = -3072 + 6176 = 3104).
     public static long d128_qExpWindowOffset(long sae) => (sae & 0x3FFF) - 3104;
 
+    // The coefficient as a U128.
     public static U128 d128_u128(d128 x)
     {
         verify("", d128_isFIN(x) && d128_isCanonical(x));
@@ -171,19 +173,21 @@ internal readonly struct d128
 
     public static bool d128_isNegative(d128 x) => d128_signFlag(x);
 
-    // isNonFinite/isFinite: true IEEE specials only — G0..G3 = 1111 (bits
-    // 62..59). Case B (11-prefix, non-canonical zero) is FINITE.
+    // Whether `x` is infinite or NaN.
     public static bool d128_isNonFinite(d128 x) => (ushr_64_64(x.bidHi64, 59) & 0xF) == 0xF;
 
     public static bool d128_isFinite(d128 x) => (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
 
     public static bool d128_isFIN(d128 x) => (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
 
-    // isZER: value == 0 under IEEE 754-2019 §3.5.2 treat-as-zero semantics — a
-    // finite operand whose coefficient is zero OR a non-canonical finite
-    // pattern (Case B, or Case A coefficient ≥ 10^34). Specials are never zero.
+    // Whether `x` is zero: a finite value whose coefficient is zero.
     public static bool d128_isZER(d128 x)
     {
+        // IEEE 754-2019 Section 3.5.2 treat-as-zero semantics: a finite operand whose
+        // coefficient is zero OR a non-canonical finite pattern (Case B, or Case A
+        // coefficient >= 10^34). Specials are never zero.
+        // True IEEE specials only -- G0..G3 = 1111 (bits 62..59). Case B (11-prefix,
+        // non-canonical zero) is FINITE.
         if (d128_isSpecialTerm(d128_qExpAndSignBit(x)) != 0)
         {
             return d128_isFinite(x); // 11-prefix: Case B is a zero, specials are not
@@ -222,11 +226,12 @@ internal readonly struct d128
         return d128_isFNZ(x) && d128_sciExp(x) >= -6143;
     }
 
-    // isCanonical: real BID canonicality. Case A finite ⟺ coefficient < 10^34;
-    // Case B is never canonical; canonical Inf has G5..G16 and T all zero;
-    // canonical NaN has G6..G16 zero and payload ≤ 10^33 − 1.
+    // Whether x is a canonical encoding (IEEE 754-2019 Section 3.5.2).
     public static bool d128_isCanonical(d128 x)
     {
+        // Real BID canonicality. Case A finite <=> coefficient < 10^34; Case B is never
+        // canonical; canonical Inf has G5..G16 and T all zero; canonical NaN has G6..G16
+        // zero and payload <= 10^33 - 1.
         if (d128_isSpecialTerm(d128_qExpAndSignBit(x)) == 0)
         {
             return isLt_pow10_34_bool_128(x.bidLo64, d128_hi49(x));
@@ -275,6 +280,7 @@ internal readonly struct d128
     }
 
     // --- IEEE 754-2019 §5.7.2 class codes (matching Intel bid128_class 0-9) ---
+
     public const int CLASS_SIGNALING_NAN = 0;
     public const int CLASS_QUIET_NAN = 1;
     public const int CLASS_NEGATIVE_INFINITY = 2;
@@ -312,6 +318,7 @@ internal readonly struct d128
     }
 
     // --- non-finite factories ---
+
     private const long d128InfHi64 = 0x1EL << 58; // G0..G4 = 11110
     private const long d128NanHi64 = 0x1FL << 58; // G0..G4 = 11111
 
@@ -378,6 +385,8 @@ internal readonly struct d128
         return d128Pack(sign, qExp, coeffDw0, coeffDw1);
     }
 
+    // Limb-native FNZ: pack the D128 straight from the coefficient dwords, without
+    // building a U128.
     public static d128 decimalFNZ_64x64(bool sign, int qExp, long dw0, long dw1)
     {
         verify("", qExp >= -6176 && qExp <= 6111);
