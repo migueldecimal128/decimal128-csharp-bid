@@ -29,7 +29,7 @@ internal static class ResidueCore
     {
         if ((remainder.dw3 >> 63) == 0)
         {
-            if ((remainder.dw2 | remainder.dw0) == 0 && (remainder.dw3 | remainder.dw1) == 0)
+            if (isZero_bool_128(remainder.dw2 | remainder.dw0, remainder.dw3 | remainder.dw1))
             {
                 return Residue.EXACT;
             }
@@ -57,7 +57,7 @@ internal static class ResidueCore
 
     public static Residue residueFromDecadeWithDigitLen_256(U256 u256, int digitLen)
     {
-        if ((u256.dw2 | u256.dw3) == 0)
+        if (isZero_bool_128(u256.dw2, u256.dw3))
         {
             verify("", digitLen >= 0 && digitLen <= 39);
             return residueFromDecadeWithDigitLen_128(u256.dw0, u256.dw1, digitLen);

@@ -272,7 +272,11 @@ internal static class D128Rootn
         if (!d128.d128_isFNZ(candidate)) { return null; }
         var ys = stripTens(d128.d128_u128(candidate).Value, d128.d128_qExp(candidate));
         var xs = stripTens(d128.d128_u128(x).Value, d128.d128_qExp(x));
+        // ys.q * 2^shifts, shifts <= 63 (|n| <= 2^63). An exact root has |ys.q * 2^shifts|
+        // within a few thousand, so a product that doesn't fit long is not exact: `<<` would
+        // drop its high bits silently, hence the round-trip check.
         long qPow = (long)ys.q << shifts;
+        if ((qPow >> shifts) != ys.q) { return null; }
         if (!invert)
         {
             System.UInt128 p = ys.c;
@@ -289,15 +293,25 @@ internal static class D128Rootn
         else
         {
             // y^(2^s) * x = P*c_x * 10^(qPow + q_x) must equal 1.
-            long k = -(qPow + xs.q);
+            long qSum = qPow + xs.q;
+            bool qSumOverflow = ((qPow ^ qSum) & (xs.q ^ qSum)) < 0;   // addingReportingOverflow
+            if (qSumOverflow) { return null; }
+            long k = 0 - qSum;
+            bool kOverflow = (qSum & k) < 0;                            // 0 - long.MinValue
+            if (kOverflow) { return null; }
             if ((k < 0) || (k > 231)) { return null; }
             var fy = twoFive(ys.c);
             var fx = twoFive(xs.c);
             if (!fy.HasValue || !fx.HasValue) { return null; }
-            if ((((long)fy.Value.a << shifts) + fx.Value.a != k) || (((long)fy.Value.b << shifts) + fx.Value.b != k))
-            {
-                return null;
-            }
+            // fy.a, fy.b <= 113 (cy < 2^113): past k <= 231 once shifted, unless they are 0.
+            long ya = (long)fy.Value.a << shifts;
+            long yb = (long)fy.Value.b << shifts;
+            if (((ya >> shifts) != fy.Value.a) || ((yb >> shifts) != fy.Value.b)) { return null; }
+            long a = ya + fx.Value.a;
+            long b = yb + fx.Value.b;
+            bool aOverflow = ((ya ^ a) & ((long)fx.Value.a ^ a)) < 0;
+            bool bOverflow = ((yb ^ b) & ((long)fx.Value.b ^ b)) < 0;
+            if (aOverflow || bOverflow || (a != k) || (b != k)) { return null; }
         }
         int preferred = d128.d128_qExp(x);
         j = 0;

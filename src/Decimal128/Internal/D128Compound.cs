@@ -113,7 +113,8 @@ internal static class D128Compound
     {
         if (d128.d128_isZER(result))
         {
-            long absN = ((long)n < 0) ? -(long)n : (long)n;
+            // |n| capped so the product stays in range; Q(x) <= -1 already gives <= -10^4.
+            long absN = System.Math.Min(((long)n < 0) ? -(long)n : (long)n, 10_000L);
             int qPreferred = (int)System.Math.Max(System.Math.Min(absN * (long)System.Math.Min(0, d128.d128_qExp(x)), 6111L), -6176L);
             return d128.d128_zero(false, qPreferred);
         }

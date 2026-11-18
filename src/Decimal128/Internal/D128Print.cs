@@ -87,7 +87,7 @@ internal static class D128Print
     private static string toFiniteString(bool sign, int qExp, U128 u128, int formatStyle)
     {
         int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
-        int eExp = qExp + digitLen + (int)(-digitLen >> 63);
+        int eExp = qExp + ((digitLen == 0) ? 0 : digitLen - 1);
         if (formatStyle == FORMAT_COEFFICIENT_QEXP)
         {
             return toCoefficientQExpString(sign, qExp, u128, digitLen);
@@ -168,19 +168,19 @@ internal static class D128Print
                     idx += 1;
                 }
                 u128ToASCII(state.digitLen, state.u128, ascii, state.signLen + state.leadingZeroCount + 1);
+                return;
             }
-            else
+
+            // leadingZeroCount == 0
+            u128ToASCII(state.digitLen, state.u128, ascii, state.signLen);
+            int iDot = ascii.Length - state.digitsRightOfDecimal - 1;
+            int i = ascii.Length - 1;
+            while (i > iDot)
             {
-                u128ToASCII(state.digitLen, state.u128, ascii, state.signLen);
-                int iDot = ascii.Length - state.digitsRightOfDecimal - 1;
-                int i = ascii.Length - 1;
-                while (i > iDot)
-                {
-                    writeByte(ascii, i, readByte(ascii, i - 1));
-                    i -= 1;
-                }
-                writeByte(ascii, iDot, ascii_dot);
+                writeByte(ascii, i, readByte(ascii, i - 1));
+                i -= 1;
             }
+            writeByte(ascii, iDot, ascii_dot);
         });
     }
 
@@ -190,7 +190,7 @@ internal static class D128Print
         int eExpAbs = (eExp ^ eExpMask) - eExpMask;
         int signLen = sign ? 1 : 0;
         int decimalPointLen = (digitLen > 1) ? 1 : 0;
-        int printedDigitLen = digitLen + 1 + (int)(-digitLen >> 63);
+        int printedDigitLen = Math.Max(digitLen, 1);
         byte expSignByte = (eExp < 0) ? ascii_minus : ascii_plus;
         int expDigitLen = Math.Max(digitLen_int_32(eExpAbs), 1);
         int totalLen = signLen + decimalPointLen + printedDigitLen + 1 + 1 + expDigitLen;

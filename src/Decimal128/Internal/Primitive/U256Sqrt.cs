@@ -72,11 +72,7 @@ internal static class U256Sqrt
     {
         U256 one = U256.one();
         U256 seed = u256FromU128(u128FromDouble(Math.Sqrt(u256ToFloorDouble(r))));
-        U256 x = seed;
-        if (seed.CompareTo(one) < 0)
-        {
-            x = one;
-        }
+        U256 x = (seed.CompareTo(one) < 0) ? one : seed;
         x = shr1U(addU(x, divU(r, x))); // now x >= floor(√R)
         while (true)
         {
