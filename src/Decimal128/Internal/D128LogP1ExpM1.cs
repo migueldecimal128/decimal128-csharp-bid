@@ -46,7 +46,7 @@ internal static class D128LogP1ExpM1
     // series 6, log kernel 570, exp kernel 45 units of S). The +1 is the divide by
     // ln 10 / ln 2 (log family).
     private static readonly U320 E_SERIES_D48 = new U320(100L);
-    private static readonly U320 E_LOG_D48_PLUS_1 = new U320(10_001L);
+    private static readonly U320 E_LOG_D48 = new U320(10_000L);
 
     // The series / kernel switch: |x| < 10^-5, i.e. sciExp(x) < -5.
     private const int SERIES_SCI_EXP = -5;
@@ -166,7 +166,7 @@ internal static class D128LogP1ExpM1
         D48 r = d48_divide(l, (b == LOGP1_BASE_10) ? D48_LN10 : D48_LN_TABLE[2]);
         // The series path has no rule (x/ln2, x/ln10 are irrational): only the kernel
         // path runs the test.
-        if (!series && d48_ambiguous48(r, E_LOG_D48_PLUS_1))
+        if (!series && d48_ambiguous48(r, U320.add_320_320x320(E_LOG_D48, new U320(1L))))
         {
             if (d128.d128_sciExp(x) < 34)
             {
@@ -279,7 +279,10 @@ internal static class D128LogP1ExpM1
         if (d48_ambiguous48(r, e))
         {
             if (d48_sciExp(bigS) < TINY_SCI_EXP) { return minusOnePlusTiny(rounding, ctxnull); }
-            if (isExp10m1 && (nearNegativeInteger(xd, rounding, ctxnull) is d128 v)) { return v; }
+            if (isExp10m1)
+            {
+                if (nearNegativeInteger(xd, rounding, ctxnull) is d128 v) { return v; }
+            }
         }
         return d48_forceInexact(finalizeD48_ctxnull(r, rounding, ctxnull), ctxnull);
     }
@@ -295,10 +298,9 @@ internal static class D128LogP1ExpM1
         if (k > 6145) { return finalizeOverflow_ctxnull(false, rounding, ctxnull); }
         if (k > 34) { return d48_nudge_320(false, (int)k, new U320(1L), false, rounding, ctxnull); }
         if (k < -34) { return minusOnePlusTiny(rounding, ctxnull); }
-        U128 p = pow10U128((int)Math.Abs(k));
-        U128 nines = new U128(p.Value - 1);
-        return (k > 0) ? d128.decimalFNZ_128(false, 0, nines.dw0, nines.dw1)
-                       : d128.decimalFNZ_128(true, (int)k, nines.dw0, nines.dw1);
+        U128 nines = new U128(new System.UInt128((ulong)pow10_128_dw1((int)Math.Abs(k)), (ulong)pow10_128_dw0((int)Math.Abs(k))) - 1);
+        return (k > 0) ? d128.d128Pack(false, 0, nines.dw0, nines.dw1)
+                       : d128.d128Pack(true, (int)k, nines.dw0, nines.dw1);
     }
 
     // RN (§3): exp10m1 at x = k + δ, k = round(x) in [−34, −1], sciExp(δ) + k <

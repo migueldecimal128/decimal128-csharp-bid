@@ -65,11 +65,7 @@ internal static class D128TotalOrder
         // INF beats everything else in magnitude.
         if (d128.d128_isINF(x))
         {
-            if (d128.d128_isINF(y))
-            {
-                return 0;
-            }
-            return 1;
+            return (d128.d128_isINF(y)) ? 0 : 1;
         }
         if (d128.d128_isINF(y))
         {
@@ -93,12 +89,11 @@ internal static class D128TotalOrder
     private static int compareTotalMagFnzFnz(d128 x, d128 y)
     {
         int cmpMag = cmpMagFnzFnz(x, y);
-        if (cmpMag != 0)
-        {
-            return cmpMag;
-        }
-        // Equal magnitudes (same cohort): tie-break on exponent.
-        return cmpInt(d128.d128_qExp(x), d128.d128_qExp(y));
+        int cmpExp = cmpInt(d128.d128_qExp(x), d128.d128_qExp(y));
+        // If magnitudes are equal (same cohort), tie-break on exponent.
+        // Branchless: build mask = -1 iff cmpMag == 0, else 0.
+        int cmpMagIsZeroMask = ~(cmpMag | -cmpMag) >> 31;
+        return cmpMag | (cmpExp & cmpMagIsZeroMask);
     }
 
     private static int compareTotalMagNaN(d128 x, d128 y, bool xNaN, bool yNaN)

@@ -134,17 +134,16 @@ internal static class D128Compound
             s = compoundStripToU128(t);
             rulesApply = (s.coeffDw2 == 0L);
         }
-        System.UInt128 sc = new System.UInt128((ulong)s.coeffDw1, (ulong)s.coeffDw0);
         if (n > 0)
         {
-            bool exact = rulesApply && pown_positiveExactCoeff(sc, n);
+            bool exact = rulesApply && pown_positiveExactCoeff(new System.UInt128((ulong)s.coeffDw1, (ulong)s.coeffDw0), n);
             return pown_d48Positive(t, n, exact, rounding, ctxnull);
         }
         long absPow = -(long)n;   // int.MinValue safe
         if (rulesApply)
         {
             // The preferred exponent is -absPow*Q(t), from t before stripping.
-            d128? exact = pown_negativeExactCoeff(false, sc, D48.d48_qExp(s), D48.d48_qExp(t), absPow, rounding, ctxnull);
+            d128? exact = pown_negativeExactCoeff(false, new System.UInt128((ulong)s.coeffDw1, (ulong)s.coeffDw0), D48.d48_qExp(s), D48.d48_qExp(t), absPow, rounding, ctxnull);
             if (exact.HasValue) { return exact.Value; }
         }
         return pown_d48Negative(t, absPow, rounding, ctxnull);

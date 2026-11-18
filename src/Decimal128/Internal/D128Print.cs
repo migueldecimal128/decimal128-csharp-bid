@@ -320,11 +320,7 @@ internal static class D128Print
     private static string toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
-        int qExpAbs = qExp;
-        if (qExpAbs < 0)
-        {
-            qExpAbs = -qExp;
-        }
+        int qExpAbs = Math.Abs(qExp);
         int printedDigitLen = Math.Max(digitLen, 1);
         byte expSignByte = (qExp < 0) ? ascii_minus : ascii_plus;
         int expDigitLen = Math.Max(digitLen_int_32(qExpAbs), 1);

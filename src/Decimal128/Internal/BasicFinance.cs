@@ -85,7 +85,7 @@ internal static class BasicFinance
     {
         demand("amortizationSchedule: numPayments exceeds 100000", numPayments <= 100000);
         d128 payment = d128_mortgagePayment_tte(principal, periodicRate, numPayments);
-        amortizationRow[] rows = new amortizationRow[numPayments > 0 ? numPayments : 0];
+        amortizationRow[] rows = new amortizationRow[Math.Max(0, numPayments)];
         d128 balance = principal;
         int p = 1;
         while (p <= numPayments)

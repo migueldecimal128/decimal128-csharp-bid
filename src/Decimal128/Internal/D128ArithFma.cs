@@ -255,11 +255,7 @@ internal static class D128ArithFma
         {
             shiftLeft = Math.Min(qDelta, Math.Max(0, 34 - mDigitLen));
         }
-        U256 mAligned = mCoeff;
-        if (shiftLeft != 0)
-        {
-            mAligned = mulPow10_256_256(mCoeff.dw0, mCoeff.dw1, mCoeff.dw2, mCoeff.dw3, shiftLeft);
-        }
+        U256 mAligned = (shiftLeft == 0) ? mCoeff : mulPow10_256_256(mCoeff.dw0, mCoeff.dw1, mCoeff.dw2, mCoeff.dw3, shiftLeft);
         int qAlign = mQ - shiftLeft;
         int gap = qAlign - nQ;
         verify("", gap >= 0);
@@ -281,11 +277,7 @@ internal static class D128ArithFma
             int maxCancellation = Math.Min(mDigitLen, nDigitLen);
             shiftLeft = Math.Min(qDelta, Math.Max(0, 34 + maxCancellation + 1 - mDigitLen));
         }
-        U256 mAligned = mCoeff;
-        if (shiftLeft != 0)
-        {
-            mAligned = mulPow10_256_256(mCoeff.dw0, mCoeff.dw1, mCoeff.dw2, mCoeff.dw3, shiftLeft);
-        }
+        U256 mAligned = (shiftLeft == 0) ? mCoeff : mulPow10_256_256(mCoeff.dw0, mCoeff.dw1, mCoeff.dw2, mCoeff.dw3, shiftLeft);
         int qAlign = mQ - shiftLeft;
         int gap = qAlign - nQ;
         verify("", gap >= 0);

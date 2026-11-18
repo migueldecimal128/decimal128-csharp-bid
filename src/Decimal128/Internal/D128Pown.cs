@@ -323,7 +323,7 @@ internal static class D128Pown
     {
         int p = -qExp;
         U128 coeff = U128Arith.fromLoHi_128_64x64(pow10_128_dw0(p), pow10_128_dw1(p));
-        return d128.decimalFNZ_64x64(sign, qExp, coeff.dw0, coeff.dw1);
+        return d128.d128Pack(sign, qExp, coeff.dw0, coeff.dw1);
     }
 
     /// ±10^n with the preferred cohort exponent `preferredQExp`.

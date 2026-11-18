@@ -88,7 +88,7 @@ internal static class DivPow10
         int pow10Remaining = pow10;
         Residue totalResidue = Residue.EXACT;
         U256 quotient = x;
-        while (pow10Remaining > 0 && (quotient.dw2 | quotient.dw3) != 0)
+        while (pow10Remaining > 0 && !isZero_bool_128(quotient.dw2, quotient.dw3))
         {
             int chunk = Math.Min(pow10Remaining, barrettPow10Max);
             quot256Residue qr = divPow10_q256res_256_barrett(quotient.dw0, quotient.dw1, quotient.dw2, quotient.dw3, chunk);
@@ -112,13 +112,13 @@ internal static class DivPow10
     {
         if (pow10 == 0)
         {
-            if ((x.dw2 | x.dw3) != 0)
+            if (!isZero_bool_128(x.dw2, x.dw3))
             {
                 impossible("div_256_pow10_q128res: pow10 == 0 quotient overflows U128");
             }
             return new quot128Residue(x.dw0, x.dw1, Residue.EXACT);
         }
-        if ((x.dw2 | x.dw3) == 0)
+        if (isZero_bool_128(x.dw2, x.dw3))
         {
             return div_128_pow10_q128res(new U128(x.lo), pow10);
         }

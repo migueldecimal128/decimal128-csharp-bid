@@ -35,7 +35,7 @@ internal static class RoundOps
     public static Round forMagnitude(Round roundingCode, bool sign)
     {
         const long magnitudeMap = 0x0003421000043210L;
-        int index = (((sign) ? 1 : 0) << 3) | (int)roundingCode;
+        int index = ((sign) ? 8 : 0) | (int)roundingCode;
         int shift = index << 2;
         return (Round)((magnitudeMap >> shift) & 0xF);
     }

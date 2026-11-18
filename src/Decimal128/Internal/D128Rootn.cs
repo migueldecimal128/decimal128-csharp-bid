@@ -193,7 +193,7 @@ internal static class D128Rootn
             var fx = twoFive(xs.c);
             if (!fy.HasValue || !fx.HasValue) { return null; }
             // cx*cy^m = 2^(fx.a + m*fy.a) * 5^(fx.b + m*fy.b); both exponents must be k.
-            long m = -(long)n;
+            long m = Math.Abs((long)n);
             long a = fx.Value.a;
             long b = fx.Value.b;
             if (ys.c != 1)

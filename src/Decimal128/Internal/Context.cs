@@ -61,32 +61,23 @@ internal class context
 
     // --- Signals & NaN propagation ---
 
-    public static d128 ctxSignalInexact_ctxnull(context? ctx, d128 d)
+    public static d128 ctxSignalInexact_ctxnull(context ctx, d128 d)
     {
-        if (ctx != null)
-        {
-            ctx.flags.set(Exception754.INEXACT);
-        }
+        ctx.flags.set(Exception754.INEXACT);
         return d;
     }
 
-    public static d128 ctxSignalInexactOverflow_ctxnull(context? ctx, d128 d)
+    public static d128 ctxSignalInexactOverflow_ctxnull(context ctx, d128 d)
     {
-        if (ctx != null)
-        {
-            ctx.flags.set(Exception754.OVERFLOW);
-            ctx.flags.set(Exception754.INEXACT);
-        }
+        ctx.flags.set(Exception754.OVERFLOW);
+        ctx.flags.set(Exception754.INEXACT);
         return d;
     }
 
-    public static d128 ctxSignalInexactUnderflow_ctxnull(context? ctx, d128 d)
+    public static d128 ctxSignalInexactUnderflow_ctxnull(context ctx, d128 d)
     {
-        if (ctx != null)
-        {
-            ctx.flags.set(Exception754.UNDERFLOW);
-            ctx.flags.set(Exception754.INEXACT);
-        }
+        ctx.flags.set(Exception754.UNDERFLOW);
+        ctx.flags.set(Exception754.INEXACT);
         return d;
     }
 
