@@ -316,11 +316,17 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// The quotient of the operands, rounded ties-to-even, with no flag tracking.
     /// </summary>
     public static Decimal128 operator /(Decimal128 a, Decimal128 b) => a.Divide(b);
+    /// <summary>
+    /// The truncating remainder of <c>a / b</c> -- quotient truncated toward zero (<c>RemainderTrunc</c>).
+    /// </summary>
     public static Decimal128 operator %(Decimal128 a, Decimal128 b) => a.RemainderTrunc(b);
     /// <summary>
     /// Bit-level negation: the operand with its sign flipped. Never rounds and raises no flags.
     /// </summary>
     public static Decimal128 operator -(Decimal128 a) => a.Negate();
+    /// <summary>
+    /// The operand unchanged. Never rounds and raises no flags.
+    /// </summary>
     public static Decimal128 operator +(Decimal128 a) => a;
 
     /// <summary>
