@@ -48,12 +48,16 @@ internal static class BasicFinance
     // --- Simple & compound interest ---
 
     // Simple interest earned over `periods` periods: principal * rate * periods.
-    public static d128 d128_simpleInterest_tte(d128 principal, d128 rate, d128 periods) =>
-        d128_multiply_tte(d128_multiply_tte(principal, rate), periods);
+    public static d128 d128_simpleInterest_tte(d128 principal, d128 rate, d128 periods)
+    {
+        return d128_multiply_tte(d128_multiply_tte(principal, rate), periods);
+    }
 
     // Future value with compound interest: principal * (1 + rate)^numPeriods.
-    public static d128 d128_compoundInterest_tte(d128 principal, d128 rate, int numPeriods) =>
-        d128_multiply_tte(principal, d128_compound_tte(rate, numPeriods));
+    public static d128 d128_compoundInterest_tte(d128 principal, d128 rate, int numPeriods)
+    {
+        return d128_multiply_tte(principal, d128_compound_tte(rate, numPeriods));
+    }
 
     // Effective annual rate: (1 + nominalRate / timesPerYear)^timesPerYear - 1.
     public static d128 d128_effectiveAnnualRate_tte(d128 nominalRate, int timesPerYear)
@@ -131,12 +135,16 @@ internal static class BasicFinance
     // --- Single cash-flow helpers ---
 
     // Present value of a single future cash flow: FV / (1+r)^n.
-    public static d128 d128_presentValue_tte(d128 futureValue, d128 rate, int numPeriods) =>
-        d128_divide_tte(futureValue, d128_compound_tte(rate, numPeriods));
+    public static d128 d128_presentValue_tte(d128 futureValue, d128 rate, int numPeriods)
+    {
+        return d128_divide_tte(futureValue, d128_compound_tte(rate, numPeriods));
+    }
 
     // Future value of a single present cash flow: PV * (1+r)^n.
-    public static d128 d128_futureValue_tte(d128 presentValue, d128 rate, int numPeriods) =>
-        d128_multiply_tte(presentValue, d128_compound_tte(rate, numPeriods));
+    public static d128 d128_futureValue_tte(d128 presentValue, d128 rate, int numPeriods)
+    {
+        return d128_multiply_tte(presentValue, d128_compound_tte(rate, numPeriods));
+    }
 
     // Compound annual growth rate: (FV/PV)^(1/n) - 1. PV and FV must be positive.
     public static d128 d128_cagr_tte(d128 presentValue, d128 futureValue, int numPeriods)

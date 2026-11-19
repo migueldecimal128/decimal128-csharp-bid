@@ -47,18 +47,30 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
         return new U256((long)(ulong)lo, (long)(ulong)(lo >> 64), 0, 0);
     }
 
-    public static U256 zero() => new U256(0, 0, 0, 0);
+    public static U256 zero()
+    {
+        return new U256(0, 0, 0, 0);
+    }
 
-    public static U256 one() => from_lo(1);
+    public static U256 one()
+    {
+        return from_lo(1);
+    }
 
     public bool Equals(U256 other)
     {
         return dw0 == other.dw0 && dw1 == other.dw1 && dw2 == other.dw2 && dw3 == other.dw3;
     }
 
-    public override bool Equals(object? obj) => obj is U256 other && Equals(other);
+    public override bool Equals(object? obj)
+    {
+        return obj is U256 other && Equals(other);
+    }
 
-    public override int GetHashCode() => HashCode.Combine(dw0, dw1, dw2, dw3);
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(dw0, dw1, dw2, dw3);
+    }
 
     public int CompareTo(U256 other)
     {
@@ -70,9 +82,15 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
         return lo.CompareTo(other.lo);
     }
 
-    public static bool operator ==(U256 left, U256 right) => left.Equals(right);
+    public static bool operator ==(U256 left, U256 right)
+    {
+        return left.Equals(right);
+    }
 
-    public static bool operator !=(U256 left, U256 right) => !left.Equals(right);
+    public static bool operator !=(U256 left, U256 right)
+    {
+        return !left.Equals(right);
+    }
 
     // Primitive-interior sugar (Section 3.4); internal -- core uses bitLen_int_256.
     public int bitLen()

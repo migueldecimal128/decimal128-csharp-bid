@@ -32,11 +32,20 @@ namespace Decimal128.Internal;
 
 internal static class D128ArithDiv
 {
-    public static d128 d128_divide_tte(d128 x, d128 y) => d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    public static d128 d128_divide_tte(d128 x, d128 y)
+    {
+        return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    }
 
-    public static d128 d128_divide_rnd(d128 x, d128 y, Round rnd) => d128_divide_rnd_ctxnull(x, y, rnd, null);
+    public static d128 d128_divide_rnd(d128 x, d128 y, Round rnd)
+    {
+        return d128_divide_rnd_ctxnull(x, y, rnd, null);
+    }
 
-    public static d128 d128_divide_ctx(d128 x, d128 y, context ctx) => d128_divide_rnd_ctxnull(x, y, ctx.round, ctx);
+    public static d128 d128_divide_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_divide_rnd_ctxnull(x, y, ctx.round, ctx);
+    }
 
     // Cold entry: non-canonical, special, zero, and out-of-window cases.
     [MethodImpl(MethodImplOptions.NoInlining)]
@@ -85,9 +94,15 @@ internal static class D128ArithDiv
     // divideInteger never rounds -- `trunc(x/y)` is exact (or NaN/Inf), so there
     // is no `_rnd`/`_tte` rung. `_ctxnull` is the general body; `_ctx` forwards
     // with a flag sink, and the bare form forwards with none. Mirrors remainder.
-    public static d128 d128_divideInteger(d128 x, d128 y) => d128_divideInteger_ctxnull(x, y, null);
+    public static d128 d128_divideInteger(d128 x, d128 y)
+    {
+        return d128_divideInteger_ctxnull(x, y, null);
+    }
 
-    public static d128 d128_divideInteger_ctx(d128 x, d128 y, context ctx) => d128_divideInteger_ctxnull(x, y, ctx);
+    public static d128 d128_divideInteger_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_divideInteger_ctxnull(x, y, ctx);
+    }
 
     public static d128 d128_divide_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
@@ -118,9 +133,15 @@ internal static class D128ArithDiv
 
     // Remainder never rounds: |r| < |y| (trunc) or |r| <= |y|/2 (near), exact or NaN.
 
-    public static d128 d128_remainderTrunc(d128 x, d128 y) => d128_remainderTrunc_ctxnull(x, y, null);
+    public static d128 d128_remainderTrunc(d128 x, d128 y)
+    {
+        return d128_remainderTrunc_ctxnull(x, y, null);
+    }
 
-    public static d128 d128_remainderTrunc_ctx(d128 x, d128 y, context ctx) => d128_remainderTrunc_ctxnull(x, y, ctx);
+    public static d128 d128_remainderTrunc_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_remainderTrunc_ctxnull(x, y, ctx);
+    }
 
     public static d128 d128_remainderTrunc_ctxnull(d128 x, d128 y, context? ctxnull)
     {
@@ -149,9 +170,15 @@ internal static class D128ArithDiv
         return x;
     }
 
-    public static d128 d128_remainderNear(d128 x, d128 y) => d128_remainderNear_ctxnull(x, y, null);
+    public static d128 d128_remainderNear(d128 x, d128 y)
+    {
+        return d128_remainderNear_ctxnull(x, y, null);
+    }
 
-    public static d128 d128_remainderNear_ctx(d128 x, d128 y, context ctx) => d128_remainderNear_ctxnull(x, y, ctx);
+    public static d128 d128_remainderNear_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_remainderNear_ctxnull(x, y, ctx);
+    }
 
     public static d128 d128_remainderNear_ctxnull(d128 x, d128 y, context? ctxnull)
     {

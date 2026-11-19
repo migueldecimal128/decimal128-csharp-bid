@@ -94,11 +94,20 @@ internal static class D128ArithAdd
         return addFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    public static d128 d128_add_tte(d128 x, d128 y) => d128_add_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    public static d128 d128_add_tte(d128 x, d128 y)
+    {
+        return d128_add_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    }
 
-    public static d128 d128_add_rnd(d128 x, d128 y, Round rnd) => d128_add_rnd_ctxnull(x, y, rnd, null);
+    public static d128 d128_add_rnd(d128 x, d128 y, Round rnd)
+    {
+        return d128_add_rnd_ctxnull(x, y, rnd, null);
+    }
 
-    public static d128 d128_add_ctx(d128 x, d128 y, context ctx) => d128_add_rnd_ctxnull(x, y, ctx.round, ctx);
+    public static d128 d128_add_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_add_rnd_ctxnull(x, y, ctx.round, ctx);
+    }
 
     // Fast entry: same sign and exponent, and a coefficient sum that fits in 112
     // bits, returns directly (no rounding, no flags). Every other case tail-calls

@@ -79,9 +79,18 @@ internal static class DivPow10RecipMul192
 
     // Dword accessors over the flat RMP10_192_M table: the three dwords of M live at
     // [k*3 + 0/1/2] in ascending significance (m3 is implicitly 0 by the N=191 gate).
-    private static long rmp10_192_dw0(int k) => rmp10_192_m[k * 3];
-    private static long rmp10_192_dw1(int k) => rmp10_192_m[k * 3 + 1];
-    private static long rmp10_192_dw2(int k) => rmp10_192_m[k * 3 + 2];
+    private static long rmp10_192_dw0(int k)
+    {
+        return rmp10_192_m[k * 3];
+    }
+    private static long rmp10_192_dw1(int k)
+    {
+        return rmp10_192_m[k * 3 + 1];
+    }
+    private static long rmp10_192_dw2(int k)
+    {
+        return rmp10_192_m[k * 3 + 2];
+    }
 
     // True iff any of the low `n` bits (0 <= n < 256) of x are set.
     private static bool lowBitsNonZero_192(long d0, long d1, long d2, long d3, int n)

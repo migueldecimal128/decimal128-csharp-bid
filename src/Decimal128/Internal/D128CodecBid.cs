@@ -73,10 +73,16 @@ internal static class D128CodecBid
     }
 
     // Decode a D128 from a 128-bit BID-encoded value (identity ingress, as above).
-    public static d128 d128_from_bid128(U128 bid) => new d128(bid.dw0, bid.dw1);
+    public static d128 d128_from_bid128(U128 bid)
+    {
+        return new d128(bid.dw0, bid.dw1);
+    }
 
     // Encode this `D128` into a 128-bit BID-encoded value.
-    public static U128 d128_to_bid128(d128 x) => bid128Encode(x);
+    public static U128 d128_to_bid128(d128 x)
+    {
+        return bid128Encode(x);
+    }
 
     // Decodes a `D128` from a 64-bit BID-encoded decimal64 value (IEEE 754-2019
     // Section 3.5.2). Every decimal64 value is a strict subset of decimal128, so this decode

@@ -53,13 +53,25 @@ internal readonly struct d128
 
     // --- field accessors ---
 
-    public static long d128_hi49(d128 x) => x.bidHi64 & ((1L << 49) - 1L);
+    public static long d128_hi49(d128 x)
+    {
+        return x.bidHi64 & ((1L << 49) - 1L);
+    }
 
-    public static int d128_signBit(d128 x) => (int)ushr_64_64(x.bidHi64, 63);
+    public static int d128_signBit(d128 x)
+    {
+        return (int)ushr_64_64(x.bidHi64, 63);
+    }
 
-    public static bool d128_signFlag(d128 x) => d128_signBit(x) != 0;
+    public static bool d128_signFlag(d128 x)
+    {
+        return d128_signBit(x) != 0;
+    }
 
-    public static int d128_signMask(d128 x) => (int)(x.bidHi64 >> 63);
+    public static int d128_signMask(d128 x)
+    {
+        return (int)(x.bidHi64 >> 63);
+    }
 
     // The encoded exponent (quantum) of a finite x.
     public static int d128_qExp(d128 x)
@@ -71,7 +83,10 @@ internal readonly struct d128
         return (int)(ushr_64_64(x.bidHi64, 49) & 0x3FFF) - 6176;
     }
 
-    public static long d128_qExpAndSignBit(d128 x) => ushr_64_64(x.bidHi64, 49);
+    public static long d128_qExpAndSignBit(d128 x)
+    {
+        return ushr_64_64(x.bidHi64, 49);
+    }
 
     // qExpFinite: the encoded quantum of ANY finite operand, canonical or not.
     // Case A (including oversized coefficients — their E field is where it
@@ -93,16 +108,28 @@ internal readonly struct d128
     // stored word (the sae-carried-verbatim fast-path adds, the representation
     // hash, the identity BID serde); routing them through named accessors keeps
     // raw field access confined to this file.
-    public static long d128_rawLo64(d128 x) => x.bidLo64;
+    public static long d128_rawLo64(d128 x)
+    {
+        return x.bidLo64;
+    }
 
-    public static long d128_rawHi64(d128 x) => x.bidHi64;
+    public static long d128_rawHi64(d128 x)
+    {
+        return x.bidHi64;
+    }
 
     // coeffLo64: the coefficient's low 64 bits (Case A).
-    public static long d128_coeffLo64(d128 x) => x.bidLo64;
+    public static long d128_coeffLo64(d128 x)
+    {
+        return x.bidLo64;
+    }
 
     // coeffHiBits: the coefficient's high 49 bits left-aligned (the 15-bit shift
     // discards sae). Zero ⟺ the coefficient fits in 64 bits (Case A).
-    public static long d128_coeffHiBits(d128 x) => x.bidHi64 << 15;
+    public static long d128_coeffHiBits(d128 x)
+    {
+        return x.bidHi64 << 15;
+    }
 
     // --- sae-domain helpers ---
     // sae = d128_qExpAndSignBit(x), the top 15 bits of the stored hi word. The
@@ -116,17 +143,29 @@ internal readonly struct d128
     // branchlessly with `|`. Contract: must never consult the sae sign bit
     // (bit 14) — sign-masked gate equality (sub, compare) constrains only the
     // exponent bits.
-    public static long d128_isSpecialTerm(long sae) => sae & (sae << 1) & 0x2000;
+    public static long d128_isSpecialTerm(long sae)
+    {
+        return sae & (sae << 1) & 0x2000;
+    }
 
-    public static bool d128_isSpecial(d128 x) => (d128_isSpecialTerm(d128_qExpAndSignBit(x)) != 0);
+    public static bool d128_isSpecial(d128 x)
+    {
+        return (d128_isSpecialTerm(d128_qExpAndSignBit(x)) != 0);
+    }
 
     // saeExpOnly: sae with the sign bit cleared — the sign-masked equality form
     // for gates that admit unlike signs (mask distributes over XOR, so
     // saeExpOnly(xSae ^ ySae) == 0 tests exponent-only equality).
-    public static long d128_saeExpOnly(long sae) => sae & 0x3FFF;
+    public static long d128_saeExpOnly(long sae)
+    {
+        return sae & 0x3FFF;
+    }
 
     // saeFlipSign: flip the sae sign bit when flip is true.
-    public static long d128_saeFlipSign(long sae, bool flip) => sae ^ (((flip) ? 1L : 0L) << 14);
+    public static long d128_saeFlipSign(long sae, bool flip)
+    {
+        return sae ^ (((flip) ? 1L : 0L) << 14);
+    }
 
     // qExpWindowOffset: the operand's qExp offset into the ratified fast-path
     // window qExp ∈ [-3072, 1023] ⟺ E ∈ [3104, 7199] (4096 = 2^12 wide; work
@@ -138,7 +177,10 @@ internal readonly struct d128
     // [-6144, 2046], always representable — the range check disappears. Reads
     // no sign bit. BID body: mask the biased E out of sae and rebase
     // (Ebase = -3072 + 6176 = 3104).
-    public static long d128_qExpWindowOffset(long sae) => (sae & 0x3FFF) - 3104;
+    public static long d128_qExpWindowOffset(long sae)
+    {
+        return (sae & 0x3FFF) - 3104;
+    }
 
     // The coefficient as a U128.
     public static U128 d128_u128(d128 x)
@@ -171,14 +213,26 @@ internal readonly struct d128
 
     // --- predicates ---
 
-    public static bool d128_isNegative(d128 x) => d128_signFlag(x);
+    public static bool d128_isNegative(d128 x)
+    {
+        return d128_signFlag(x);
+    }
 
     // Whether `x` is infinite or NaN.
-    public static bool d128_isNonFinite(d128 x) => (ushr_64_64(x.bidHi64, 59) & 0xF) == 0xF;
+    public static bool d128_isNonFinite(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 59) & 0xF) == 0xF;
+    }
 
-    public static bool d128_isFinite(d128 x) => (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
+    public static bool d128_isFinite(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
+    }
 
-    public static bool d128_isFIN(d128 x) => (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
+    public static bool d128_isFIN(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
+    }
 
     // Whether `x` is zero: a finite value whose coefficient is zero.
     public static bool d128_isZER(d128 x)
@@ -200,21 +254,45 @@ internal readonly struct d128
         return !isLt_pow10_34_bool_128(x.bidLo64, hi49);
     }
 
-    public static bool d128_isNotZER(d128 x) => !d128_isZER(x);
+    public static bool d128_isNotZER(d128 x)
+    {
+        return !d128_isZER(x);
+    }
 
-    public static bool d128_isFNZ(d128 x) => d128_isFinite(x) && !d128_isZER(x);
+    public static bool d128_isFNZ(d128 x)
+    {
+        return d128_isFinite(x) && !d128_isZER(x);
+    }
 
-    public static bool d128_isINF(d128 x) => (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1E;
+    public static bool d128_isINF(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1E;
+    }
 
-    public static bool d128_isNAN(d128 x) => (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1F;
+    public static bool d128_isNAN(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1F;
+    }
 
-    public static bool d128_isNotNAN(d128 x) => (ushr_64_64(x.bidHi64, 58) & 0x1F) != 0x1F;
+    public static bool d128_isNotNAN(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 58) & 0x1F) != 0x1F;
+    }
 
-    public static bool d128_isQNAN(d128 x) => (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3E;
+    public static bool d128_isQNAN(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3E;
+    }
 
-    public static bool d128_isSNAN(d128 x) => (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3F;
+    public static bool d128_isSNAN(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3F;
+    }
 
-    public static bool d128_isNotSNAN(d128 x) => (ushr_64_64(x.bidHi64, 57) & 0x3F) != 0x3F;
+    public static bool d128_isNotSNAN(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 57) & 0x3F) != 0x3F;
+    }
 
     public static bool d128_isSubnormal(d128 x)
     {
@@ -248,7 +326,10 @@ internal readonly struct d128
             cmp_int_128x128_pow10(x.bidLo64, x.bidHi64 & ((1L << 46) - 1L), 33) < 0;
     }
 
-    public static bool bothFinite(d128 x, d128 y) => d128_isFIN(x) && d128_isFIN(y);
+    public static bool bothFinite(d128 x, d128 y)
+    {
+        return d128_isFIN(x) && d128_isFIN(y);
+    }
 
     // canonicalized: the canonical encoding of the datum x represents (IEEE
     // 754-2019 §3.5.2) — identity for canonical x, the overwhelmingly common
@@ -420,21 +501,48 @@ internal readonly struct d128
     }
 
     // Placeholder arithmetic/parsing methods for compiling Context/Rounding wrappers
-    public static d128 d128_add_ctx(d128 x, d128 y, context ctx) => D128ArithAdd.d128_add_ctx(x, y, ctx);
+    public static d128 d128_add_ctx(d128 x, d128 y, context ctx)
+    {
+        return D128ArithAdd.d128_add_ctx(x, y, ctx);
+    }
 
-    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx) => D128ArithSub.d128_subtract_ctx(x, y, ctx);
+    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx)
+    {
+        return D128ArithSub.d128_subtract_ctx(x, y, ctx);
+    }
 
-    public static d128 d128_multiply_ctx(d128 x, d128 y, context ctx) => D128ArithMul.d128_multiply_ctx(x, y, ctx);
+    public static d128 d128_multiply_ctx(d128 x, d128 y, context ctx)
+    {
+        return D128ArithMul.d128_multiply_ctx(x, y, ctx);
+    }
 
-    public static d128 d128_divide_ctx(d128 x, d128 y, context ctx) => D128ArithDiv.d128_divide_ctx(x, y, ctx);
+    public static d128 d128_divide_ctx(d128 x, d128 y, context ctx)
+    {
+        return D128ArithDiv.d128_divide_ctx(x, y, ctx);
+    }
 
-    public static d128 d128_add_rnd(d128 x, d128 y, Round rnd) => D128ArithAdd.d128_add_rnd(x, y, rnd);
+    public static d128 d128_add_rnd(d128 x, d128 y, Round rnd)
+    {
+        return D128ArithAdd.d128_add_rnd(x, y, rnd);
+    }
 
-    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd) => D128ArithSub.d128_subtract_rnd(x, y, rnd);
+    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd)
+    {
+        return D128ArithSub.d128_subtract_rnd(x, y, rnd);
+    }
 
-    public static d128 d128_multiply_rnd(d128 x, d128 y, Round rnd) => D128ArithMul.d128_multiply_rnd(x, y, rnd);
+    public static d128 d128_multiply_rnd(d128 x, d128 y, Round rnd)
+    {
+        return D128ArithMul.d128_multiply_rnd(x, y, rnd);
+    }
 
-    public static d128 d128_divide_rnd(d128 x, d128 y, Round rnd) => D128ArithDiv.d128_divide_rnd(x, y, rnd);
+    public static d128 d128_divide_rnd(d128 x, d128 y, Round rnd)
+    {
+        return D128ArithDiv.d128_divide_rnd(x, y, rnd);
+    }
 
-    public static (d128, bool) d128_parse_ctx(string text, context ctx) => D128Parse.d128_parse_ctx(text, ctx);
+    public static (d128, bool) d128_parse_ctx(string text, context ctx)
+    {
+        return D128Parse.d128_parse_ctx(text, ctx);
+    }
 }

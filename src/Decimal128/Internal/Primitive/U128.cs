@@ -32,13 +32,28 @@ internal readonly struct U128 : IEquatable<U128>
         return new U128(((UInt128)dw1 << 64) | dw0);
     }
 
-    public bool Equals(U128 other) => Value == other.Value;
+    public bool Equals(U128 other)
+    {
+        return Value == other.Value;
+    }
 
-    public override bool Equals(object? obj) => obj is U128 other && Equals(other);
+    public override bool Equals(object? obj)
+    {
+        return obj is U128 other && Equals(other);
+    }
 
-    public override int GetHashCode() => Value.GetHashCode();
+    public override int GetHashCode()
+    {
+        return Value.GetHashCode();
+    }
 
-    public static bool operator ==(U128 left, U128 right) => left.Value == right.Value;
+    public static bool operator ==(U128 left, U128 right)
+    {
+        return left.Value == right.Value;
+    }
 
-    public static bool operator !=(U128 left, U128 right) => left.Value != right.Value;
+    public static bool operator !=(U128 left, U128 right)
+    {
+        return left.Value != right.Value;
+    }
 }

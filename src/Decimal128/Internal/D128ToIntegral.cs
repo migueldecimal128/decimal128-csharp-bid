@@ -26,7 +26,10 @@ internal static class D128ToIntegral
 
     // --- roundToIntegral{Rule} (value form; no inexact signal) ---
 
-    public static d128 d128_roundToIntegral(d128 x) => roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null, true);
+    public static d128 d128_roundToIntegral(d128 x)
+    {
+        return roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null, true);
+    }
 
     // Returns the integral value with the same sign as `x`, rounded
     // in the given direction. No exception flags are raised.
@@ -34,32 +37,65 @@ internal static class D128ToIntegral
     // This is the "value" form of IEEE 754-2019 Section 5.3.1
     // `roundToIntegralTiesToEven` etc.; the "exact" form (which signals
     // `inexact`) is available on `Context`.
-    public static d128 d128_roundToIntegral_rnd(d128 x, Round rounding) => roundToIntegral128_ctxnull(x, rounding, null, true);
+    public static d128 d128_roundToIntegral_rnd(d128 x, Round rounding)
+    {
+        return roundToIntegral128_ctxnull(x, rounding, null, true);
+    }
 
     // IEEE 754-2019 Section 5.3.1 `roundToIntegralTiesToEven`.
-    public static d128 d128_roundToIntegralTiesToEven(d128 x) => d128_roundToIntegral_rnd(x, Round.ROUND_TIES_TO_EVEN);
+    public static d128 d128_roundToIntegralTiesToEven(d128 x)
+    {
+        return d128_roundToIntegral_rnd(x, Round.ROUND_TIES_TO_EVEN);
+    }
 
     // IEEE 754-2019 Section 5.3.1 `roundToIntegralTiesToAway`.
-    public static d128 d128_roundToIntegralTiesToAway(d128 x) => d128_roundToIntegral_rnd(x, Round.ROUND_TIES_TO_AWAY);
+    public static d128 d128_roundToIntegralTiesToAway(d128 x)
+    {
+        return d128_roundToIntegral_rnd(x, Round.ROUND_TIES_TO_AWAY);
+    }
 
     // IEEE 754-2019 Section 5.3.1 `roundToIntegralTowardZero`.
-    public static d128 d128_roundToIntegralTowardZero(d128 x) => d128_roundToIntegral_rnd(x, Round.ROUND_TOWARD_ZERO);
+    public static d128 d128_roundToIntegralTowardZero(d128 x)
+    {
+        return d128_roundToIntegral_rnd(x, Round.ROUND_TOWARD_ZERO);
+    }
 
     // IEEE 754-2019 Section 5.3.1 `roundToIntegralTowardPositive`.
-    public static d128 d128_roundToIntegralTowardPositive(d128 x) => d128_roundToIntegral_rnd(x, Round.ROUND_TOWARD_POSITIVE);
+    public static d128 d128_roundToIntegralTowardPositive(d128 x)
+    {
+        return d128_roundToIntegral_rnd(x, Round.ROUND_TOWARD_POSITIVE);
+    }
 
     // IEEE 754-2019 Section 5.3.1 `roundToIntegralTowardNegative`.
-    public static d128 d128_roundToIntegralTowardNegative(d128 x) => d128_roundToIntegral_rnd(x, Round.ROUND_TOWARD_NEGATIVE);
+    public static d128 d128_roundToIntegralTowardNegative(d128 x)
+    {
+        return d128_roundToIntegral_rnd(x, Round.ROUND_TOWARD_NEGATIVE);
+    }
 
-    public static d128 d128_roundToIntegralTiesToEven_ctx(d128 x, context ctx) => roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_EVEN, ctx, true);
+    public static d128 d128_roundToIntegralTiesToEven_ctx(d128 x, context ctx)
+    {
+        return roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_EVEN, ctx, true);
+    }
 
-    public static d128 d128_roundToIntegralTiesToAway_ctx(d128 x, context ctx) => roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_AWAY, ctx, true);
+    public static d128 d128_roundToIntegralTiesToAway_ctx(d128 x, context ctx)
+    {
+        return roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_AWAY, ctx, true);
+    }
 
-    public static d128 d128_roundToIntegralTowardZero_ctx(d128 x, context ctx) => roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_ZERO, ctx, true);
+    public static d128 d128_roundToIntegralTowardZero_ctx(d128 x, context ctx)
+    {
+        return roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_ZERO, ctx, true);
+    }
 
-    public static d128 d128_roundToIntegralTowardPositive_ctx(d128 x, context ctx) => roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_POSITIVE, ctx, true);
+    public static d128 d128_roundToIntegralTowardPositive_ctx(d128 x, context ctx)
+    {
+        return roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_POSITIVE, ctx, true);
+    }
 
-    public static d128 d128_roundToIntegralTowardNegative_ctx(d128 x, context ctx) => roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_NEGATIVE, ctx, true);
+    public static d128 d128_roundToIntegralTowardNegative_ctx(d128 x, context ctx)
+    {
+        return roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_NEGATIVE, ctx, true);
+    }
 
     // --- roundToIntegralExact (SignalInexact form) ---
 

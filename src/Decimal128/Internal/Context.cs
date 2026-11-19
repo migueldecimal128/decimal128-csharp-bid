@@ -50,29 +50,50 @@ internal class context
     }
 
     // Whether the given exception flag is currently set.
-    public bool isSet(Exception754 exception) => flags.isSet(exception);
+    public bool isSet(Exception754 exception)
+    {
+        return flags.isSet(exception);
+    }
 
     // Convenience predicate for the `overflow` flag.
-    public bool isOverflow() => isSet(Exception754.OVERFLOW);
+    public bool isOverflow()
+    {
+        return isSet(Exception754.OVERFLOW);
+    }
 
     // Convenience predicate for the `underflow` flag.
-    public bool isUnderflow() => isSet(Exception754.UNDERFLOW);
+    public bool isUnderflow()
+    {
+        return isSet(Exception754.UNDERFLOW);
+    }
 
     // Canonical letter rendering of the signaled exceptions (see `Flags`).
-    public string exceptionLetters() => flags.exceptionLetters();
+    public string exceptionLetters()
+    {
+        return flags.exceptionLetters();
+    }
 
     // The raised exception flags as the raw `Int` bit word, bit positions per
     // `Exception754` (`INVALID_OPERATION=0 ... INEXACT=4`). This is the Int-typed
     // boundary the wrapper reads to build its public `DecimalFlags` OptionSet
     // (CrossPlatformArchitecture.md Section 6.4); only the low 5 bits are ever set.
-    public int exceptionFlagsInt() => (int)flags.raw();
+    public int exceptionFlagsInt()
+    {
+        return (int)flags.raw();
+    }
 
     // Whether this context's rounding direction is `towardNegative`.
-    public static bool isRoundTowardNegative(context? ctx) => ctx != null && ctx.round == Round.ROUND_TOWARD_NEGATIVE;
+    public static bool isRoundTowardNegative(context? ctx)
+    {
+        return ctx != null && ctx.round == Round.ROUND_TOWARD_NEGATIVE;
+    }
 
     // The context-free counterpart of isRoundTowardNegative, used where no context
     // is threaded: always false (the default rounding is ties-to-even).
-    public static bool isRoundTowardNegative_quiet() => false;
+    public static bool isRoundTowardNegative_quiet()
+    {
+        return false;
+    }
 
     // --- Signals & NaN propagation ---
 
@@ -171,9 +192,15 @@ internal class context
         return resultSign ? d128.D128_NEG_INFINITY : d128.D128_POS_INFINITY;
     }
 
-    public static d128 signalInexactOverflow_quiet(d128 dec) => dec;
+    public static d128 signalInexactOverflow_quiet(d128 dec)
+    {
+        return dec;
+    }
 
-    public static d128 signalInexactUnderflow_quiet(d128 dec) => dec;
+    public static d128 signalInexactUnderflow_quiet(d128 dec)
+    {
+        return dec;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void signalInvalidCompare_quiet()

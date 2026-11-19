@@ -28,9 +28,18 @@ internal static class D128Compound
 
     // --- ladder ---
 
-    public static d128 d128_compound_tte(d128 x, int n) => d128_compound_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_compound_rnd(d128 x, int n, Round rnd) => d128_compound_rnd_ctxnull(x, n, rnd, null);
-    public static d128 d128_compound_ctx(d128 x, int n, context ctx) => d128_compound_rnd_ctxnull(x, n, ctx.round, ctx);
+    public static d128 d128_compound_tte(d128 x, int n)
+    {
+        return d128_compound_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_compound_rnd(d128 x, int n, Round rnd)
+    {
+        return d128_compound_rnd_ctxnull(x, n, rnd, null);
+    }
+    public static d128 d128_compound_ctx(d128 x, int n, context ctx)
+    {
+        return d128_compound_rnd_ctxnull(x, n, ctx.round, ctx);
+    }
 
     // IEEE 754-2019 Section 9.2 compound(x, n) = (1 + x)^n for x >= -1 and integer
     // n. Correctly rounded, except within the documented 1-ulp gap
@@ -158,8 +167,10 @@ internal static class D128Compound
     // A span of at most k means 1 + x is exact in k digits. Over 48 it is not exact:
     // that needs |x| < 10^-14 or x >= 10^48, where nothing cancels. (Cancellation only
     // shortens span-35 sums, x in (-1, -0.1] with qExp -34; they take the D48 path.)
-    private static int compoundOnePlusXSpan(d128 x) =>
-        System.Math.Max(d128.d128_sciExp(x), 0) - System.Math.Min(d128.d128_qExp(x), 0) + 1;
+    private static int compoundOnePlusXSpan(d128 x)
+    {
+        return System.Math.Max(d128.d128_sciExp(x), 0) - System.Math.Min(d128.d128_qExp(x), 0) + 1;
+    }
 
     // 1 + x rounded to odd at 48 digits, from t = 1 + x rounded ties-to-even (span >
     // 48). Round-to-odd truncates and, if anything was dropped, makes the last digit

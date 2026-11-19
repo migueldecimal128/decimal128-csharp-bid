@@ -97,7 +97,10 @@ internal static class U256Sqrt
         return x;
     }
 
-    private static U256 u256FromU128(U128 u) => new U256(u.dw0, u.dw1, 0, 0);
+    private static U256 u256FromU128(U128 u)
+    {
+        return new U256(u.dw0, u.dw1, 0, 0);
+    }
 
     private static U256 sqrU(U256 x)
     {

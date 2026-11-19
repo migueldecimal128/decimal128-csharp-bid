@@ -23,7 +23,10 @@ internal static class D128NonComputational
         return new d128(x.bidLo64, x.bidHi64 & ~(1L << 63));
     }
 
-    public static d128 d128_copy(d128 x) => x;
+    public static d128 d128_copy(d128 x)
+    {
+        return x;
+    }
 
     public static d128 d128_copySign(d128 x, d128 signDonor)
     {

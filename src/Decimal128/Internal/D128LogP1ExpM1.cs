@@ -64,33 +64,75 @@ internal static class D128LogP1ExpM1
 
     // --- lnp1 / log2p1 / log10p1 ladders ---
 
-    public static d128 d128_lnp1_tte(d128 x) => d128_lnp1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_lnp1_rnd(d128 x, Round rnd) => d128_lnp1_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_lnp1_ctx(d128 x, context ctx) => d128_lnp1_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_lnp1_tte(d128 x)
+    {
+        return d128_lnp1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_lnp1_rnd(d128 x, Round rnd)
+    {
+        return d128_lnp1_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_lnp1_ctx(d128 x, context ctx)
+    {
+        return d128_lnp1_rnd_ctxnull(x, ctx.round, ctx);
+    }
     // IEEE 754-2019 Section 9.2 lnp1(x) = ln(1 + x), computed in D48 with one
     // final rounding: accurate for x near 0, where ln(1 + x) composed in
     // decimal128 loses digits. Correctly rounded, except within the documented
     // 1-ulp gap (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_lnp1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
-        => logP1Dispatch(x, LOGP1_BASE_E, rounding, ctxnull);
+    {
+        return logP1Dispatch(x, LOGP1_BASE_E, rounding, ctxnull);
+    }
 
-    public static d128 d128_log2p1_tte(d128 x) => d128_log2p1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_log2p1_rnd(d128 x, Round rnd) => d128_log2p1_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_log2p1_ctx(d128 x, context ctx) => d128_log2p1_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_log2p1_tte(d128 x)
+    {
+        return d128_log2p1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_log2p1_rnd(d128 x, Round rnd)
+    {
+        return d128_log2p1_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_log2p1_ctx(d128 x, context ctx)
+    {
+        return d128_log2p1_rnd_ctxnull(x, ctx.round, ctx);
+    }
     public static d128 d128_log2p1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
-        => logP1Dispatch(x, LOGP1_BASE_2, rounding, ctxnull);
+    {
+        return logP1Dispatch(x, LOGP1_BASE_2, rounding, ctxnull);
+    }
 
-    public static d128 d128_log10p1_tte(d128 x) => d128_log10p1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_log10p1_rnd(d128 x, Round rnd) => d128_log10p1_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_log10p1_ctx(d128 x, context ctx) => d128_log10p1_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_log10p1_tte(d128 x)
+    {
+        return d128_log10p1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_log10p1_rnd(d128 x, Round rnd)
+    {
+        return d128_log10p1_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_log10p1_ctx(d128 x, context ctx)
+    {
+        return d128_log10p1_rnd_ctxnull(x, ctx.round, ctx);
+    }
     public static d128 d128_log10p1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
-        => logP1Dispatch(x, LOGP1_BASE_10, rounding, ctxnull);
+    {
+        return logP1Dispatch(x, LOGP1_BASE_10, rounding, ctxnull);
+    }
 
     // --- expm1 / exp10m1 ladders ---
 
-    public static d128 d128_expm1_tte(d128 x) => d128_expm1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_expm1_rnd(d128 x, Round rnd) => d128_expm1_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_expm1_ctx(d128 x, context ctx) => d128_expm1_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_expm1_tte(d128 x)
+    {
+        return d128_expm1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_expm1_rnd(d128 x, Round rnd)
+    {
+        return d128_expm1_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_expm1_ctx(d128 x, context ctx)
+    {
+        return d128_expm1_rnd_ctxnull(x, ctx.round, ctx);
+    }
     public static d128 d128_expm1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -102,9 +144,18 @@ internal static class D128LogP1ExpM1
         return expM1NonFinite(x, ctxnull);
     }
 
-    public static d128 d128_exp10m1_tte(d128 x) => d128_exp10m1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_exp10m1_rnd(d128 x, Round rnd) => d128_exp10m1_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_exp10m1_ctx(d128 x, context ctx) => d128_exp10m1_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_exp10m1_tte(d128 x)
+    {
+        return d128_exp10m1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_exp10m1_rnd(d128 x, Round rnd)
+    {
+        return d128_exp10m1_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_exp10m1_ctx(d128 x, context ctx)
+    {
+        return d128_exp10m1_rnd_ctxnull(x, ctx.round, ctx);
+    }
     public static d128 d128_exp10m1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
@@ -332,7 +383,9 @@ internal static class D128LogP1ExpM1
 
     // -1 + tiny (Inexact): e^x or 10^x below every rounding step of -1.
     private static d128 minusOnePlusTiny(Round rounding, context? ctxnull)
-        => d48_nudge_320(true, 0, new U320(1L), true, rounding, ctxnull);
+    {
+        return d48_nudge_320(true, 0, new U320(1L), true, rounding, ctxnull);
+    }
 
     // The decimal128 x nudged toward +inf (`up`) or -inf: the tiny rules.
     private static d128 nudgeD128(d128 x, bool up, Round rounding, context? ctxnull)

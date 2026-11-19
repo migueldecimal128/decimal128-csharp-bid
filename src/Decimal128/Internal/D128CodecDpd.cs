@@ -378,13 +378,22 @@ internal static class D128CodecDpd
     }
 
     // Decode a D128 from a 128-bit DPD-encoded value.
-    public static d128 d128_from_dpd128(U256 dpd) => dpd128Decode(dpd.dw1, dpd.dw0);
+    public static d128 d128_from_dpd128(U256 dpd)
+    {
+        return dpd128Decode(dpd.dw1, dpd.dw0);
+    }
 
     // Decode a D128 from a 128-bit DPD-encoded value.
-    public static d128 d128_from_dpd128(U128 dpd) => dpd128Decode(dpd.dw1, dpd.dw0);
+    public static d128 d128_from_dpd128(U128 dpd)
+    {
+        return dpd128Decode(dpd.dw1, dpd.dw0);
+    }
 
     // Encode this `D128` into a 128-bit DPD-encoded value.
-    public static U128 d128_to_dpd128(d128 x) => dpd128Encode(x);
+    public static U128 d128_to_dpd128(d128 x)
+    {
+        return dpd128Encode(x);
+    }
 
     // Decodes a `D128` from a 64-bit DPD-encoded decimal64 value (IEEE 754-2019
     // Section 3.5.2). Every decimal64 value is a strict subset of decimal128, so this decode
@@ -472,5 +481,8 @@ internal static class D128CodecDpd
 
     // Decode a `D128` from a 64-bit DPD-encoded decimal64 value, its bit pattern
     // taken as one 64-bit word, mirroring the seam of `d128_from_bid64`.
-    public static d128 d128_from_dpd64(ulong dpd64) => dpd64Decode(unchecked((long)dpd64));
+    public static d128 d128_from_dpd64(ulong dpd64)
+    {
+        return dpd64Decode(unchecked((long)dpd64));
+    }
 }

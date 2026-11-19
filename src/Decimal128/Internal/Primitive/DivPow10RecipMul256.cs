@@ -174,10 +174,22 @@ internal static class DivPow10RecipMul256
     // Dword accessors over the single interleaved RMP10_256_M table (D50); dw0..dw3
     // are the four 64-bit dwords of M in ascending significance. Mirrors
     // pow10_256_dw*.
-    private static long rmp10_256_dw0(int k) => (long)(ulong)rmp10_256_m[k << 1];
-    private static long rmp10_256_dw1(int k) => (long)(ulong)(rmp10_256_m[k << 1] >> 64);
-    private static long rmp10_256_dw2(int k) => (long)(ulong)rmp10_256_m[(k << 1) | 1];
-    private static long rmp10_256_dw3(int k) => (long)(ulong)(rmp10_256_m[(k << 1) | 1] >> 64);
+    private static long rmp10_256_dw0(int k)
+    {
+        return (long)(ulong)rmp10_256_m[k << 1];
+    }
+    private static long rmp10_256_dw1(int k)
+    {
+        return (long)(ulong)(rmp10_256_m[k << 1] >> 64);
+    }
+    private static long rmp10_256_dw2(int k)
+    {
+        return (long)(ulong)rmp10_256_m[(k << 1) | 1];
+    }
+    private static long rmp10_256_dw3(int k)
+    {
+        return (long)(ulong)(rmp10_256_m[(k << 1) | 1] >> 64);
+    }
 
     // True iff any of the low `n` bits (0 <= n < 256) of x are set.
     public static bool lowBitsNonZero_256(long d0, long d1, long d2, long d3, int n)

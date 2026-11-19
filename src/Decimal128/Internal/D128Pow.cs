@@ -28,9 +28,18 @@ internal static class D128Pow
 
     // --- ladder ---
 
-    public static d128 d128_pow_tte(d128 x, d128 y) => d128_pow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_pow_rnd(d128 x, d128 y, Round rnd) => d128_pow_rnd_ctxnull(x, y, rnd, null);
-    public static d128 d128_pow_ctx(d128 x, d128 y, context ctx) => d128_pow_rnd_ctxnull(x, y, ctx.round, ctx);
+    public static d128 d128_pow_tte(d128 x, d128 y)
+    {
+        return d128_pow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_pow_rnd(d128 x, d128 y, Round rnd)
+    {
+        return d128_pow_rnd_ctxnull(x, y, rnd, null);
+    }
+    public static d128 d128_pow_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_pow_rnd_ctxnull(x, y, ctx.round, ctx);
+    }
 
     // IEEE 754-2019 Section 9.2 pow(x, y): x raised to a decimal power. An integer
     // y delegates to pown (or, beyond 32 bits, to powHugeIntegerY); the

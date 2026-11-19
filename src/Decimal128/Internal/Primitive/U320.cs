@@ -49,17 +49,35 @@ internal readonly struct U192 : IEquatable<U192>
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(U192 other) => (dw0 == other.dw0) && (dw1 == other.dw1) && (dw2 == other.dw2);
+    public bool Equals(U192 other)
+    {
+        return (dw0 == other.dw0) && (dw1 == other.dw1) && (dw2 == other.dw2);
+    }
 
-    public override bool Equals(object? obj) => (obj is U192 other) && Equals(other);
+    public override bool Equals(object? obj)
+    {
+        return (obj is U192 other) && Equals(other);
+    }
 
-    public override int GetHashCode() => HashCode.Combine(dw0, dw1, dw2);
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(dw0, dw1, dw2);
+    }
 
-    public static bool operator ==(U192 left, U192 right) => left.Equals(right);
+    public static bool operator ==(U192 left, U192 right)
+    {
+        return left.Equals(right);
+    }
 
-    public static bool operator !=(U192 left, U192 right) => !left.Equals(right);
+    public static bool operator !=(U192 left, U192 right)
+    {
+        return !left.Equals(right);
+    }
 
-    public override string ToString() => "U192(0x" + dw2.ToString("X16") + "_" + dw1.ToString("X16") + "_" + dw0.ToString("X16") + ")";
+    public override string ToString()
+    {
+        return "U192(0x" + dw2.ToString("X16") + "_" + dw1.ToString("X16") + "_" + dw0.ToString("X16") + ")";
+    }
 }
 
 internal readonly struct U320 : IEquatable<U320>
@@ -116,18 +134,35 @@ internal readonly struct U320 : IEquatable<U320>
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public bool Equals(U320 other) =>
-        (dw0 == other.dw0) && (dw1 == other.dw1) && (dw2 == other.dw2) && (dw3 == other.dw3) && (dw4 == other.dw4);
+    public bool Equals(U320 other)
+    {
+        return (dw0 == other.dw0) && (dw1 == other.dw1) && (dw2 == other.dw2) && (dw3 == other.dw3) && (dw4 == other.dw4);
+    }
 
-    public override bool Equals(object? obj) => (obj is U320 other) && Equals(other);
+    public override bool Equals(object? obj)
+    {
+        return (obj is U320 other) && Equals(other);
+    }
 
-    public override int GetHashCode() => HashCode.Combine(dw0, dw1, dw2, dw3, dw4);
+    public override int GetHashCode()
+    {
+        return HashCode.Combine(dw0, dw1, dw2, dw3, dw4);
+    }
 
-    public static bool operator ==(U320 left, U320 right) => left.Equals(right);
+    public static bool operator ==(U320 left, U320 right)
+    {
+        return left.Equals(right);
+    }
 
-    public static bool operator !=(U320 left, U320 right) => !left.Equals(right);
+    public static bool operator !=(U320 left, U320 right)
+    {
+        return !left.Equals(right);
+    }
 
-    public override string ToString() => "U320(0x" + dw4.ToString("X16") + "_" + dw3.ToString("X16") + "_" + dw2.ToString("X16") + "_" + dw1.ToString("X16") + "_" + dw0.ToString("X16") + ")";
+    public override string ToString()
+    {
+        return "U320(0x" + dw4.ToString("X16") + "_" + dw3.ToString("X16") + "_" + dw2.ToString("X16") + "_" + dw1.ToString("X16") + "_" + dw0.ToString("X16") + ")";
+    }
 
     // ----- Compare, bit length -----
 

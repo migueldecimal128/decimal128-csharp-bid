@@ -136,11 +136,20 @@ internal static class D128LogBScaleB
     // the `_tte` / `_rnd` / `_ctx` rungs below forward into it -- the same factoring
     // as `d128_divide_*` (D128ArithDiv). `quantize` is the sole rounding op with a
     // `_rnd` form; the non-rounding neighbours (scaleB/logB/...) keep bare `_ctxnull`.
-    public static d128 d128_quantize_tte(d128 x, d128 y) => d128_quantize_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    public static d128 d128_quantize_tte(d128 x, d128 y)
+    {
+        return d128_quantize_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    }
 
-    public static d128 d128_quantize_rnd(d128 x, d128 y, Round rnd) => d128_quantize_rnd_ctxnull(x, y, rnd, null);
+    public static d128 d128_quantize_rnd(d128 x, d128 y, Round rnd)
+    {
+        return d128_quantize_rnd_ctxnull(x, y, rnd, null);
+    }
 
-    public static d128 d128_quantize_ctx(d128 x, d128 y, context ctx) => d128_quantize_rnd_ctxnull(x, y, ctx.round, ctx);
+    public static d128 d128_quantize_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_quantize_rnd_ctxnull(x, y, ctx.round, ctx);
+    }
 
     // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
     // x's sign (IEEE 754-2019 Section 5.3.2). The general body.

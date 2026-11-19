@@ -93,7 +93,9 @@ internal static class D48Decide
     // e^u for a tiny u (see TINY_SCI_EXP): 1 + u, decided by u's sign alone. Rounds 1+
     // (just above one) or 1- (just below) into decimal128.
     public static d128 d48_onePlusTiny(bool positive, Round rounding, context? ctxnull)
-        => d48_nudge_320(false, 0, new U320(1L), positive, rounding, ctxnull);
+    {
+        return d48_nudge_320(false, 0, new U320(1L), positive, rounding, ctxnull);
+    }
 
     // round(v +/- tiny) for an exact value v = +/-coeff*10^qExp (coeff != 0, below
     // 10^77): v moved toward +inf (`up`) or -inf by less than any ulp, rounded once into

@@ -64,8 +64,14 @@ internal static class DivPow10RecipMul128
 
     // Dword accessors over the RMP10_128_M table; dw0/dw1 are the low/high 64 bits
     // of the 5^k reciprocal M. Mirrors rmp10_256_dw*.
-    private static long rmp10_128_dw0(int k) => (long)(ulong)rmp10_128_m[k];
-    private static long rmp10_128_dw1(int k) => (long)(ulong)(rmp10_128_m[k] >> 64);
+    private static long rmp10_128_dw0(int k)
+    {
+        return (long)(ulong)rmp10_128_m[k];
+    }
+    private static long rmp10_128_dw1(int k)
+    {
+        return (long)(ulong)(rmp10_128_m[k] >> 64);
+    }
 
     // Single reciprocal-multiply kernel for x / 10^pow10 (128-bit dividend), pow10
     // 1..38, returning the quotient and the classified residue. One 128*128->256

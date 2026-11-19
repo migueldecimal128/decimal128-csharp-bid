@@ -17,24 +17,46 @@ internal static class D128Log
 {
     // --- ln ladder ---
 
-    public static d128 d128_ln_tte(d128 x) => d128_ln_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_ln_rnd(d128 x, Round rnd) => d128_ln_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_ln_ctx(d128 x, context ctx) => d128_ln_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_ln_tte(d128 x)
+    {
+        return d128_ln_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_ln_rnd(d128 x, Round rnd)
+    {
+        return d128_ln_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_ln_ctx(d128 x, context ctx)
+    {
+        return d128_ln_rnd_ctxnull(x, ctx.round, ctx);
+    }
     // IEEE 754-2019 Section 9.2 log(x), the natural logarithm. The finite nonzero
     // magnitude is computed in the 48-digit D48 domain (argument reduction,
     // square-root reduction, an [11/12] Pade approximant), then rounded once with
     // the caller's rounding. Correctly rounded, except within the documented 1-ulp
     // gap (CrossPlatformArchitecture.md, "Transcendental accuracy").
     public static d128 d128_ln_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
-        => logDispatch(x, false, rounding, ctxnull);
+    {
+        return logDispatch(x, false, rounding, ctxnull);
+    }
 
     // --- log10 ladder ---
 
-    public static d128 d128_log10_tte(d128 x) => d128_log10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_log10_rnd(d128 x, Round rnd) => d128_log10_rnd_ctxnull(x, rnd, null);
-    public static d128 d128_log10_ctx(d128 x, context ctx) => d128_log10_rnd_ctxnull(x, ctx.round, ctx);
+    public static d128 d128_log10_tte(d128 x)
+    {
+        return d128_log10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_log10_rnd(d128 x, Round rnd)
+    {
+        return d128_log10_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_log10_ctx(d128 x, context ctx)
+    {
+        return d128_log10_rnd_ctxnull(x, ctx.round, ctx);
+    }
     public static d128 d128_log10_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
-        => logDispatch(x, true, rounding, ctxnull);
+    {
+        return logDispatch(x, true, rounding, ctxnull);
+    }
 
     // The IEEE 754-2019 Section 9.2 special cases of log and log10 (zero,
     // negative, NaN, infinity, and log10 of an exact power of ten); any other

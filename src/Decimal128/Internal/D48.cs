@@ -68,30 +68,57 @@ internal readonly struct D48
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int d48_qExp(D48 x) => x.qExpAndSignBit >> 1;
+    public static int d48_qExp(D48 x)
+    {
+        return x.qExpAndSignBit >> 1;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int d48_signBit(D48 x) => x.qExpAndSignBit & 1;
+    public static int d48_signBit(D48 x)
+    {
+        return x.qExpAndSignBit & 1;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool d48_signFlag(D48 x) => d48_signBit(x) != 0;
+    public static bool d48_signFlag(D48 x)
+    {
+        return d48_signBit(x) != 0;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static bool d48_isZero(D48 x) => (x.coeffDw0 | x.coeffDw1 | x.coeffDw2) == 0L;
+    public static bool d48_isZero(D48 x)
+    {
+        return (x.coeffDw0 | x.coeffDw1 | x.coeffDw2) == 0L;
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static D48 d48_negated(D48 x) => new D48(x.qExpAndSignBit ^ 1, x.coeffDw0, x.coeffDw1, x.coeffDw2);
+    public static D48 d48_negated(D48 x)
+    {
+        return new D48(x.qExpAndSignBit ^ 1, x.coeffDw0, x.coeffDw1, x.coeffDw2);
+    }
 
     // The coefficient as a U192 / U320 value.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static U192 d48_u160(D48 x) => new U192(x.coeffDw0, x.coeffDw1, x.coeffDw2);
+    public static U192 d48_u160(D48 x)
+    {
+        return new U192(x.coeffDw0, x.coeffDw1, x.coeffDw2);
+    }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static U320 d48_u320(D48 x) => new U320(x.coeffDw0, x.coeffDw1, x.coeffDw2, 0L, 0L);
+    public static U320 d48_u320(D48 x)
+    {
+        return new U320(x.coeffDw0, x.coeffDw1, x.coeffDw2, 0L, 0L);
+    }
 
-    public static int d48_digitLen(D48 x) => digitLen_320(d48_u320(x));
+    public static int d48_digitLen(D48 x)
+    {
+        return digitLen_320(d48_u320(x));
+    }
 
-    public static int d48_sciExp(D48 x) => d48_qExp(x) + d48_digitLen(x) - 1;
+    public static int d48_sciExp(D48 x)
+    {
+        return d48_qExp(x) + d48_digitLen(x) - 1;
+    }
 
     public static D48 d48_multiply(D48 x, D48 y)
     {

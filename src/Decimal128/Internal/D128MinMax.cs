@@ -34,21 +34,45 @@ internal static class D128MinMax
     public const int minMagNumOp = magMask | numMask;
     public const int maxMagNumOp = maxMask | magMask | numMask;
 
-    public static d128 d128_minimum(d128 x, d128 y) => minMaxImpl(x, y, minOp);
+    public static d128 d128_minimum(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, minOp);
+    }
 
-    public static d128 d128_maximum(d128 x, d128 y) => minMaxImpl(x, y, maxOp);
+    public static d128 d128_maximum(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, maxOp);
+    }
 
-    public static d128 d128_minimumNumber(d128 x, d128 y) => minMaxImpl(x, y, minNumOp);
+    public static d128 d128_minimumNumber(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, minNumOp);
+    }
 
-    public static d128 d128_maximumNumber(d128 x, d128 y) => minMaxImpl(x, y, maxNumOp);
+    public static d128 d128_maximumNumber(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, maxNumOp);
+    }
 
-    public static d128 d128_minimumMagnitude(d128 x, d128 y) => minMaxImpl(x, y, minMagOp);
+    public static d128 d128_minimumMagnitude(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, minMagOp);
+    }
 
-    public static d128 d128_maximumMagnitude(d128 x, d128 y) => minMaxImpl(x, y, maxMagOp);
+    public static d128 d128_maximumMagnitude(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, maxMagOp);
+    }
 
-    public static d128 d128_minimumMagnitudeNumber(d128 x, d128 y) => minMaxImpl(x, y, minMagNumOp);
+    public static d128 d128_minimumMagnitudeNumber(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, minMagNumOp);
+    }
 
-    public static d128 d128_maximumMagnitudeNumber(d128 x, d128 y) => minMaxImpl(x, y, maxMagNumOp);
+    public static d128 d128_maximumMagnitudeNumber(d128 x, d128 y)
+    {
+        return minMaxImpl(x, y, maxMagNumOp);
+    }
 
     private static d128 minMaxImpl(d128 x, d128 y, int op)
     {

@@ -47,9 +47,18 @@ internal static class D128Pown
 
     // --- ladder ---
 
-    public static d128 d128_pown_tte(d128 x, int n) => d128_pown_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
-    public static d128 d128_pown_rnd(d128 x, int n, Round rnd) => d128_pown_rnd_ctxnull(x, n, rnd, null);
-    public static d128 d128_pown_ctx(d128 x, int n, context ctx) => d128_pown_rnd_ctxnull(x, n, ctx.round, ctx);
+    public static d128 d128_pown_tte(d128 x, int n)
+    {
+        return d128_pown_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_pown_rnd(d128 x, int n, Round rnd)
+    {
+        return d128_pown_rnd_ctxnull(x, n, rnd, null);
+    }
+    public static d128 d128_pown_ctx(d128 x, int n, context ctx)
+    {
+        return d128_pown_rnd_ctxnull(x, n, ctx.round, ctx);
+    }
 
     // IEEE 754-2019 Section 9.2 pown(x, n): x raised to a signed integer power.
     // Correctly rounded, except within the documented 1-ulp gap
@@ -242,7 +251,10 @@ internal static class D128Pown
     // True if x^n (n >= 2) has at most 34 significant digits, i.e. is exact in
     // decimal128 before range limits: c'^n < 10^34 with c' the coefficient of x
     // stripped of trailing zeros (c' not a multiple of 10, so neither is c'^n).
-    private static bool pownPositiveExact(d128 x, int n) => pown_positiveExactCoeff(d128_u128(x).Value, n);
+    private static bool pownPositiveExact(d128 x, int n)
+    {
+        return pown_positiveExactCoeff(d128_u128(x).Value, n);
+    }
 
     // pownPositiveExact on a coefficient: c^n has at most 34 significant digits.
     internal static bool pown_positiveExactCoeff(System.UInt128 cIn, long n)
@@ -273,8 +285,10 @@ internal static class D128Pown
     // trailing zeros: x = c'*10^e. 1/x^m is a terminating decimal iff c' = 2^a or
     // 5^b (or 1), and fits 34 digits iff a*m <= 48 (5^48 < 10^34) or b*m <= 112
     // (2^112 < 10^34). The result takes the exponent closest to the preferred n*Q(x).
-    private static d128? pownNegativeExact(d128 x, long m, Round rounding, context? ctxnull) =>
-        pown_negativeExactCoeff(d128_signFlag(x), d128_u128(x).Value, d128_qExp(x), d128_qExp(x), m, rounding, ctxnull);
+    private static d128? pownNegativeExact(d128 x, long m, Round rounding, context? ctxnull)
+    {
+        return pown_negativeExactCoeff(d128_signFlag(x), d128_u128(x).Value, d128_qExp(x), d128_qExp(x), m, rounding, ctxnull);
+    }
 
     // pownNegativeExact on a value c*10^qExp with sign `xSign` (m >= 1); an exact
     // result takes the exponent nearest -m*`preferredBaseQExp` (the base's quantum

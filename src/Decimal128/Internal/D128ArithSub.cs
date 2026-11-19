@@ -63,11 +63,20 @@ internal static class D128ArithSub
         return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
     }
 
-    public static d128 d128_subtract_tte(d128 x, d128 y) => d128_subtract_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    public static d128 d128_subtract_tte(d128 x, d128 y)
+    {
+        return d128_subtract_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+    }
 
-    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd) => d128_subtract_rnd_ctxnull(x, y, rnd, null);
+    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd)
+    {
+        return d128_subtract_rnd_ctxnull(x, y, rnd, null);
+    }
 
-    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx) => d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
+    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx)
+    {
+        return d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
+    }
 
     // Fast entry: same exponent and a coefficient sum that fits in 112 bits.
     // Opposite signs add the magnitudes; same signs subtract them, returning
