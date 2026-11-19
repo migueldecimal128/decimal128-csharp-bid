@@ -260,7 +260,7 @@ internal static class D128LogP1ExpM1
         if (q == 0)
         {
             // t = c': a power of two other than 1
-            return ((u != 1) && UInt128.IsPow2(u)) ? (int)UInt128.TrailingZeroCount(u) : null;
+            return ((u != 1) && ((u & (u - 1)) == 0)) ? (int)UInt128.TrailingZeroCount(u) : null;
         }
         if ((q > 0) || (q < -34)) { return null; }           // c'·10^q has a factor 5; 2^k needs k >= −34
         UInt128 p = 1;                                       // t = 2^q = 5^−q · 10^q; 5^34 < 2^80
