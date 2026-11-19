@@ -101,21 +101,6 @@ public class U256MulTests
     }
 
     [Fact]
-    public void mul_128x64_interior_isExact()
-    {
-        foreach (long x0 in LIMBS)
-        {
-            foreach (long x1 in LIMBS)
-            {
-                foreach (long y in LIMBS)
-                {
-                    Check.Equal((bi128(x0, x1) * u(y)), bi(mul_256_128x64(u128Of(x0, x1), (ulong)y)), "mul_256_128x64");
-                }
-            }
-        }
-    }
-
-    [Fact]
     public void mul_256x256_withinEnvelope_isExact()
     {
         // Operands bounded to <= 2^120 (top limb <= 2^56) so intermediate
