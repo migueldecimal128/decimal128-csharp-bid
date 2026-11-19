@@ -24,16 +24,9 @@ public class Context
     internal readonly context core;
 
     /// <summary>
-    /// Initializes a new context rounding ties-to-even with an empty flag set.
-    /// </summary>
-    public Context() : this(Rounding.TiesToEven)
-    {
-    }
-
-    /// <summary>
     /// Creates a context with the given rounding (default ties-to-even) and an empty flag sink.
     /// </summary>
-    public Context(Rounding r)
+    public Context(Rounding r = Rounding.TiesToEven)
     {
         this.rounding = r;
         this.core = context.newContextRound((Round)r);
