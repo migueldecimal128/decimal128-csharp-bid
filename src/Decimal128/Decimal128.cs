@@ -171,7 +171,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public bool IsZero => d128.d128_isZER(core);
 
     /// <summary>
-    /// The sign of this value. NaN and zero carry a sign like any other value.
+    /// <c>true</c> if the sign of this value is negative. NaN and zero carry a sign like any other value.
     /// </summary>
     public bool IsNegative => d128.d128_isNegative(core);
 
