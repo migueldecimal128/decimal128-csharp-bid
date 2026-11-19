@@ -87,7 +87,7 @@ public enum DecimalStyle : int
 /// The set of IEEE 754-2019 exceptions raised by an operation.
 /// <para>A value-type snapshot read from a <c>Context</c>. The bit positions are identical to the
 /// core's <c>Exception754</c> ordering, so a snapshot crosses the wrapper/core boundary as a
-/// single <c>Int</c> with no translation (CrossPlatformArchitecture.md Section 6.4).</para>
+/// single integer with no translation (CrossPlatformArchitecture.md Section 6.4).</para>
 /// </summary>
 [System.Flags]
 public enum DecimalFlags : int
