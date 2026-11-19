@@ -492,9 +492,21 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
 
     // MARK: - Computational Math Methods (ties-to-even, quiet)
 
+    /// <summary>
+    /// <c>this + other</c>, rounded ties-to-even, with no flag tracking.
+    /// </summary>
     public Decimal128 Add(Decimal128 other) => new Decimal128(D128ArithAdd.d128_add_tte(core, other.core));
+    /// <summary>
+    /// <c>this - other</c>, rounded ties-to-even, with no flag tracking.
+    /// </summary>
     public Decimal128 Subtract(Decimal128 other) => new Decimal128(D128ArithSub.d128_subtract_tte(core, other.core));
+    /// <summary>
+    /// <c>this * other</c>, rounded ties-to-even, with no flag tracking.
+    /// </summary>
     public Decimal128 Multiply(Decimal128 other) => new Decimal128(D128ArithMul.d128_multiply_tte(core, other.core));
+    /// <summary>
+    /// <c>this / other</c>, rounded ties-to-even, with no flag tracking.
+    /// </summary>
     public Decimal128 Divide(Decimal128 other) => new Decimal128(D128ArithDiv.d128_divide_tte(core, other.core));
     /// <summary>
     /// Flips the sign of this value in place (bit-level negation).
