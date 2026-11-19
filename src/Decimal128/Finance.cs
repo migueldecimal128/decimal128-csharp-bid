@@ -63,7 +63,9 @@ public static class Finance
     public static Decimal128 MortgagePayment(Decimal128 principal, Decimal128 periodicRate, int numPayments) =>
         new Decimal128(BasicFinance.d128_mortgagePayment_tte(principal.core, periodicRate.core, numPayments));
 
-    /// <summary>Full amortization schedule — one <see cref="AmortizationRow"/> per payment period.</summary>
+    /// <summary>
+    /// Full amortization schedule -- one <c>AmortizationRow</c> per payment period.
+    /// </summary>
     public static IReadOnlyList<AmortizationRow> AmortizationSchedule(Decimal128 principal, Decimal128 periodicRate, int numPayments)
     {
         amortizationRow[] core = BasicFinance.d128_amortizationSchedule_tte(principal.core, periodicRate.core, numPayments);
@@ -111,8 +113,8 @@ public static class Finance
         new Decimal128(BasicFinance.d128_npv_tte(rate.core, Cores(cashFlows)));
 
     /// <summary>
-    /// Internal rate of return — the rate making NPV(cashFlows) = 0, via Newton-Raphson.
-    /// Returns <c>null</c> if it does not converge. Needs >= 2 cash flows.
+    /// Internal rate of return -- the rate making NPV(cashFlows) = 0, via Newton-Raphson.
+    /// Returns <c>null</c> if it does not converge. Needs &gt;= 2 cash flows.
     /// </summary>
     public static Decimal128? Irr(IReadOnlyList<Decimal128> cashFlows, Decimal128 guess, Decimal128 tolerance, int maxIter)
     {
@@ -128,8 +130,8 @@ public static class Finance
         Irr(cashFlows, DefaultGuess, DefaultTolerance, DefaultMaxIter);
 
     /// <summary>
-    /// Modified IRR — positive flows reinvested at <paramref name="reinvestRate"/>, negative
-    /// flows discounted at <paramref name="financeRate"/>. Needs at least one negative cash flow.
+    /// Modified IRR -- positive flows reinvested at <c>reinvestRate</c>, negative flows
+    /// discounted at <c>financeRate</c>. Needs at least one negative cash flow.
     /// </summary>
     public static Decimal128 Mirr(IReadOnlyList<Decimal128> cashFlows, Decimal128 financeRate, Decimal128 reinvestRate) =>
         new Decimal128(BasicFinance.d128_mirr_tte(Cores(cashFlows), financeRate.core, reinvestRate.core));

@@ -9,7 +9,7 @@ public static class RoundingExtensions
     internal static Round Core(this Rounding r) => (Round)r;
 
     /// <summary>
-    /// Returns a + b rounded in this direction.
+    /// <c>a + b</c>, rounded in this direction.
     /// </summary>
     public static Decimal128 Add(this Rounding r, Decimal128 a, Decimal128 b)
     {
@@ -17,7 +17,7 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Returns a - b rounded in this direction.
+    /// <c>a - b</c>, rounded in this direction.
     /// </summary>
     public static Decimal128 Subtract(this Rounding r, Decimal128 a, Decimal128 b)
     {
@@ -25,7 +25,7 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Returns a * b rounded in this direction.
+    /// <c>a * b</c>, rounded in this direction.
     /// </summary>
     public static Decimal128 Multiply(this Rounding r, Decimal128 a, Decimal128 b)
     {
@@ -33,7 +33,7 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Returns a / b rounded in this direction.
+    /// <c>a / b</c>, rounded in this direction.
     /// </summary>
     public static Decimal128 Divide(this Rounding r, Decimal128 a, Decimal128 b)
     {
@@ -41,7 +41,8 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Returns x quantized to the quantum of other, rounded in this direction.
+    /// <c>x</c> re-expressed to share <c>other</c>'s quantum (IEEE <c>quantize</c>), rounding
+    /// the coefficient in this direction. Quiet -- raises no flags.
     /// </summary>
     public static Decimal128 Quantize(this Rounding r, Decimal128 x, Decimal128 other)
     {
@@ -49,7 +50,8 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Returns x rounded to an integral (no fractional digits) in this direction. Quiet.
+    /// <c>x</c> rounded to an integral (no fractional digits) in this direction. Quiet --
+    /// raises no flags.
     /// </summary>
     public static Decimal128 RoundToIntegral(this Rounding r, Decimal128 x)
     {
@@ -57,9 +59,8 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Converts x to a signed 64-bit integer, rounding in this direction. Quiet:
-    /// out-of-range or non-finite input clamps/returns per the core contract without
-    /// raising any flag. Use <see cref="Context.ToInt64"/> to observe inexact/invalid.
+    /// Converts <c>x</c> to <c>long</c>, discarding any fraction in this direction, with no
+    /// flag tracking. A NaN/infinite/out-of-range operand returns an unspecified sentinel.
     /// </summary>
     public static long ToInt64(this Rounding r, Decimal128 x)
     {
@@ -74,10 +75,9 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Like <see cref="ToInt64"/>, but the signaling form (IEEE convertToIntegerExact*):
-    /// still flag-free here because there is no context sink, but it selects the
-    /// inexact-signaling core entry. Use <see cref="Context.ToInt64Exact"/> to capture
-    /// the raised inexact flag.
+    /// Like <c>ToInt64</c>, but the signaling form (IEEE convertToIntegerExact). Without a
+    /// context there is no sink, so the <c>Inexact</c> signal is dropped; use
+    /// <c>Context.ToInt64Exact</c> to capture it.
     /// </summary>
     public static long ToInt64SignalingInexact(this Rounding r, Decimal128 x)
     {
@@ -92,10 +92,9 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Converts x to an unsigned 64-bit integer, rounding in this direction. The
-    /// unsigned twin of <see cref="ToInt64"/>: quiet (no flag sink here). NaN,
-    /// infinity, a negative value rounding to a nonzero magnitude, or a magnitude
-    /// &gt;= 2^64 return 0. Use <see cref="Context.ToUInt64"/> to observe invalid.
+    /// Converts <c>x</c> to <c>ulong</c>, discarding any fraction in this direction, with no
+    /// flag tracking. A NaN/infinite/negative/out-of-range operand returns an unspecified
+    /// sentinel (<c>0</c>); guard with <c>x.FitsUInt64</c> if that matters.
     /// </summary>
     public static ulong ToUInt64(this Rounding r, Decimal128 x)
     {
@@ -110,9 +109,9 @@ public static class RoundingExtensions
     }
 
     /// <summary>
-    /// Like <see cref="ToUInt64"/>, but the signaling form (IEEE convertToIntegerExact*):
-    /// still flag-free here, but selects the inexact-signaling core entry. Use
-    /// <see cref="Context.ToUInt64Exact"/> to capture the raised inexact flag.
+    /// Like <c>ToUInt64</c>, but the signaling form (IEEE convertToIntegerExact). Without a
+    /// context there is no sink, so the <c>Inexact</c> signal is dropped; use
+    /// <c>Context.ToUInt64Exact</c> to capture it.
     /// </summary>
     public static ulong ToUInt64SignalingInexact(this Rounding r, Decimal128 x)
     {
@@ -128,140 +127,160 @@ public static class RoundingExtensions
 
     // MARK: - Math family on the rounding direction (flag-free)
 
-    /// <summary>Returns the square root of x, rounded in this direction.</summary>
+    /// <summary>
+    /// The square root of <c>x</c>, rounded in this direction.
+    /// </summary>
     public static Decimal128 Sqrt(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128Sqrt.d128_sqrt_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns a * b + addend (fused multiply-add) with a single rounding in this direction.</summary>
+    /// <summary>
+    /// <c>a * b + c</c> (fused multiply-add) with a single rounding in this direction.
+    /// </summary>
     public static Decimal128 FusedMultiplyAdd(this Rounding r, Decimal128 a, Decimal128 b, Decimal128 addend)
     {
         return new Decimal128(D128ArithFma.d128_fma_rnd(a.core, b.core, addend.core, r.Core()));
     }
 
-    /// <summary>Returns x squared (x * x), rounded in this direction.</summary>
+    /// <summary>
+    /// <c>x^2</c> (<c>x * x</c>), rounded in this direction.
+    /// </summary>
     public static Decimal128 Square(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128ArithMul.d128_square_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns e^x, rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// <c>e^x</c>, rounded in this direction. Correctly rounded, except that for arguments very
+    /// close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result can be 1 ulp
+    /// off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 Exp(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128Exp.d128_exp_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns 10^x, rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// <c>10^x</c>, rounded in this direction. Correctly rounded, except that for arguments
+    /// very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result can be 1
+    /// ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 Exp10(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128Exp.d128_exp10_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns ln x, rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// <c>ln x</c>, rounded in this direction. Correctly rounded, except that for arguments
+    /// very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result can be 1
+    /// ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 Ln(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128Log.d128_ln_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns log10 x, rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// <c>log10 x</c>, rounded in this direction. Correctly rounded, except that for arguments
+    /// very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result can be 1
+    /// ulp off, almost always in a directed rounding mode (CrossPlatformArchitecture.md,
+    /// "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 Log10(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128Log.d128_log10_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns <c>ln(1 + x)</c>, rounded in this direction.
-    /// Correctly rounded, except that a result very close to a rounding boundary
-    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-    /// “Transcendental accuracy”).</summary>
+    /// <summary>
+    /// <c>ln(1 + x)</c>, rounded in this direction. Correctly rounded, except that a result
+    /// very close to a rounding boundary can be 1 ulp off in a directed rounding mode
+    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// </summary>
     public static Decimal128 LnP1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_lnp1_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns <c>log2(1 + x)</c>, rounded in this direction.
-    /// Correctly rounded, except that a result very close to a rounding boundary
-    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-    /// “Transcendental accuracy”).</summary>
+    /// <summary>
+    /// <c>log2(1 + x)</c>, rounded in this direction. Correctly rounded, except that a result
+    /// very close to a rounding boundary can be 1 ulp off in a directed rounding mode
+    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// </summary>
     public static Decimal128 Log2P1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_log2p1_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns <c>log10(1 + x)</c>, rounded in this direction.
-    /// Correctly rounded, except that a result very close to a rounding boundary
-    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-    /// “Transcendental accuracy”).</summary>
+    /// <summary>
+    /// <c>log10(1 + x)</c>, rounded in this direction. Correctly rounded, except that a result
+    /// very close to a rounding boundary can be 1 ulp off in a directed rounding mode
+    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// </summary>
     public static Decimal128 Log10P1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_log10p1_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns <c>e^x − 1</c>, rounded in this direction.
-    /// Correctly rounded, except that a result very close to a rounding boundary
-    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-    /// “Transcendental accuracy”).</summary>
+    /// <summary>
+    /// <c>e^x - 1</c>, rounded in this direction. Correctly rounded, except that a result very
+    /// close to a rounding boundary can be 1 ulp off in a directed rounding mode
+    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// </summary>
     public static Decimal128 ExpM1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_expm1_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns <c>10^x − 1</c>, rounded in this direction.
-    /// Correctly rounded, except that a result very close to a rounding boundary
-    /// can be 1 ulp off in a directed rounding mode (CrossPlatformArchitecture.md,
-    /// “Transcendental accuracy”).</summary>
+    /// <summary>
+    /// <c>10^x - 1</c>, rounded in this direction. Correctly rounded, except that a result very
+    /// close to a rounding boundary can be 1 ulp off in a directed rounding mode
+    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// </summary>
     public static Decimal128 Exp10M1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_exp10m1_rnd(x.core, r.Core()));
     }
 
-    /// <summary>Returns x raised to the decimal power y (pow), rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// <c>x^exponent</c> for a decimal power <c>exponent</c> (IEEE 754 <c>pow</c>), rounded in
+    /// this direction. Correctly rounded, except that for arguments very close to 1 (for
+    /// <c>Exp</c> and <c>Exp10</c>, very close to 0) the result can be 1 ulp off, almost always
+    /// in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 Pow(this Rounding r, Decimal128 x, Decimal128 y)
     {
         return new Decimal128(D128Pow.d128_pow_rnd(x.core, y.core, r.Core()));
     }
 
-    /// <summary>Returns x raised to the integer power n (pown), rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// <c>x^n</c> for an integer power <c>n</c> (IEEE 754 <c>pown</c>), rounded in this
+    /// direction. Correctly rounded, except that for arguments very close to 1 (for <c>Exp</c>
+    /// and <c>Exp10</c>, very close to 0) the result can be 1 ulp off, almost always in a
+    /// directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 Pow(this Rounding r, Decimal128 x, int n)
     {
         return new Decimal128(D128Pown.d128_pown_rnd(x.core, n, r.Core()));
     }
 
-    /// <summary>Returns the nth root of x (rootn), rounded in this direction.
-    /// Correctly rounded, except that for arguments very close to 1 (for <c>exp</c>
-    /// and <c>exp10</c>, very close to 0) the result can be 1 ulp off, almost always in
-    /// a directed rounding mode (CrossPlatformArchitecture.md, “Transcendental
-    /// accuracy”).</summary>
+    /// <summary>
+    /// The <c>n</c>th root of <c>x</c> (IEEE 754 <c>rootn</c>), rounded in this direction.
+    /// Correctly rounded, except that for arguments very close to 1 (for <c>Exp</c> and
+    /// <c>Exp10</c>, very close to 0) the result can be 1 ulp off, almost always in a directed
+    /// rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// </summary>
     public static Decimal128 RootN(this Rounding r, Decimal128 x, int n)
     {
         return new Decimal128(D128Rootn.d128_rootn_rnd(x.core, n, r.Core()));
     }
 
-    /// <summary>Returns (1 + x)^n (compound), rounded in this direction.</summary>
+    /// <summary>
+    /// <c>(1 + x)^n</c> (IEEE 754 <c>compound</c>), rounded in this direction.
+    /// </summary>
     public static Decimal128 Compound(this Rounding r, Decimal128 x, int n)
     {
         return new Decimal128(D128Compound.d128_compound_rnd(x.core, n, r.Core()));
