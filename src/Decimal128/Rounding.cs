@@ -4,6 +4,10 @@ using Decimal128.Internal;
 
 namespace Decimal128;
 
+/// <summary>
+/// The members of <see cref="Rounding"/>: a C# enum cannot declare methods, so its
+/// modifier-as-receiver arithmetic lives here as extension methods.
+/// </summary>
 public static class RoundingExtensions
 {
     internal static Round Core(this Rounding r) => (Round)r;
