@@ -1107,8 +1107,8 @@ public class WrapperRosettaTests
     [Fact]
     public void TestRosettaWrapperIntel() => RosettaRun.Source("wrapper", "intel", run, output.WriteLine);
 
-    // The Cairo vectors (8.9M cases): opt-in, ROSETTA_CAIRO=1 (CairoVectorsWorkOrder.md D-3).
-    [CairoFact]
+    // The Cairo University vectors (CairoVectorsWorkOrder.md).
+    [Fact]
     public void TestRosettaWrapperCairo() => RosettaRun.Source("wrapper", "cairo", run, output.WriteLine);
 
     public static IEnumerable<object[]> NativeFiles => RosettaRun.NativeFiles("wrapper");

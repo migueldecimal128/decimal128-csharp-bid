@@ -114,20 +114,6 @@ internal sealed class RosettaReport
     }
 }
 
-// The cairo tests run only when ROSETTA_CAIRO=1 (CairoVectorsWorkOrder.md D-3
-// (b)); otherwise xUnit reports them skipped, never passed. CI runs them in their
-// own job.
-public sealed class CairoFactAttribute : FactAttribute
-{
-    public CairoFactAttribute()
-    {
-        if (Environment.GetEnvironmentVariable("ROSETTA_CAIRO") != "1")
-        {
-            Skip = "the Cairo vectors run only with ROSETTA_CAIRO=1";
-        }
-    }
-}
-
 // One runner over the shared run set: the body of each per-source and
 // per-native-file test.
 internal static class RosettaRun
