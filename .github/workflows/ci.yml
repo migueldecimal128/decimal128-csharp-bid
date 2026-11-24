@@ -34,3 +34,23 @@ jobs:
       # checkout above populates resources/rosetta and resources/telco.
       - name: Test (Release)
         run: dotnet test -c Release --no-build Decimal128.slnx --logger "console;verbosity=normal"
+
+  # The Cairo University vectors (8.9M cases, ~365x fptest), opt-in via
+  # ROSETTA_CAIRO=1 and run here in their own job (CairoVectorsWorkOrder.md D-3).
+  # In the test job the two cairo tests report skipped ([CairoFact]).
+  cairo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive   # decimal128-resources (rosetta + telco) mounted at resources/
+
+      - name: Set up .NET 10 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Cairo vectors (core + wrapper, Release)
+        env:
+          ROSETTA_CAIRO: "1"
+        run: dotnet test -c Release tests/Decimal128.Tests --filter "FullyQualifiedName~Cairo" --logger "console;verbosity=normal"
