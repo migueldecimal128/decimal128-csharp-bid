@@ -375,14 +375,21 @@ public partial class Rosetta
         return list;
     }
 
-    internal static RosettaCase? parseFptestLine(string line)
+    internal static RosettaCase? parseFptestLine(string line) => parseFptestSourceLine(line, Source.Fptest);
+
+    internal static RosettaCase? parseCairoLine(string line) => parseFptestSourceLine(line, Source.Cairo);
+
+    // fptest or cairo: the two share this line syntax; the source picks the map
+    // (fptest.map / cairo.map) and the rounding-token dialect.
+    private static RosettaCase? parseFptestSourceLine(string line, Source src)
     {
+        string map = src == Source.Cairo ? "cairo" : "fptest";
         string trimmed = line.Trim();
         if (trimmed.Length == 0 || trimmed.StartsWith("--")) return null;
         string[] tokens = trimmed.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
         if (tokens.Length == 0) return null;
         // Coarse width pre-filter: only lines of fptest.map's `format` (d128).
-        string format = sharedScope("fptest", "format");
+        string format = sharedScope(map, "format");
         if (format.Length == 0 || !tokens[0].StartsWith(format, StringComparison.Ordinal)) return null;
         string op = tokens[0].Substring(format.Length);
         string roundStr = tokens[1];
@@ -393,6 +400,8 @@ public partial class Rosetta
             ">" => "TOWARD_POSITIVE",
             "<" => "TOWARD_NEGATIVE",
             "0" => "TOWARD_ZERO",
+            // Cairo spells ties-to-away `h>`; fptest has no such token.
+            "h>" when src == Source.Cairo => "TIES_TO_AWAY",
             _ => throw new Exception($"unknown fptest rounding: {roundStr}")
         };
         int idx = 2;
@@ -417,12 +426,12 @@ public partial class Rosetta
 
         // Every operator maps through resources/rosetta/fptest.map; anything else is
         // dropped here and caught by check_rosetta.py.
-        string? mappedOp = sharedOpFor("fptest", op);
+        string? mappedOp = sharedOpFor(map, op);
         if (mappedOp == null) return null;
 
         return new RosettaCase
         {
-            Src = Source.Fptest,
+            Src = src,
             Text = line,
             Token = op,
             Operation = mappedOp,
@@ -616,6 +625,7 @@ public partial class Rosetta
         ["d128_compound_ctx"] = 2,
         ["d128_fma_ctx"] = 3,
         ["fma"] = 3,
+        ["fms"] = 3,
     };
 
     // fitOperands applies the R-7 operand-count rule. Too few operands is always an

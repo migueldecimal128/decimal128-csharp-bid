@@ -25,6 +25,13 @@ public partial class Rosetta
             }
             return (Outcome.Fail, $"operand count {c.Operands.Count} does not fit op \"{c.Operation}\" (arity {arity})");
         }
+        // Cairo reconciles on the plain path (bitwise value, flags exact including
+        // `u`) once its quirk guard passes (CairoVectorsWorkOrder.md C-3, C-6).
+        string? quirk = cairoQuirk(c);
+        if (quirk != null)
+        {
+            return (Outcome.Fail, quirk);
+        }
         switch (c.Operation)
         {
             case "d128_toString":
@@ -129,6 +136,8 @@ public partial class Rosetta
             case "d128_fma_ctx":
             case "fma":
                 return checkTernaryCtx(c, D128ArithFma.d128_fma_ctx);
+            case "fms":
+                return checkTernaryCtx(c, (x, y, z, ctx) => D128ArithFma.d128_fma_ctx(x, y, fmsAddend(z), ctx));
             case "d128_remainderTrunc_ctx":
             case "remainder":
                 return checkBinaryCtx(c, D128ArithDiv.d128_remainderTrunc_ctx);
@@ -565,6 +574,22 @@ public partial class Rosetta
             return (Outcome.Pass, "");
         }
         return (Outcome.Fail, $"got {got} want {c.Result}");
+    }
+
+    // The addend that makes fma compute the cairo `*-` (a*b - c): -c, except that a
+    // NaN c propagates unchanged (CairoVectorsWorkOrder.md D-1 (a); 754-2019 §6.3
+    // leaves a NaN result's sign unspecified, and the corpus expects the operand's).
+    private static d128 fmsAddend(d128 c) => d128.d128_isNAN(c) ? c : D128NonComputational.d128_negate(c);
+
+    // Cairo has no trap column and no `#` result (CairoVectorsWorkOrder.md C-3). A
+    // cairo case that shows either is a failure, never an fptest-style un-wrap or
+    // any-value pass. null = clean (or not a cairo case).
+    internal static string? cairoQuirk(RosettaCase c)
+    {
+        if (c.Src != Source.Cairo) return null;
+        if (c.Traps.Length != 0) return $"cairo: unexpected trap column '{c.Traps}'";
+        if (c.Result == "#") return "cairo: unexpected '#' result";
+        return null;
     }
 
     private static (Outcome, string) checkTernaryCtx(RosettaCase c, Func<d128, d128, d128, context, d128> op)

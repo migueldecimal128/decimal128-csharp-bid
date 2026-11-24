@@ -7,7 +7,12 @@ public enum Source
     Dectest,
     Fptest,
     Intel,
-    Native
+    Native,
+    // The Cairo University decimal128 vectors: fptest syntax with `h>`
+    // (ties-to-away) and the `*+`/`*-`/`V` operators, cohort-exact, no trap column
+    // and no `#` result; reconciled strictly (bitwise value, every flag including
+    // `u`). CairoVectorsWorkOrder.md C-3, C-6, D-2.
+    Cairo
 }
 
 public class RosettaCase
@@ -22,7 +27,7 @@ public class RosettaCase
     public string Result { get; set; } = "";
     public string ExpectedFlags { get; set; } = ""; // canonical xuozi
     public string Rounding { get; set; } = ""; // canonical rounding token
-    public string Traps { get; set; } = "";
+    public string Traps { get; set; } = ""; // fptest/cairo trap column (a cairo case carrying one fails)
 }
 
 public enum Outcome

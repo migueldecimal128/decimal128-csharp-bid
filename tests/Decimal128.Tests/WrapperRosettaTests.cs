@@ -152,6 +152,11 @@ public class WrapperRosettaTests
             case "d128_fma_ctx":
             case "fma":
                 return ternCross(c, (x, a, b, d) => x.FusedMultiplyAdd(a, b, d), (x, a, b, d) => x.FusedMultiplyAdd(a, b, d));
+            // Cairo `*-` (a*b - c), test-only: composed from the public fma with -c,
+            // except that a NaN c propagates unchanged (CairoVectorsWorkOrder.md C-4,
+            // D-1 (a)). Cross-checked through `_rnd` as the fma arm is.
+            case "fms":
+                return ternCross(c, (x, a, b, d) => x.FusedMultiplyAdd(a, b, d.IsNaN ? d : -d), (x, a, b, d) => x.FusedMultiplyAdd(a, b, d.IsNaN ? d : -d));
 
             // Unary math — _ctx cross-checked against _rnd.
             case "d128_sqrt_ctx":
@@ -630,6 +635,14 @@ public class WrapperRosettaTests
         {
             return compareFptest(c, actual, ctx, checkFlags);
         }
+        // Cairo: bitwise BID128 against the expected and every flag including `u`
+        // (the plain path below), once its quirk guard passes (CairoVectorsWorkOrder.md
+        // C-3, C-6).
+        string? quirk = Rosetta.cairoQuirk(c);
+        if (quirk != null)
+        {
+            return (Outcome.Fail, quirk);
+        }
 
         UInt128 expected = decode(c.Result).ToBid128();
         if (c.Src == Source.Intel)
@@ -1093,6 +1106,10 @@ public class WrapperRosettaTests
 
     [Fact]
     public void TestRosettaWrapperIntel() => RosettaRun.Source("wrapper", "intel", run, output.WriteLine);
+
+    // The Cairo vectors (8.9M cases): opt-in, ROSETTA_CAIRO=1 (CairoVectorsWorkOrder.md D-3).
+    [CairoFact]
+    public void TestRosettaWrapperCairo() => RosettaRun.Source("wrapper", "cairo", run, output.WriteLine);
 
     public static IEnumerable<object[]> NativeFiles => RosettaRun.NativeFiles("wrapper");
 

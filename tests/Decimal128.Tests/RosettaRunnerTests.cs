@@ -29,6 +29,10 @@ public class RosettaRunnerTests
     [Fact]
     public void rosettaCoreIntel() => RosettaRun.Source("core", "intel", Rosetta.runRosetta, output.WriteLine);
 
+    // The Cairo vectors (8.9M cases): opt-in, ROSETTA_CAIRO=1 (CairoVectorsWorkOrder.md D-3).
+    [CairoFact]
+    public void rosettaCoreCairo() => RosettaRun.Source("core", "cairo", Rosetta.runRosetta, output.WriteLine);
+
     // The native files run are exactly expected.tsv's native rows.
     [Fact]
     public void rosettaCoreNativeSelection() => RosettaRun.NativeSelection("core", output.WriteLine);

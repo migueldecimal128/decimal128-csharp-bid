@@ -114,6 +114,20 @@ internal sealed class RosettaReport
     }
 }
 
+// The cairo tests run only when ROSETTA_CAIRO=1 (CairoVectorsWorkOrder.md D-3
+// (b)); otherwise xUnit reports them skipped, never passed. CI runs them in their
+// own job.
+public sealed class CairoFactAttribute : FactAttribute
+{
+    public CairoFactAttribute()
+    {
+        if (Environment.GetEnvironmentVariable("ROSETTA_CAIRO") != "1")
+        {
+            Skip = "the Cairo vectors run only with ROSETTA_CAIRO=1";
+        }
+    }
+}
+
 // One runner over the shared run set: the body of each per-source and
 // per-native-file test.
 internal static class RosettaRun
@@ -126,6 +140,7 @@ internal static class RosettaRun
         {
             "dectest" => Rosetta.loadDectestFile(path),
             "fptest" => File.ReadLines(path).Select(Rosetta.parseFptestLine).Where(c => c != null).Select(c => c!).ToList(),
+            "cairo" => File.ReadLines(path).Select(Rosetta.parseCairoLine).Where(c => c != null).Select(c => c!).ToList(),
             "intel" => File.ReadLines(path).Select(Rosetta.parseIntelLine).Where(c => c != null).Select(c => c!).ToList(),
             "native" => Rosetta.loadNativeFile(path),
             _ => throw new ArgumentException($"unknown Rosetta source '{source}'"),
@@ -133,7 +148,7 @@ internal static class RosettaRun
         return all.Where(c => !Rosetta.sharedExcludes(runner, source, c.Token)).ToList();
     }
 
-    // dectest, fptest or Intel: every file in files.index, then the source total.
+    // dectest, fptest, Intel or cairo: every file in files.index, then the source total.
     internal static void Source(string runner, string source, Func<List<RosettaCase>, RosettaResult> run, Action<string> log)
     {
         var report = new RosettaReport(runner, source, log);
