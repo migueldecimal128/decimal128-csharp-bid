@@ -80,37 +80,26 @@ internal static class D128ArithSub
         return d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
     }
 
-    // Fast entry: same exponent and a coefficient sum that fits in 112 bits.
-    // Opposite signs add the magnitudes; same signs subtract them, returning
-    // directly unless the difference is zero. A zero difference, and every other
-    // case, tail-calls the out-of-line d128_subtract_slow_rnd_ctxnull.
+    // Fast entry: same sign and exponent, and both coefficients below 2^64 (an
+    // effective subtraction), returns directly unless the difference is zero. A
+    // zero difference, and every other case, tail-calls the out-of-line
+    // d128_subtract_slow_rnd_ctxnull.
     public static d128 d128_subtract_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        long xHi49 = d128_hi49(x);
-        long yHi49 = d128_hi49(y);
-        long hi49Sum = xHi49 + yHi49;
-        long xSae = d128_qExpAndSignBit(x);
-        long ySae = d128_qExpAndSignBit(y);
-        // Sign-masked gate: unlike signs are welcome (they take the magnitude-add
-        // arm). isSpecialTerm carries the finiteness guarantee representation-
-        // independently; it covers y because the masked equality shares the
-        // exponent bits, and it reads no sign bit, which the masked equality
-        // does not constrain.
-        if ((d128_saeExpOnly(xSae ^ ySae) | ushr_64_64(hi49Sum, 48) | d128_isSpecialTerm(xSae)) == 0)
+        // Add's one-test guard: same sign and exponent field, no coefficient
+        // bits in either high word, and x not special (which covers y).
+        long xHi = d128_rawHi64(x);
+        if (((xHi ^ d128_rawHi64(y)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
         {
-            if (xSae != ySae)
+            // The two-word difference's high dword is all ones exactly when the
+            // low words borrow (|y| > |x|): it is the mask that negates the
+            // difference and flips the sign (bit 63). A zero difference goes to
+            // the slow entry, since its sign depends on the rounding direction.
+            U128 diff = sub_128_128x128(d128_rawLo64(x), 0, d128_rawLo64(y), 0);
+            if (diff.dw0 != 0)
             {
-                // Opposite sign at equal qExp is a magnitude add: add y's
-                // coefficient straight onto x's full stored word (x's sae rides
-                // along untouched).
-                U128 coeffSum = add_128_128x128(d128_rawLo64(x), d128_rawHi64(x), d128_rawLo64(y), yHi49);
-                return new d128(coeffSum.dw0, coeffSum.dw1);
-            }
-            diff128Swap ds = subAbs_d128swap_128x128(d128_rawLo64(x), xHi49, d128_rawLo64(y), yHi49);
-            if (!isZero_bool_128(ds.diffDw0, ds.diffDw1))
-            {
-                long resultSae = d128_saeFlipSign(xSae, ds.swap);
-                return d128FromQExpSignBit(resultSae, ds.diffDw0, ds.diffDw1);
+                long borrowMask = diff.dw1;
+                return new d128((diff.dw0 ^ borrowMask) - borrowMask, xHi ^ (borrowMask & (1L << 63)));
             }
         }
         return d128_subtract_slow_rnd_ctxnull(x, y, rounding, ctxnull);
@@ -126,10 +115,9 @@ internal static class D128ArithSub
         // per-operand magnitude-fold gates route every non-canonical and special pattern
         // to the cold handlers, so the finite line runs on proven-canonical operands
         // with no classifier call -- negate y and rejoin add's finite ladder (NaN, the
-        // one exception, never reaches the finite line). The aligned leftovers the fast
-        // entry didn't consume (zero-diff, aligned magnitude-add overflow) fall through
-        // the kernels' shift-0 arm correctly, so this rung hoists no aligned arm of its
-        // own.
+        // one exception, never reaches the finite line). An aligned arm comes first;
+        // the aligned leftovers it does not take (zero-diff, magnitude-add overflow)
+        // fall through the kernels' shift-0 arm correctly.
         long xSae = d128_qExpAndSignBit(x);
         long ySae = d128_qExpAndSignBit(y);
         if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
@@ -141,6 +129,23 @@ internal static class D128ArithSub
         if (ushr_64_64(xHi49 | yHi49, 48) != 0)
         {
             return subLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
+        // Aligned arm: coefficients summing below 2^112 at one exponent.
+        // Opposite signs add the magnitudes (x's sae carries through); same signs
+        // subtract them unless the difference is zero.
+        if ((d128_saeExpOnly(xSae ^ ySae) | ushr_64_64(xHi49 + yHi49, 48)) == 0)
+        {
+            if (xSae != ySae)
+            {
+                U128 coeffSum = add_128_128x128(d128_rawLo64(x), d128_rawHi64(x), d128_rawLo64(y), yHi49);
+                return new d128(coeffSum.dw0, coeffSum.dw1);
+            }
+            diff128Swap ds = subAbs_d128swap_128x128(d128_rawLo64(x), xHi49, d128_rawLo64(y), yHi49);
+            if (!isZero_bool_128(ds.diffDw0, ds.diffDw1))
+            {
+                long resultSae = d128_saeFlipSign(xSae, ds.swap);
+                return d128FromQExpSignBit(resultSae, ds.diffDw0, ds.diffDw1);
+            }
         }
         return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
     }

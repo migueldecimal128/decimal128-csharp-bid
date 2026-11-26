@@ -1,7 +1,7 @@
 // IEEE 754 add. `d128_add_rnd_ctxnull` is the general body; the `_tte` (bare), `_rnd`,
 // and `_ctx` forms are thin specializations of it (rounding/ctx folded in). Its fast
 // entry returns directly, with no rounding and no flags, for the same sign, the same
-// exponent and a coefficient sum that fits in 112 bits; every other case tail-calls
+// exponent and coefficients that each fit in 64 bits; every other case tail-calls
 // the out-of-line `d128_add_slow_rnd_ctxnull`. Subtract reaches the shared
 // `addFnzFnz_rnd_ctxnull` for its aligned magnitude-add subcase.
 
@@ -110,25 +110,22 @@ internal static class D128ArithAdd
         return d128_add_rnd_ctxnull(x, y, ctx.round, ctx);
     }
 
-    // Fast entry: same sign and exponent, and a coefficient sum that fits in 112
-    // bits, returns directly (no rounding, no flags). Every other case tail-calls
-    // the out-of-line d128_add_slow_rnd_ctxnull.
+    // Fast entry: same sign and exponent, and both coefficients below 2^64,
+    // returns directly (no rounding, no flags). Every other case tail-calls the
+    // out-of-line d128_add_slow_rnd_ctxnull.
     public static d128 d128_add_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        long xHi49 = d128_hi49(x);
-        long yHi49 = d128_hi49(y);
-        long hi49Sum = xHi49 + yHi49;
-        long xSae = d128_qExpAndSignBit(x);
-        long ySae = d128_qExpAndSignBit(y);
-        if (((xSae ^ ySae) | ushr_64_64(hi49Sum, 48) | d128_isSpecialTerm(xSae)) == 0)
+        // One test: (xHi ^ yHi) | xHi << 15 == 0 holds exactly when the high words
+        // are equal (same sign and exponent field) and hold no coefficient bits.
+        // isSpecialTerm on x alone covers y, whose high word is x's. The term is
+        // load-bearing: specials carry small coefficients (canonical Inf/NaN0
+        // have coefficient bits 0), so the coefficient test cannot exclude them.
+        long xHi = d128_rawHi64(x);
+        if (((xHi ^ d128_rawHi64(y)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
         {
-            // Add y's coefficient straight onto x's full stored word: x's sae
-            // rides along untouched (equal to y's), so no re-extract/rebuild.
-            // isSpecialTerm on x alone covers y: sae equality is already
-            // established. The term is load-bearing: specials carry small
-            // coefficients (canonical Inf/NaN0 have coefficient bits 0), so
-            // the magnitude fold cannot exclude them.
-            U128 coeffSum = add_128_128x128(d128_rawLo64(x), d128_rawHi64(x), d128_rawLo64(y), yHi49);
+            // The sum is below 2^65, so canonical; its carry goes into x's high
+            // word, whose sign and exponent carry through unchanged.
+            U128 coeffSum = add_128_128x128(d128_rawLo64(x), xHi, d128_rawLo64(y), 0);
             return new d128(coeffSum.dw0, coeffSum.dw1);
         }
         return d128_add_slow_rnd_ctxnull(x, y, rounding, ctxnull);
@@ -165,16 +162,23 @@ internal static class D128ArithAdd
         }
         // Aligned arm, hoisted ahead of the kernels. Exponent-only equality
         // (saeExpOnly): with specials and large coefficients excluded above,
-        // the gate needs neither the isSpecialTerm term nor the sum fold the
-        // pre-fork gate carried. Unlike signs → magnitude subtraction: both
-        // coefficients < 2^112, so the difference packs raw; swapped means
-        // |x| < |y| and the result takes the larger magnitude's sign. Like
-        // signs land here only when the coefficient sum overflowed 112 bits
-        // (the fast entry consumed the rest) — that pair falls through to the
-        // kernel dispatch, whose shift-0 arm finalizes it.
+        // the gate needs no isSpecialTerm term. Like signs whose coefficient
+        // sum fits in 112 bits add raw (x's sae carries through); a like-sign
+        // sum that overflows 112 bits falls through to the kernel dispatch,
+        // whose shift-0 arm finalizes it. Unlike signs → magnitude subtraction:
+        // both coefficients < 2^112, so the difference packs raw; swapped means
+        // |x| < |y| and the result takes the larger magnitude's sign.
         if (d128_saeExpOnly(xSae ^ ySae) == 0)
         {
-            if ((xSae ^ ySae) != 0)
+            if ((xSae ^ ySae) == 0)
+            {
+                if (ushr_64_64(xHi49 + yHi49, 48) == 0)
+                {
+                    U128 coeffSum = add_128_128x128(d128_rawLo64(x), d128_rawHi64(x), d128_rawLo64(y), yHi49);
+                    return new d128(coeffSum.dw0, coeffSum.dw1);
+                }
+            }
+            else
             {
                 verify("", d128_signFlag(x) != d128_signFlag(y));
                 diff128Swap ds = subAbs_d128swap_128x128(d128_rawLo64(x), xHi49, d128_rawLo64(y), yHi49);
