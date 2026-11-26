@@ -1,8 +1,8 @@
-// Division result aggregates for the D48 domain (D48CsharpWorkOrder.md CS-1; Swift
-// Quot320.swift). Stored as dword limbs (PrimitiveLayer.md D23): the field list --
-// names, types, declaration order (role-major, ascending) -- is the uniform
-// cross-platform surface; `residue`, the small field, is last (the value-struct order
-// of CrossPlatformArchitecture.md §4.8). Lowercase, as the aggregates in Aggregates.cs.
+// The 320-bit quotient aggregates of the D48 domain, stored as dword limbs
+// (PrimitiveLayer.md D23) and returned by value (CrossPlatformArchitecture.md Section
+// 5). Quot320Residue: a 320-bit quotient with the residue of the discarded digits, for
+// the divPow10_q320res_* family. Quot320Rem160: the quotient and remainder (below the
+// <= 160-bit divisor) of divRem_320_160_mg.
 
 using System.Runtime.CompilerServices;
 

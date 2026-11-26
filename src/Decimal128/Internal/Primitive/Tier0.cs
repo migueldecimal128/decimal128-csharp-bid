@@ -1,5 +1,9 @@
-// Tier 0: the irreducible scalar operations.
-// These map to standard C# operations or optimized .NET BitOperations / Math intrinsics.
+// Tier 0 (PrimitiveLayer.md Section 3.2): the irreducible scalar operations. Dword
+// operands cross the uniform API as signed long (the JVM's 64-bit contract); the u op
+// prefix marks the unsigned semantics the bodies apply via bit-pattern
+// reinterpretation (D11).
+//
+// In C#: the ops map to standard C# operations or the .NET BitOperations / Math intrinsics.
 
 using System;
 using System.Numerics;

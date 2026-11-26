@@ -1,6 +1,10 @@
+// The cause carried with a signaled INVALID_OPERATION: a diagnostic tag that lets
+// callers (and the test harness) tell causes apart. The engine sets the
+// INVALID_OPERATION flag regardless of the cause; the integer values are not
+// load-bearing (no wire or bit encoding depends on them).
+
 namespace Decimal128.Internal;
 
-// InvalidCause tags the specific invalid-operation signal (diagnostic; not load-bearing).
 internal enum InvalidCause : int
 {
     CAUSE_PARSE_MALFORMED = 0,

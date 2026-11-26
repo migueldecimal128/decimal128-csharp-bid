@@ -1,3 +1,10 @@
+// Accumulating set of IEEE 754 exception flags: a packed long bit word, bit positions
+// per Exception754. Contexts derived from a common parent share a single flag sink, so
+// mutations through any of them are visible through all, which is the intended
+// behavior for chained calculations under varying rounding modes. Flags performs no
+// internal synchronization: a Context (and therefore its Flags) is for use within a
+// single task, so with concurrency, construct one context per task.
+
 #pragma warning disable CS8981 // Suppress warning for lowercase type names to maintain exact parity with Go/Swift/Rust internal types
 
 // Accumulating set of IEEE 754 exception flags: a reference type, so contexts

@@ -1,5 +1,4 @@
-// D48 square root (round-half-even) via the exact scaled integer floor root (Swift
-// D48Sqrt.swift, Zig d48_sqrt.zig).
+// D48 square root (round-half-even) via the exact scaled integer floor root.
 
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.D48;

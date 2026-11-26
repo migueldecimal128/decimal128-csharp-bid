@@ -1,6 +1,5 @@
 // D48 round-to-integral (ties-to-away and toward-negative) and the exact D48 -> long
-// conversion used by the integer-exponent math kernels (Swift D48RoundToIntegral.swift,
-// Zig d48_round_to_integral.zig).
+// conversion used by the integer-exponent math kernels.
 
 using static Decimal128.Internal.U320Mul;
 using static Decimal128.Internal.DivPow10RecipMul320;

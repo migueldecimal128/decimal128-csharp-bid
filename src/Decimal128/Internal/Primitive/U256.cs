@@ -1,5 +1,6 @@
-// The U256 magnitude type (CrossPlatformArchitecture.md §4.2).
-// A four-dword aggregate that represents a 256-bit unsigned integer.
+// U256 -- a pure 256-bit arithmetic magnitude (PrimitiveLayer.md Section 4.2): four
+// signed long dwords, dw0 least significant (D23/D28). The field list (names, types,
+// order) is the uniform cross-platform surface.
 
 using System;
 using System.Runtime.CompilerServices;

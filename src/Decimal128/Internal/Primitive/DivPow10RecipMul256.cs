@@ -1,4 +1,11 @@
-// The 256-bit-dividend reciprocal-multiply divPow10 (1..77).
+// 256-bit-dividend recipmul divPow10 kernel (PrimitiveLayer.md D47), pow10 1..77,
+// returning the 128-bit quotient and a classified residue: divPow10_q128res_128_recipmul
+// (D45) one tier up. Strip k-1 low bits (the 2^(k-1) factor of 10^k), multiply the U256
+// dividend by the 5^k reciprocal M (<= 256 bits) into a 512-bit product, shift right by
+// S = s256 + 256, classify the residue. M = ceil(2^S / 5^k); stripping one bit short of
+// 2^k keeps the half-ulp bit as the product LSB. Backs the Core div_256_pow10_q128res
+// dispatch for coefficients wider than 128 bits; the tables are in
+// DivPow10RecipMul256Tables.
 
 using System;
 using System.Runtime.CompilerServices;

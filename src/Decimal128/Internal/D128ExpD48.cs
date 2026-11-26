@@ -1,8 +1,9 @@
-// exp / exp10 over the 48-digit D48 domain (D48CsharpWorkOrder.md Phase 3; Swift
-// D128ExpD48.swift, Zig d128_exp_d48.zig). Line-for-line the D38 kernels in D128Exp:
-// range reduction, then exp(r) = exp(r/8)^8 via the [12/12] Padé kernel
-// (D48ExpConstants) and three squarings. exp's reduction uses ln10 at 90 digits in U320.
-// Imports only the D48 constants (CS-14).
+// exp / exp10 over the 48-digit D48 domain: range reduction, then exp(r) = exp(r/8)^8
+// via the [12/12] Pade kernel (D48ExpConstants) and three squarings; exp's reduction
+// uses ln10 at 90 digits in U320. Then the rounding of the result into D128
+// (finalizeScaled), with the tiny-argument rule behind the boundary test.
+//
+// In C#: imports only the D48 constants (CS-14).
 
 using System;
 using System.Runtime.CompilerServices;

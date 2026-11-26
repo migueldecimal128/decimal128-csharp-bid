@@ -1,4 +1,7 @@
-// Double bridges for the square-root seed (Core MagnitudeSqrt).
+// double bridges for the square-root seed (Core U256Sqrt). Both are decimal-agnostic
+// bit math: render a 256-bit unsigned integer down to a double (floor of its top 53
+// bits) so the hardware sqrt can produce a ~15-digit seed, then widen that seed back
+// into a 128-bit unsigned integer.
 
 using System;
 using System.Runtime.CompilerServices;

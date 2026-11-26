@@ -1,18 +1,30 @@
-// BID (Binary Integer Decimal) encode/decode for decimal128 (IEEE 754-2019
-// §3.5.2). The coefficient is a plain binary integer in the trailing significand
-// T, with the top 3 coefficient bits in the G combination field (no declets).
+// BID (Binary Integer Decimal) encode/decode for decimal128, plus a decimal64-BID
+// decode (d128_from_bid64).
 //
-// 128-bit layout: bit 127 sign; bits 126..110 the 17-bit G field; bits 109..0
-// the 110-bit trailing significand T.
+// Unlike DPD, BID stores the coefficient as a plain
+// binary integer in the trailing significand T, with the top 3 coefficient
+// bits encoded in the G combination field. There is no declet encoding.
 //
-// The in-memory d128 IS raw BID128, so BID serde is the identity in BOTH
-// directions (libbid posture, work order §2): arbitrary interchange bit
-// patterns enter undecoded, and the computational operators classify
+// 128-bit BID layout (IEEE 754-2019 Section 3.5.2):
+//   bit 127:    sign
+//   bits 126..110: 17-bit G combination field (encodes biased exponent + top
+//                  3 bits of coefficient, or non-finite tag)
+//   bits 109..0:  110-bit trailing significand T
+//
+// Combination field encoding:
+//   G[0:1]  = 00,01,10        Case A: exponent MSBs in G[0:9], MSD bits in G[10:12]
+//   G[0:3]  = 1100,1101,1110  Case B: exponent MSBs in G[2:11], MSD bits = 100<G12>
+//   G[0:4]  = 11110           Infinity
+//   G[0:4]  = 11111           NaN (G[5] = signaling flag)
+//
+// In C#: the in-memory d128 IS raw BID128, so BID serde is the identity in both
+// directions (libbid posture, CSharpBidMigrationWorkOrder.md Section 2): arbitrary
+// interchange bit patterns enter undecoded, and the computational operators classify
 // non-canonical operands themselves at slow-path entry (d128_canonicalized).
-// Computational results are always canonical; the §5.5.1 copy operations pass
-// encodings through bit-string style (clause 5.5.2), so a non-canonical
-// pattern can round-trip unchanged. bid128Decode remains as the explicit
-// classify-from-interchange helper.
+// Computational results are always canonical; the Section 5.5.1 copy operations pass
+// encodings through bit-string style (clause 5.5.2), so a non-canonical pattern can
+// round-trip unchanged. bid128Decode remains as the explicit classify-from-interchange
+// helper.
 
 using System;
 using System.Runtime.CompilerServices;

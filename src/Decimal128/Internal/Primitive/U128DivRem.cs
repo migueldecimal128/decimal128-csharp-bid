@@ -1,5 +1,6 @@
-// The 128-bit divRem family (PrimitiveLayer.md §4.2).
-// In C# we use native UInt128 division and remainder operations.
+// The 128-bit divRem family (PrimitiveLayer.md Section 4.2, D15).
+//
+// In C#: native UInt128 division and remainder.
 
 using System;
 using System.Runtime.CompilerServices;

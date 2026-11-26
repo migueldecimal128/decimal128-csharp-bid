@@ -1,5 +1,14 @@
-// Shared read-only power-of-ten tables (PrimitiveLayer.md §4.5, D16): 10^0..10^77
-// (regions A/B), 10^78..10^96 (region C, D48) and 5^0..5^13, plus low-bit masks.
+// Shared read-only power-of-ten tables (PrimitiveLayer.md Section 4.5, D16):
+// 10^0..10^38 as 128-bit entries, 10^39..10^77 as 256-bit entries, the 320-bit powers
+// the D48 domain reads, and 5^0..5^13. Core reads only the dword surface
+// (pow10_128_dw0/_dw1, pow10_256_dw0..3, pow10_320_dw0..4, pow5_64); Primitive composes
+// whole values from those accessors. Every index is masked (POW10_BCE and its
+// siblings), so each read is provably in bounds. The values are the same in every
+// port; the storage layout is platform-local.
+//
+// In C#: POW10 is a UInt128[128] (10^0..10^38 at index p, 10^39..10^77 as
+// (lo128, hi128) pairs from POW10_QUAD_BASE), masked by & 0x7F (POW10_BCE); the
+// 320-bit powers and 5^0..5^13 are long[] stores.
 
 using System;
 using System.Runtime.CompilerServices;

@@ -1,13 +1,13 @@
-// U192 and U320: the D48 domain's integer types (D48CsharpWorkOrder.md CS-1; Swift
-// U320.swift). U192 holds a D48 coefficient as a value (< 10^48 < 2^160, three limbs);
-// U320 holds every D48 intermediate (< 10^96 < 2^320, five limbs). Both mirror U256:
-// readonly structs of long limbs in ascending order (D23), arithmetic on ulong limbs,
-// passed and returned by value. U320.swift's functions are static methods on U320, as
-// U256's shifts are on U256.
+// U192 and U320, the D48 domain's integer types: U192 holds a D48 coefficient as a
+// value (< 10^48 < 2^160, three limbs); U320 holds every D48 intermediate (< 10^96 <
+// 2^320, five limbs). Both mirror U256: signed long limb fields in ascending order
+// (D23), with the arithmetic on unsigned 64-bit limbs.
 //
-// Swift's tuple-returning limbsDown_320 / limbsUp_320 are spelled as limbAt (one switch
-// per output limb, Java's form); the shifts use the double-shift trick
-// (v >> s | (w << 1) << (63 - s)), which needs no s == 0 special case.
+// In C#: readonly structs passed and returned by value; U320.swift's functions are
+// static methods on U320, as U256's shifts are on U256. Swift's tuple-returning
+// limbsDown_320 / limbsUp_320 are spelled as limbAt (one switch per output limb); the
+// shifts use the double-shift trick (v >> s | (w << 1) << (63 - s)), which needs no
+// s == 0 special case.
 
 using System;
 using System.Numerics;

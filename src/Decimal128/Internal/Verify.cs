@@ -1,6 +1,16 @@
-// The three internal assertion contracts (CrossPlatformArchitecture.md §9),
-// identical in behavior across every port. In C# they are defined in
-// the Decimal128.Internal namespace, making them available to the entire assembly.
+// The three internal assertion contracts (CrossPlatformArchitecture.md Section 9),
+// identical in behavior across every port and spelled in each language's idiom:
+//   - verify -- compile-gated state assertion (Section 9.1): checked only in a verify
+//     build, compiled to nothing otherwise.
+//   - demand -- production runtime guard (Section 9.2): always evaluated; routes
+//     through impossible on failure.
+//   - impossible -- unconditional abort for unreachable code (Section 9.3); it does
+//     not return.
+// The empty string "" is the legal way to omit a message (the regime prohibits
+// defaulting it).
+//
+// In C#: defined in the Decimal128.Internal namespace, so the whole assembly can use
+// them.
 
 using System;
 using System.Diagnostics;

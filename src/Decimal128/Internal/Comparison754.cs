@@ -1,5 +1,11 @@
-// Comparison754: the core's compare currency. The tri-state codes are the wrapper/core
-// boundary values; C# keeps them as int constants (CrossPlatformArchitecture.md §6).
+// Comparison754 is the Core's compare currency (used by the compare cores and the IEEE
+// 754 predicate family). Its values ARE the tri-state boundary codes (LT = 0, EQ = 1,
+// GT = 2, UNORDERED = 3), so the cores cross the wrapper/core boundary with the raw
+// value -- no mapping table, no conversion. The CMP754_* constants are the single point
+// that names those codes for callers of the `d128_comparePartial*` Int API, so the two
+// can never drift.
+//
+// In C#: the codes are int constants (CrossPlatformArchitecture.md Section 6.3).
 
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;

@@ -1,5 +1,10 @@
-// The U256 mul family (PrimitiveLayer.md §4.2).
-// In C# we synthesize the wide multiplication from 64-bit limbs.
+// The U256 mul family (PrimitiveLayer.md Section 4.2), in the D9 full segment grammar.
+// The limb forms (operand-major, ascending per D23) are the uniform-API
+// implementations; ops trap where the result must fit. mul_256_128x64 has no core
+// consumer (the D21 test), so it is Primitive-interior only (PrimitiveLayer.md Section
+// 3.4), consumed by mulPow10_256_256.
+//
+// In C#: the wide products are synthesized from 64-bit limbs.
 
 using System;
 using System.Runtime.CompilerServices;

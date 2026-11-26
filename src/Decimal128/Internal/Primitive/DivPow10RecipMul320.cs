@@ -1,15 +1,13 @@
-// 320-bit-dividend recipmul divPow10 kernel for the D48 domain (D48CsharpWorkOrder.md
-// CS-6; Swift DivPow10RecipMul320.swift, Java DivPow10RecipMul320.java). The 256-bit
-// kernel (D47) one tier up: strip k-1 low bits (the 2^(k-1) factor of 10^k), multiply
-// by the 5^k reciprocal M = ceil(2^S / 5^k) (<= 320 bits, five dwords) with the 5x5
-// comba, take P >> S = 2q + roundBit, and classify the residue from the product bits.
-// Contract: 1 <= k <= 96, x < 10^96 (every D48 intermediate). Tables in
+// 320-bit-dividend recipmul divPow10 kernel for the D48 domain: the 256-bit kernel
+// (D47) one tier up. Strip k-1 low bits (the 2^(k-1) factor of 10^k), multiply by the
+// 5^k reciprocal M = ceil(2^S / 5^k) (<= 320 bits, five dwords) with the 5x5 comba,
+// take P >> S = 2q + roundBit, and classify the residue from the product bits.
+// Contract: 1 <= k <= 96, x < 10^96 (every D48 intermediate). The tables are in
 // DivPow10RecipMul320Tables (generated).
 //
-// Go's Phase 5 kernel shape from the start, as Java / Kotlin: the strip, the q shift,
-// both low-bit tests and the round bit as straight-line limb moves, and the 5x5 comba
-// written out. The fixed-k entries call generated bodies with k, S and M folded in
-// (DivPow10RecipMul320FixedK).
+// In C#: the strip, the q shift, both low-bit tests and the round bit are straight-line
+// limb moves, and the 5x5 comba is written out. The fixed-k entries call generated
+// bodies with k, S and M folded in (DivPow10RecipMul320FixedK).
 
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;

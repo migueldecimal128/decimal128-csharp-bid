@@ -1,3 +1,13 @@
+// Parse a decimal128 (and the exact 48-digit D48, d48_parse) from text. Accepts an
+// optional sign, a coefficient with an optional '.', an optional 'E'/'e' exponent, '_'
+// digit separators, Inf / Infinity, and NaN / qNaN / sNaN with an optional decimal
+// payload (words case-insensitive). `d128_parse_ctxnull` is the general body: on
+// syntactic failure it returns null and signals invalidOperation on a non-null context.
+// `d128_parseOrNaN` is best effort: a quiet NaN on failure, never null.
+//
+// Holder structs replace multiple return values: each packet fully describes its
+// layer's output, so callers never carry loose locals alongside the status.
+
 #pragma warning disable CS8981 // Suppress warning for lowercase type names to maintain exact parity with Go/Swift/Rust internal types
 
 // String → decimal128 parsing. Builds and correctly-rounds a finite value

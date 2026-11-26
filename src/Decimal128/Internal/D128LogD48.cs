@@ -1,7 +1,8 @@
-// ln / log10 over the 48-digit D48 domain (D48CsharpWorkOrder.md Phase 3; Swift
-// D128LogD48.swift, Zig d128_log_d48.zig). Line-for-line the D38 kernel in D128Log:
-// argument reduction x = k*10^e, square-root reduction until |c' - 1| < 0.02, then the
-// [11/12] Padé kernel (D48LogConstants). Imports only the D48 constants (CS-14).
+// ln / log10 over the 48-digit D48 domain: argument reduction x = k * 10^e,
+// square-root reduction until |c' - 1| < 0.02, then the [11/12] Pade kernel
+// (D48LogConstants).
+//
+// In C#: imports only the D48 constants (CS-14).
 
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.DivPow10RecipMul320;

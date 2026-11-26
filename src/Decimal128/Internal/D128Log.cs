@@ -1,9 +1,9 @@
-// Natural log and base-10 log (IEEE 754-2019 §9.2). The finite non-zero magnitude is
-// computed in the 48-digit D48 domain (D128LogD48: argument reduction, square-root
-// reduction, an [11/12] Padé approximation), then rounded once into D128 with the
-// caller's rounding. Correctly rounded except in the documented 1-ulp gap for
-// arguments very close to 1 in directed modes (CrossPlatformArchitecture.md,
-// "Transcendental accuracy"). Transliterated from the Swift Core D128Log.swift.
+// Natural log and base-10 log. The finite non-zero magnitude is computed in the
+// 48-digit D48 domain (D128LogD48: argument reduction, square-root reduction, an
+// [11/12] Pade approximation), then rounded once into D128 with the caller's rounding.
+// Correctly rounded except in the documented 1-ulp gap for arguments very close to 1
+// in directed modes (CrossPlatformArchitecture.md Section 12, "Transcendental
+// Accuracy").
 
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;

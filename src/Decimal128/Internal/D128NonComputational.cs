@@ -1,4 +1,5 @@
-// D128NonComputational (moved from d128 to match the reference file layout).
+// IEEE 754-2019 Section 5.5.1 non-computational sign operations: negate, abs, copy and
+// copySign. Pure bit manipulation of the sign bit; no rounding, no flags.
 
 using System;
 using System.Runtime.CompilerServices;

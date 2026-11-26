@@ -1,5 +1,15 @@
-// Residue classification (PrimitiveLayer.md §4; CrossPlatformArchitecture.md §6.4).
-// A residue classifies the remainder discarded by a truncating operation.
+// A residue classifies the remainder discarded by a truncating operation, relative to
+// half an ulp of the kept result (D17):
+//   RESIDUE_EXACT   (0) -- remainder == 0
+//   RESIDUE_LT_HALF (1) -- 0 < 2*remainder < divisor
+//   RESIDUE_HALF    (2) -- 2*remainder == divisor
+//   RESIDUE_GT_HALF (3) -- 2*remainder > divisor
+// Encoding: bit 1 is the round bit (>= half), bit 0 is the sticky bit -- residue =
+// (round << 1) | sticky. A residue is a plain 2-bit Int defined at the primitive layer
+// (no wrapper type). The primitive layer holds the constants and the classifiers over
+// 64- and 128-bit remainders; the Core helpers merge residues, map them through
+// subtraction, and classify 256-bit remainders and decades. Direction semantics -- what
+// a residue means under a rounding mode -- live in Round.
 
 using System;
 using System.Runtime.CompilerServices;
@@ -9,8 +19,6 @@ using static Decimal128.Internal.U128Arith;
 
 namespace Decimal128.Internal;
 
-// Residue is a 2-bit value defined at the primitive layer (D17/§6.4).
-// Bit 1 is the rounding bit, and Bit 0 is the sticky bit.
 internal enum Residue : int
 {
     EXACT   = 0, // 0b00

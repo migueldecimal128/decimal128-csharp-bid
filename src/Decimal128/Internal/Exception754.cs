@@ -1,9 +1,12 @@
+// The five IEEE 754-2019 exceptions that may be signaled by decimal floating-point
+// operations. Each one's value is a fixed bit position in the Flags word. The values
+// are part of the on-the-wire flag encoding (CrossPlatformArchitecture.md Section 6.4);
+// do not reorder.
+
 using System.Runtime.CompilerServices;
 
 namespace Decimal128.Internal;
 
-// Exception754 is the five IEEE 754-2019 exceptions (§6.4).
-// The integer values are load-bearing bit positions in the accumulated status-flag word.
 internal enum Exception754 : int
 {
     INVALID_OPERATION = 0,

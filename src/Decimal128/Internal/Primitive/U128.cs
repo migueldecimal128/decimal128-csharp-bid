@@ -1,6 +1,10 @@
-// The U128 magnitude type (CrossPlatformArchitecture.md §4.2).
-// In C# we wrap the native System.UInt128 type to confine the native operations
-// while exposing the signed dword surface (dw0, dw1) for the core layer.
+// U128 -- a pure 128-bit arithmetic magnitude (PrimitiveLayer.md Section 4.2). No
+// role-specific meaning: coefficient, quotient and intermediate are roles layered on by
+// usage, not subtypes. Core sees only the signed dword surface dw0/dw1, dw0 least
+// significant (D23); the arithmetic vocabulary over this type lives in U128Arith.
+//
+// In C#: wraps the native System.UInt128, confining the native operations while
+// exposing the signed dword surface.
 
 using System;
 using System.Runtime.CompilerServices;

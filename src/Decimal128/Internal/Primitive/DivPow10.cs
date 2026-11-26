@@ -1,4 +1,8 @@
-// Core composition over the primitive divPow10 kernels: strategy dispatch.
+// The Core divPow10 dispatch: divide a 128- or 256-bit coefficient by 10^pow10,
+// returning the quotient and a classified residue. pow10 == 1 uses the divide-by-10
+// magic; otherwise a single reciprocal-multiply kernel serves the q128res reductions of
+// 128-, 192- and 256-bit dividends (D45/D47/D52). The Barrett q256res chunk loop runs
+// only when the quotient is wider than 128 bits (more than 34 digits).
 
 using System;
 using System.Runtime.CompilerServices;

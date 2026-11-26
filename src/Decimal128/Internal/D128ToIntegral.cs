@@ -1,7 +1,10 @@
-// IEEE 754-2019 §5.3.1 roundToIntegral{*} and §5.4.1 convertToInteger{*} (Int64).
-// suppressInexact distinguishes the roundToIntegral{Rule} forms (no inexact
-// signal) from the Exact/SignalInexact forms. The Int64 out-of-range / non-finite
-// sentinel is Int64.MinValue (Intel bid128_to_int64_* convention).
+// IEEE 754-2019 Section 5.3.1 roundToIntegral{*} and Section 5.4.1 convertToInteger{*}
+// for long and ulong, plus the range predicates fitsInt64 / fitsUInt64.
+// roundToIntegral comes in all five directions, each as a quiet form (no flags), a
+// _ctx form, and a SignalInexact form that raises inexact when the result differs from
+// the operand; in the shared body, suppressInexact tells them apart. The long
+// out-of-range / non-finite sentinel is long.MinValue (the Intel bid128_to_int64_*
+// convention).
 
 using System;
 using System.Runtime.CompilerServices;
@@ -26,6 +29,10 @@ internal static class D128ToIntegral
 
     // --- roundToIntegral{Rule} (value form; no inexact signal) ---
 
+    // Returns the integral value with the same sign as `x`, rounded
+    // using `tiesToEven`. Equivalent to `roundToIntegral_rnd(.ROUND_TIES_TO_EVEN)`.
+    //
+    // IEEE 754-2019 Section 5.3.1 `roundToIntegralTiesToEven`.
     public static d128 d128_roundToIntegral(d128 x)
     {
         return roundToIntegral128_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null, true);

@@ -1,4 +1,8 @@
-// D128CtxMinMax (moved from D128MinMax to match the reference file layout).
+// Context-aware IEEE 754-2019 Section 5.3.1 min/max. The quiet forms (d128_minimum,
+// d128_maximum, ...) raise no flags. The _ctx forms add flag observability: they check
+// the inputs before dispatching to the quiet form and record invalidOperation on ctx
+// when either operand is a signaling NaN, then return the quiet form's result (a
+// quieted NaN per IEEE).
 
 using System;
 using System.Runtime.CompilerServices;

@@ -1,5 +1,10 @@
-// The U128 core vocabulary (PrimitiveLayer.md §5, D5).
-// In C# we use native UInt128 operators for performant wrapping arithmetic.
+// The U128 core vocabulary (PrimitiveLayer.md Section 5, D5): the uniformly named
+// operations through which core code expresses all 128-bit arithmetic. The limb forms
+// (xDw0, xDw1, ... -- operand-major, ascending per D23) are the uniform-API
+// implementations. Arithmetic is wrapping (bit-bucket semantics), matching the native
+// &+ / &- / &* expressions these calls replace in core.
+//
+// In C#: the bodies use the native UInt128 operators.
 
 using System;
 using System.Runtime.CompilerServices;

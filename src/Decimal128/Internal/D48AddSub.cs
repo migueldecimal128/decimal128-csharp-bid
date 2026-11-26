@@ -1,7 +1,6 @@
-// D48 add/subtract (round-half-even, no flags; Swift D48AddSub.swift, Zig
-// d48_addsub.zig). Mirrors D38AddSub: aligns operands by exponent, folding the smaller
-// operand's shifted-out digits into a residue, then routes through d48_finalize_320.
-// Intermediates are U320.
+// D48 add/subtract (round-half-even, no flags): aligns the operands by exponent,
+// folding the smaller operand's shifted-out digits into a residue, then routes through
+// d48_finalize_320. Intermediates are U320.
 
 using System;
 using System.Runtime.CompilerServices;

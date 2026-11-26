@@ -1,10 +1,11 @@
-// Floor square root of a U320 for the D48 sqrt (D48CsharpWorkOrder.md CS-8; Swift
-// U320Isqrt.swift, Java U320Isqrt.java). Newton from above: a start >= the root from a
-// double sqrt of the top 62-63 bits, then s <- (s + r/s) / 2 with the 320/160 MG divide
-// until s stops decreasing (about three divides for D48's 95-96-digit radicands).
-// Radicands of at most 128 bits take the same iteration on 128 bits, dividing with
-// divRem_q128r128_128x128 (not UInt128's /). The floor root is unique, so the result
-// equals every port's whatever the seed.
+// Floor square root of a U320 for the D48 sqrt: Newton from above, s <- (s + r/s) / 2
+// with the 320/160 MG divide, until s stops decreasing (about three divides for D48's
+// 95-96-digit radicands). The floor root is unique, so the result is the same in every
+// port whatever the start.
+//
+// In C#: the start (>= the root) comes from a double sqrt of the top 62-63 bits;
+// radicands of at most 128 bits take the same iteration on 128 bits, dividing with
+// divRem_q128r128_128x128 (not UInt128's /).
 
 using System;
 

@@ -1,6 +1,8 @@
+// Internal status returned by the numeric parser, mapped to an InvalidCause / result
+// by the caller. A diagnostic tag only; the integer values are not load-bearing.
+
 namespace Decimal128.Internal;
 
-// ParseStatus tags the internal parse outcome.
 internal enum ParseStatus : int
 {
     PS_EMPTY_STRING = 0,

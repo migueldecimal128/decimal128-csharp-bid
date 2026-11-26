@@ -1,5 +1,9 @@
-// The add/sub/subAbs family (PrimitiveLayer.md §4.2).
-// In C# we use native UInt128 arithmetic and logic to implement carry/borrow chains.
+// The U256 add/sub/subAbs family (PrimitiveLayer.md Section 4.2), in the D9 full
+// segment grammar op_result_operands. The limb forms (operand-major, ascending per D23)
+// are the uniform-API implementations. Unlike the wrapping U128 vocabulary, the add/sub
+// forms trap where the result must fit: overflow on add, underflow on sub.
+//
+// In C#: native UInt128 arithmetic implements the carry/borrow chains.
 
 using System;
 using System.Runtime.CompilerServices;

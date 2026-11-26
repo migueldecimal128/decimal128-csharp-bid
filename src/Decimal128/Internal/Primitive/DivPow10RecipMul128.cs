@@ -1,4 +1,10 @@
-// The 128-bit reciprocal-multiply divPow10 (1..38).
+// Single reciprocal-multiply kernel for x / 10^pow10 (128-bit dividend), pow10 1..38,
+// returning the quotient and a classified residue: one 128x128->256 multiply plus a
+// shift, uniform across the whole range. Backs the Core divPow10 dispatch for
+// pow10 >= 2 (pow10 == 1 keeps the divide-by-10 magic). M = ceil(2^S / 5^k) with
+// S = S128 + 128: multiplying the 2^(k-1)-stripped dividend by M and shifting right by
+// S yields 2*(x / 10^k) -- stripping one bit short of 2^k deliberately keeps the
+// half-ulp bit as the LSB. Both tables are 1-based (index 0 unused).
 
 using System;
 using System.Runtime.CompilerServices;

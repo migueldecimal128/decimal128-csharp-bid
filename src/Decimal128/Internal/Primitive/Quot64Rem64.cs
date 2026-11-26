@@ -1,9 +1,17 @@
-// The quot64Rem64 result aggregate (CrossPlatformArchitecture.md §5, §4.8; PrimitiveLayer.md §4.2).
-
 using System.Runtime.CompilerServices;
 
 namespace Decimal128.Internal;
 
+// Division result aggregate: 64-bit quotient paired with 64-bit remainder.
+//
+// Stored as dword limbs (PrimitiveLayer.md D23): the field list -- names,
+// types, declaration order (role-major, ascending) -- is the uniform
+// cross-platform surface; constructors and typed accessors are
+// platform-local spellings.
+//
+// Cross-platform shape (CrossPlatformArchitecture.md Section 5): Swift and C
+// return this struct by value. The JVM ports have no Quot64Rem64: they use
+// Quot128Rem64 for the 64-bit-quotient step.
 internal readonly struct quot64Rem64
 {
     public readonly long quotDw0;

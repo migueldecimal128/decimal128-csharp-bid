@@ -1,9 +1,12 @@
-// U320 multiplies for the D48 domain (D48CsharpWorkOrder.md CS-2, CS-3; Swift
-// U320Mul.swift). Every product is written out as 64x64 -> 128 limb products
-// (Math.BigMul, umulh on arm64) in comba (column) order into a three-ulong column
-// accumulator (macCol320, DivPow10RecipMul256's macCol512), so a column sum never
-// loses a carry. UInt128's * is never used: it is a software routine. The comba bodies
-// are emitted by gen_recipmul320.py's csharp_comba, as the fixed-k kernels'.
+// U320 multiplies for the D48 domain. In every port but Zig, each product is written
+// out as 64x64 -> 128 limb products in comba (column) order into an accumulator wide
+// enough that a column sum never loses a carry -- the shape of mul512_256x256
+// (DivPow10RecipMul256).
+//
+// In C#: the products are Math.BigMul (umulh on arm64), into a three-ulong column
+// accumulator (macCol320, DivPow10RecipMul256's macCol512). UInt128's * is never used:
+// it is a software routine. The comba bodies are emitted by gen_recipmul320.py's
+// csharp_comba, as the fixed-k kernels' are.
 
 using System;
 using System.Runtime.CompilerServices;

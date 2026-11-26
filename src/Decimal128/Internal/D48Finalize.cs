@@ -1,6 +1,5 @@
-// Round a (sign, qExp, coefficient, residue) into a 48-digit D48 (round-half-even): one
-// entry over U320 (Swift D48Finalize.swift, Zig d48_finalize.zig), where D38 has
-// d38_finalize_128 and d38_finalize_256.
+// Round a (sign, qExp, coefficient, residue) into a 48-digit D48 (round-half-even):
+// one entry, d48_finalize_320, over U320.
 
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.ResidueCore;
