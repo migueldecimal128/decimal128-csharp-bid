@@ -91,15 +91,18 @@ internal static class D128ArithSub
         long xHi = d128_rawHi64(x);
         if (((xHi ^ d128_rawHi64(y)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
         {
-            // The two-word difference's high dword is all ones exactly when the
-            // low words borrow (|y| > |x|): it is the mask that negates the
-            // difference and flips the sign (bit 63). A zero difference goes to
-            // the slow entry, since its sign depends on the rounding direction.
-            U128 diff = sub_128_128x128(d128_rawLo64(x), 0, d128_rawLo64(y), 0);
-            if (diff.dw0 != 0)
+            // One-word arithmetic on longs. The low words borrow exactly when xLo
+            // is unsigned-below yLo, that is, when |y| > |x|: the all-ones mask
+            // then negates the difference and flips the sign (bit 63). A zero
+            // difference goes to the slow entry, since its sign depends on the
+            // rounding direction.
+            long xLo = d128_rawLo64(x);
+            long yLo = d128_rawLo64(y);
+            long diff = xLo - yLo;
+            if (diff != 0)
             {
-                long borrowMask = diff.dw1;
-                return new d128((diff.dw0 ^ borrowMask) - borrowMask, xHi ^ (borrowMask & (1L << 63)));
+                long borrowMask = ((ulong)xLo < (ulong)yLo) ? -1L : 0L;
+                return new d128((diff ^ borrowMask) - borrowMask, xHi ^ (borrowMask & (1L << 63)));
             }
         }
         return d128_subtract_slow_rnd_ctxnull(x, y, rounding, ctxnull);

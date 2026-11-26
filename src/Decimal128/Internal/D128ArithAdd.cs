@@ -124,9 +124,13 @@ internal static class D128ArithAdd
         if (((xHi ^ d128_rawHi64(y)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
         {
             // The sum is below 2^65, so canonical; its carry goes into x's high
-            // word, whose sign and exponent carry through unchanged.
-            U128 coeffSum = add_128_128x128(d128_rawLo64(x), xHi, d128_rawLo64(y), 0);
-            return new d128(coeffSum.dw0, coeffSum.dw1);
+            // word, whose sign and exponent carry through unchanged. One-word
+            // arithmetic on longs: the low words carry exactly when the sum is
+            // unsigned-below xLo.
+            long xLo = d128_rawLo64(x);
+            long lo = xLo + d128_rawLo64(y);
+            long carry = ((ulong)lo < (ulong)xLo) ? 1L : 0L;
+            return new d128(lo, xHi + carry);
         }
         return d128_add_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
