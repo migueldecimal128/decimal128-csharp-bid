@@ -24,6 +24,7 @@ using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.D128ArithAdd;
 using static Decimal128.Internal.D128ArithSub;
 using static Decimal128.Internal.context;
+using static Decimal128.Internal.FinalizeTte;
 
 namespace Decimal128.Internal;
 
@@ -60,9 +61,239 @@ internal static class D128ArithFma
         return fmaSlow_rnd_ctxnull(x, y, a, new U128(prod.hi), new U128(prod.lo), rounding, ctxnull);
     }
 
+    // d128_fma_tte is the ties-to-even x * y + a without a context, in one frame for finite
+    // nonzero operands (GoUbdKernelGapWorkOrder.md, FMA). The product p is formed exactly
+    // (up to 68 digits); m is the operand with the larger exponent and n the other, G apart.
+    //
+    //   - Exact alignment (digits(m) + G <= 76): m * 10^G +- n is exact in four words at n's
+    //     exponent, and is rounded once to 34 digits: half of 10^j is added and one
+    //     reciprocal division by 10^j (divRemPow10_256) gives the quotient; a zero remainder
+    //     is a tie (made even). An exact cancellation is +0.
+    //   - The addend far above the product (m = a, past exact alignment): a is scaled to 34
+    //     digits and p / 10^d, rounded half up the same way, is added or subtracted, as in
+    //     d128_add_tte's rounding path; a sum of 35 digits is rounded once more from the
+    //     truncated sum and whether anything below is nonzero.
+    //
+    // A product of at most 112 bits is packed and added by d128_add_tte. Everything else
+    // (specials, zeros, a product far above the addend, results that leave the format or
+    // lose a digit) goes to d128_fma_rnd_ctxnull, which gives the same value there.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_fma_tte(d128 x, d128 y, d128 a)
     {
-        return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        if (!admit(x) || !admit(y) || !admit(a))
+        {
+            return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64), aUh = ubdHi(a.bidHi64);
+        ulong xl = (ulong)x.bidLo64, xh = (ulong)(xUh & TTE_HI49);
+        ulong yl = (ulong)y.bidLo64, yh = (ulong)(yUh & TTE_HI49);
+        ulong al = (ulong)a.bidLo64, ah = (ulong)(aUh & TTE_HI49);
+        if ((xl | xh) == 0 || (yl | yh) == 0 || (al | ah) == 0)
+        {
+            return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        // The product, four words.
+        ulong g00 = mul64(xl, yl, out ulong p0);
+        ulong g01 = mul64(xl, yh, out ulong f01);
+        ulong g10 = mul64(xh, yl, out ulong f10);
+        ulong g11 = mul64(xh, yh, out ulong f11);
+        ulong p1 = add64(g00, f01, 0, out ulong k1);
+        p1 = add64(p1, f10, 0, out ulong k2);
+        ulong p2 = add64(g01, g10, k1, out k1);
+        p2 = add64(p2, f11, k2, out k2);
+        ulong p3 = g11 + k1 + k2;
+        int ep = (int)(xUh >> 50) + (int)(yUh >> 50);
+        int ea = (int)(aUh >> 50);
+        long pSign = (xUh ^ yUh) & (1L << 49);
+        long aSign = aUh & (1L << 49);
+        if ((p3 | p2) == 0 && (p1 >> 48) == 0 && ep >= -6176 && ep <= 6111)
+        {
+            return d128_add_tte(fromUbd((long)p0, ((long)ep << 50) | pSign | (long)p1), a);
+        }
+        int dp = digitLen_u256(p0, p1, p2, p3);
+        int da = digitLen_u128(al, ah);
+
+        // The exact sum, or a scaled to 34 digits.
+        ulong s0, s1, s2 = 0, s3 = 0, c;
+        int exp;
+        long sign;
+        if ((ep >= ea && dp + ep - ea <= 76) || (ea > ep && da + ea - ep <= 76))
+        {
+            // Exact alignment: m * 10^G at n's exponent, then +- n.
+            bool pFirst = ep >= ea;
+            ulong m0 = pFirst ? p0 : al, m1 = pFirst ? p1 : ah, m2 = pFirst ? p2 : 0, m3 = pFirst ? p3 : 0;
+            ulong n0 = pFirst ? al : p0, n1 = pFirst ? ah : p1, n2 = pFirst ? 0 : p2, n3 = pFirst ? 0 : p3;
+            long mSign = pFirst ? pSign : aSign;
+            int g = pFirst ? ep - ea : ea - ep;
+            exp = pFirst ? ea : ep;
+            long nSign = (pSign ^ aSign) ^ mSign;
+            if (g > 0)
+            {
+                U256 sc = mulPow10_256_256((long)m0, (long)m1, (long)m2, (long)m3, g);
+                m0 = (ulong)sc.dw0;
+                m1 = (ulong)sc.dw1;
+                m2 = (ulong)sc.dw2;
+                m3 = (ulong)sc.dw3;
+            }
+            sign = mSign;
+            if (pSign == aSign)
+            {
+                s0 = add64(m0, n0, 0, out c);
+                s1 = add64(m1, n1, c, out c);
+                s2 = add64(m2, n2, c, out c);
+                s3 = m3 + n3 + c;
+            }
+            else
+            {
+                s0 = sub64(m0, n0, 0, out c);
+                s1 = sub64(m1, n1, c, out c);
+                s2 = sub64(m2, n2, c, out c);
+                s3 = sub64(m3, n3, c, out c);
+                if (c != 0)
+                {
+                    // n was the larger: negate, take its sign.
+                    s0 = sub64(0, s0, 0, out c);
+                    s1 = sub64(0, s1, c, out c);
+                    s2 = sub64(0, s2, c, out c);
+                    s3 = sub64(0, s3, c, out _);
+                    sign = nSign;
+                }
+                if ((s0 | s1 | s2 | s3) == 0 && exp >= -6176 && exp <= 6111)
+                {
+                    return fromUbd(0, (long)exp << 50); // an exact cancellation: +0
+                }
+            }
+            // Rounded once to 34 digits.
+            int j = digitLen_u256(s0, s1, s2, s3) - 34;
+            if (j > 0)
+            {
+                if (exp + j < -6176)
+                {
+                    // The subnormal range removes more digits than the precision does.
+                    return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+                }
+                pow10_4(j, out ulong h0, out ulong h1, out ulong h2, out ulong h3);
+                h0 = (h0 >> 1) | (h1 << 63);
+                h1 = (h1 >> 1) | (h2 << 63);
+                h2 = (h2 >> 1) | (h3 << 63);
+                h3 = h3 >> 1;
+                s0 = add64(s0, h0, 0, out c);
+                s1 = add64(s1, h1, c, out c);
+                s2 = add64(s2, h2, c, out c);
+                s3 += h3 + c;
+                divRemPow10_256(s0, s1, s2, s3, j, out s0, out s1, out ulong r0, out ulong r1, out ulong r2, out ulong r3);
+                s2 = 0; // the quotient is below 10^34 + 1
+                s3 = 0;
+                if ((r0 | r1 | r2 | r3) == 0)
+                {
+                    s0 &= ~1UL; // a tie: the even neighbour
+                }
+                exp = exp + j;
+                if (s1 == p10hi(34) && s0 == p10lo(34))
+                {
+                    s0 = p10lo(33);
+                    s1 = p10hi(33);
+                    exp = exp + 1;
+                }
+            }
+        }
+        else if (ea > ep)
+        {
+            // The addend far above the product: a scaled to 34 digits, p / 10^d rounded half
+            // up beside it (d > 42 here, so the quotient is small; past 76, p is below half a
+            // unit and only says the result is inexact).
+            int m = 34 - da;
+            ulong t0 = p10lo(m), t1 = p10hi(m);
+            s1 = mul64(al, t0, out s0);
+            s1 += al * t1 + ah * t0;
+            exp = ea - m;
+            int dd = exp - ep;
+            ulong q0 = 0, q1 = 0;
+            bool rbZero = false, rbBelowHalf = false, rbHalf = false;
+            if (dd <= 76)
+            {
+                pow10_4(dd, out ulong h0, out ulong h1, out ulong h2, out ulong h3);
+                h0 = (h0 >> 1) | (h1 << 63);
+                h1 = (h1 >> 1) | (h2 << 63);
+                h2 = (h2 >> 1) | (h3 << 63);
+                h3 = h3 >> 1;
+                ulong u0 = add64(p0, h0, 0, out c);
+                ulong u1 = add64(p1, h1, c, out c);
+                ulong u2 = add64(p2, h2, c, out c);
+                ulong u3 = p3 + h3 + c;
+                divRemPow10_256(u0, u1, u2, u3, dd, out q0, out q1, out ulong r0, out ulong r1, out ulong r2, out ulong r3);
+                rbZero = (r0 | r1 | r2 | r3) == 0;
+                sub64(r0, h0, 0, out ulong lt);
+                sub64(r1, h1, lt, out lt);
+                sub64(r2, h2, lt, out lt);
+                sub64(r3, h3, lt, out lt);
+                rbBelowHalf = lt != 0;
+                rbHalf = r0 == h0 && r1 == h1 && r2 == h2 && r3 == h3;
+            }
+            sign = aSign; // a scaled is the larger magnitude
+            if (pSign == aSign)
+            {
+                s0 = add64(s0, q0, 0, out c);
+                s1 += q1 + c;
+                sub64(s0, p10lo(34), 0, out ulong bw);
+                sub64(s1, p10hi(34), bw, out bw);
+                if (bw == 0)
+                {
+                    // 35 digits: rounded once more, at exp + 1, from the truncated sum and
+                    // whether anything below it is nonzero.
+                    if (dd <= 76 && rbBelowHalf)
+                    {
+                        s0 = sub64(s0, 1, 0, out c);
+                        s1 -= c;
+                    }
+                    bool sticky = dd > 76 || !rbHalf;
+                    divRemPow10_recip128(s0, s1, 1, out s0, out s1, out ulong u, out _);
+                    if (u > 5 || (u == 5 && (sticky || (s0 & 1) != 0)))
+                    {
+                        s0 = add64(s0, 1, 0, out c);
+                        s1 += c;
+                    }
+                    exp = exp + 1;
+                }
+                else if (rbZero)
+                {
+                    s0 &= ~1UL; // a tie: the even neighbour
+                }
+            }
+            else
+            {
+                s0 = sub64(s0, q0, 0, out c);
+                s1 -= q1 + c;
+                if (rbZero)
+                {
+                    s0 = add64(s0, s0 & 1, 0, out c); // halfway: the even one
+                    s1 += c;
+                }
+                sub64(p10lo(33), s0, 0, out ulong bw);
+                sub64(p10hi(33), s1, bw, out bw);
+                if (bw == 0)
+                {
+                    // At most 10^33: a digit was lost to the scale.
+                    return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+                }
+            }
+        }
+        else
+        {
+            return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        if ((s3 | s2) != 0 || exp < -6176 || exp > 6111)
+        {
+            return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        sub64(s0, p10lo(34), 0, out ulong bw3);
+        sub64(s1, p10hi(34), bw3, out bw3);
+        if (bw3 == 0)
+        {
+            return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        return fromUbd((long)s0, ((long)exp << 50) | sign | (long)s1);
     }
 
     public static d128 d128_fma_rnd(d128 x, d128 y, d128 a, Round rnd)

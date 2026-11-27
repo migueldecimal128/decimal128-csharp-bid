@@ -10,6 +10,7 @@ using System.Runtime.CompilerServices;
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U256AddSub;
@@ -95,9 +96,336 @@ internal static class D128ArithAdd
         return addFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
+    // The ties-to-even add without a context: the general fast entry's one-word sum, then
+    // d128_add_slow_tte (GoUbdKernelGapWorkOrder.md L4, L5).
     public static d128 d128_add_tte(d128 x, d128 y)
     {
-        return d128_add_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        // One test: (xHi ^ yHi) | xHi << 15 == 0 holds exactly when the high words
+        // are equal (same sign and exponent field) and hold no coefficient bits.
+        // isSpecialTerm on x alone covers y, whose high word is x's. The term is
+        // load-bearing: specials carry small coefficients (canonical Inf/NaN0
+        // have coefficient bits 0), so the coefficient test cannot exclude them.
+        long xHi = d128_rawHi64(x);
+        if (((xHi ^ d128_rawHi64(y)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
+        {
+            // The sum is below 2^65, so canonical; its carry goes into x's high
+            // word, whose sign and exponent carry through unchanged. One-word
+            // arithmetic on longs: the low words carry exactly when the sum is
+            // unsigned-below xLo.
+            long xLo = d128_rawLo64(x);
+            long lo = xLo + d128_rawLo64(y);
+            long carry = ((ulong)lo < (ulong)xLo) ? 1L : 0L;
+            return new d128(lo, xHi + carry);
+        }
+        return d128_add_slow_tte(x, y);
+    }
+
+    // The ties-to-even add past its first path, in one frame: the shared body
+    // addSub_slow_tte.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static d128 d128_add_slow_tte(d128 x, d128 y)
+    {
+        return addSub_slow_tte(x, y, false);
+    }
+
+    // The ties-to-even add and subtract without a context past their inline first path
+    // (GoUbdKernelGapWorkOrder.md L4, L5): one body, inlined into d128_add_slow_tte and
+    // d128_subtract_slow_tte. Go writes the body twice (its inliner stops at cost 80); C#
+    // shares it. isSub flips y's sign (x - y = x + (-y)) and picks the subtract slow entry;
+    // both callers pass a constant.
+    //
+    // The word paths take two finite operands with one-word coefficients (their high words
+    // hold no coefficient bits, which also excludes the specials): one exponent (a sum, or a
+    // difference chosen by a select), or exponents at most 19 apart. There the operand with
+    // the larger exponent is scaled by 10^gap, one 64x64 multiply, and the other added or
+    // subtracted: no magnitude comparison and no digit count. The result is at the smaller
+    // exponent, the preferred one, so it is exact; one that needs 35 digits or more (it
+    // would round) goes on. An exact cancellation is +0, as rounding ties to even gives.
+    // Then coefficients of up to two words at one exponent: the two-word sum, or the
+    // two-word difference chosen by selects, which cannot reach 10^34. Then those whose
+    // exponents are close enough that the scaled operand still has at most 34 digits: the
+    // same arithmetic in two words, also exact. Then the rounding case (L5). Everything else goes to the general slow entry, which
+    // gets y itself: a NaN y never reaches the paths here (its high word holds coefficient
+    // bits), so subtract's flip never changes which NaN is returned.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static d128 addSub_slow_tte(d128 x, d128 y, bool isSub)
+    {
+        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        if (!admit(x) || !admit(y))
+        {
+            return isSub ? D128ArithSub.d128_subtract_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null) : d128_add_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
+        const long SIGN = 1L << 49;
+        const ulong HI49 = (1UL << 49) - 1;
+        const long EXP_MASK = ~((1L << 50) - 1); // the qExp field of a high word
+        long xh = xUh;
+        long yh = isSub ? (yUh ^ SIGN) : yUh;
+        ulong xl = (ulong)x.bidLo64, yl = (ulong)y.bidLo64;
+        // One exponent and one sign with one-word coefficients (the sum and its carry) is
+        // taken by the inline entry (d128_add_tte, d128_subtract_tte) before this.
+        if ((((ulong)(xh | yh)) << 15) == 0)
+        {
+            // Both coefficients one word (which excludes the specials).
+            if ((((ulong)(xh ^ yh)) >> 50) == 0)
+            {
+                // One exponent, opposite signs: the difference that did not borrow, chosen
+                // by a select (either way about half the time). An exact zero is +0.
+                ulong dv = sub64(xl, yl, 0, out ulong bw0);
+                if (bw0 != 0)
+                {
+                    dv = yl - xl;
+                }
+                long sgn = (xh ^ ((long)bw0 << 49)) & SIGN;
+                if (dv == 0)
+                {
+                    sgn = 0;
+                }
+                return fromUbd((long)dv, (xh & ~SIGN) | sgn);
+            }
+            // a has the larger exponent (the high words order by it), b the other, whose
+            // exponent is the result's. Which one it is goes with the kind of data, so it
+            // is a branch.
+            bool swap = xh < yh;
+            ulong al = swap ? yl : xl, bl = swap ? xl : yl;
+            long ah = swap ? yh : xh, bh = swap ? xh : yh;
+            ulong gap = (ulong)((ah >> 50) - (bh >> 50));
+            if (gap <= 19)
+            {
+                ulong hi = mul64(al, p10lo((int)gap), out ulong lo);
+                long sign = ah & SIGN;
+                if (((ah ^ bh) & SIGN) == 0)
+                {
+                    lo = add64(lo, bl, 0, out ulong c);
+                    hi += c;
+                }
+                else
+                {
+                    // a * 10^gap - b is negative only when a * 10^gap is below 2^64: then
+                    // b's magnitude, the larger, less it, by a select.
+                    ulong d = sub64(lo, bl, 0, out ulong b);
+                    hi = sub64(hi, 0, b, out ulong bw);
+                    lo = d;
+                    if (bw != 0)
+                    {
+                        lo = 0 - d;
+                        hi = 0;
+                        sign ^= SIGN;
+                    }
+                    if ((hi | lo) == 0)
+                    {
+                        sign = 0; // an exact cancellation: +0
+                    }
+                }
+                // Below 10^34: the borrow of the subtraction.
+                sub64(lo, p10lo(34), 0, out ulong lt);
+                sub64(hi, p10hi(34), lt, out lt);
+                if (lt != 0)
+                {
+                    return fromUbd((long)lo, (bh & EXP_MASK) | sign | (long)hi);
+                }
+            }
+        }
+        if (true)
+        {
+            // Coefficients of up to two words, exponents close enough that the one with the
+            // larger exponent, scaled to the other's, still has at most 34 digits: the sum or
+            // difference is exact at the smaller exponent, the preferred one, unless it
+            // reaches 10^34.
+            if ((((ulong)(xh ^ yh)) >> 49) == 0)
+            {
+                // One exponent and one sign: the two-word sum, exact below 10^34.
+                ulong lo = add64(xl, yl, 0, out ulong c);
+                ulong hi = ((ulong)xh & HI49) + ((ulong)yh & HI49) + c;
+                sub64(lo, p10lo(34), 0, out ulong lt);
+                sub64(hi, p10hi(34), lt, out lt);
+                if (lt != 0)
+                {
+                    return fromUbd((long)lo, (xh & ~(long)HI49) | (long)hi);
+                }
+            }
+            else if ((((ulong)(xh ^ yh)) >> 50) == 0)
+            {
+                // One exponent, opposite signs: the two-word difference that did not borrow,
+                // chosen by selects. Its magnitude is at most the larger operand's, below
+                // 10^34, so it is exact: no digit count and no 10^34 check. An exact zero is
+                // +0.
+                ulong lo = sub64(xl, yl, 0, out ulong b);
+                ulong hi = sub64((ulong)xh & HI49, (ulong)yh & HI49, b, out ulong bw);
+                ulong m = 0 - bw; // all ones when y's magnitude was the larger
+                ulong nlo = sub64(0, lo, 0, out ulong nb);
+                ulong nhi = sub64(0, hi, nb, out _);
+                lo = (lo & ~m) | (nlo & m);
+                hi = (hi & ~m) | (nhi & m);
+                long sign = (xh ^ ((long)bw << 49)) & SIGN;
+                if ((hi | lo) == 0)
+                {
+                    sign = 0; // an exact cancellation: +0
+                }
+                return fromUbd((long)lo, (xh & EXP_MASK) | sign | (long)hi);
+            }
+            bool swap = xh < yh;
+            ulong al = swap ? yl : xl, bl = swap ? xl : yl;
+            long ah = swap ? yh : xh, bh = swap ? xh : yh;
+            ulong a1 = (ulong)ah & HI49, b1 = (ulong)bh & HI49;
+            int gap = (int)((ah >> 50) - (bh >> 50));
+            int da = 0; // a's digits; a gap of 0 always fits, so it is not counted then
+            if (gap != 0)
+            {
+                da = digitLen_u128(al, a1);
+            }
+            if (gap <= 34 - da)
+            {
+                ulong t0 = p10lo(gap), t1 = p10hi(gap);
+                ulong hi = mul64(al, t0, out ulong lo);
+                hi += al * t1 + a1 * t0;
+                long sign = ah & SIGN;
+                if (((ah ^ bh) & SIGN) == 0)
+                {
+                    lo = add64(lo, bl, 0, out ulong c);
+                    hi = add64(hi, b1, c, out _);
+                }
+                else
+                {
+                    ulong l0 = sub64(lo, bl, 0, out ulong b);
+                    ulong h0 = sub64(hi, b1, b, out b);
+                    // A borrow means b's magnitude was the larger: the negation and b's
+                    // sign, by selects (the borrow goes either way on aligned data).
+                    ulong nl = sub64(0, l0, 0, out ulong nb);
+                    ulong nh = sub64(0, h0, nb, out _);
+                    lo = (b != 0) ? nl : l0;
+                    hi = (b != 0) ? nh : h0;
+                    sign ^= (long)b << 49;
+                    if ((hi | lo) == 0)
+                    {
+                        sign = 0; // an exact cancellation: +0
+                    }
+                }
+                sub64(lo, p10lo(34), 0, out ulong lt);
+                sub64(hi, p10hi(34), lt, out lt);
+                if (lt != 0)
+                {
+                    return fromUbd((long)lo, (bh & EXP_MASK) | sign | (long)hi);
+                }
+            }
+            else if (da != 0)
+            {
+                // The result rounds (GoUbdKernelGapWorkOrder.md L5). a is scaled to 34
+                // digits, p = a * 10^m, and the result is p + or - b / 10^d at the exponent
+                // exp = bExp + d. b / 10^d is rounded half up by adding half of 10^d first:
+                // q, and the remainder rb of b + half, which is 0 exactly at a tie. Past
+                // d = 34, b is below half a unit: q = 0 and it only says the result is
+                // inexact.
+                int m = 34 - da;
+                int dd = gap - m;
+                int exp = (int)(bh >> 50) + dd;
+                ulong t0 = p10lo(m), t1 = p10hi(m);
+                ulong sh = mul64(al, t0, out ulong sl);
+                sh += al * t1 + a1 * t0;
+                ulong q0 = 0, q1 = 0, rb0 = 1, rb1 = 0, h0 = 0, h1 = 0, c;
+                if (dd <= 34)
+                {
+                    ulong d0 = p10lo(dd), d1 = p10hi(dd);
+                    h0 = (d0 >> 1) | (d1 << 63);
+                    h1 = d1 >> 1;
+                    ulong tl = add64(bl, h0, 0, out c);
+                    ulong th = add64(b1, h1, c, out _);
+                    // (th:tl) / 10^d by the reciprocal (FinalizeTte.cs).
+                    divRemPow10_recip128(tl, th, dd, out q0, out q1, out rb0, out rb1);
+                }
+                bool tie = (rb0 | rb1) == 0;
+                long sign = ah & SIGN; // p is the larger magnitude
+                bool slow = false;
+                if (((ah ^ bh) & SIGN) == 0)
+                {
+                    sl = add64(sl, q0, 0, out c);
+                    sh += q1 + c;
+                    sub64(sl, p10lo(34), 0, out ulong bw);
+                    sub64(sh, p10hi(34), bw, out bw);
+                    if (bw == 0)
+                    {
+                        // 35 digits: round once more, at exp + 1, from the truncated sum
+                        // (less the unit q's rounding added) and whether anything below it
+                        // is nonzero.
+                        sub64(rb0, h0, 0, out ulong lt);
+                        sub64(rb1, h1, lt, out lt);
+                        if (dd <= 34 && lt != 0)
+                        {
+                            sl = sub64(sl, 1, 0, out c);
+                            sh -= c;
+                        }
+                        bool sticky = dd > 34 || rb0 != h0 || rb1 != h1;
+                        divRemPow10_recip128(sl, sh, 1, out sl, out sh, out ulong u, out _);
+                        if (u > 5 || (u == 5 && (sticky || (sl & 1) != 0)))
+                        {
+                            sl = add64(sl, 1, 0, out c);
+                            sh += c;
+                        }
+                        exp = exp + 1;
+                    }
+                    else if (tie)
+                    {
+                        sl &= ~1UL; // a tie: the even neighbour
+                    }
+                }
+                else
+                {
+                    sl = sub64(sl, q0, 0, out c);
+                    sh -= q1 + c;
+                    if (tie)
+                    {
+                        // p - b / 10^d lies halfway between s and s + 1: the even one.
+                        sl = add64(sl, sl & 1, 0, out c);
+                        sh += c;
+                    }
+                    sub64(p10lo(33), sl, 0, out ulong bw);
+                    sub64(p10hi(33), sh, bw, out bw);
+                    if (bw == 0)
+                    {
+                        // At most 10^33: a digit was lost to the scale. For d up to 4 the
+                        // exact difference at bExp still fits two words; it is rounded to 34
+                        // digits from there.
+                        if (dd > 4)
+                        {
+                            slow = true;
+                        }
+                        else
+                        {
+                            ulong g0 = p10lo(gap), g1 = p10hi(gap);
+                            sh = mul64(al, g0, out sl);
+                            sh += al * g1 + a1 * g0;
+                            sl = sub64(sl, bl, 0, out c);
+                            sh = sub64(sh, b1, c, out _);
+                            exp = (int)(bh >> 50);
+                            int j = digitLen_u128(sl, sh) - 34;
+                            if (j > 0)
+                            {
+                                ulong j0 = p10lo(j), j1 = p10hi(j);
+                                sl = add64(sl, (j0 >> 1) | (j1 << 63), 0, out c);
+                                sh += (j1 >> 1) + c;
+                                divRemPow10_recip128(sl, sh, j, out sl, out sh, out ulong r0, out ulong r1);
+                                if ((r0 | r1) == 0)
+                                {
+                                    sl &= ~1UL; // a tie: the even neighbour
+                                }
+                                exp = exp + j;
+                            }
+                        }
+                    }
+                }
+                if (!slow)
+                {
+                    sub64(sl, p10lo(34), 0, out ulong bw2);
+                    sub64(sh, p10hi(34), bw2, out bw2);
+                    if (bw2 != 0 && exp <= 6111)
+                    {
+                        return fromUbd((long)sl, ((long)exp << 50) | sign | (long)sh);
+                    }
+                }
+            }
+        }
+        return isSub ? D128ArithSub.d128_subtract_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null)
+                     : d128_add_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
     }
 
     public static d128 d128_add_rnd(d128 x, d128 y, Round rnd)
@@ -138,7 +466,7 @@ internal static class D128ArithAdd
     // Slow entry: the non-finite, zero, and general finite-nonzero cases. Kept out
     // of line so the fast entry stays small.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 d128_add_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_add_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // Two proof gates up front, then a finite ladder that runs on PROVEN-canonical
         // operands with no classifier on the path: (1) specials gate -- isSpecialTerm on

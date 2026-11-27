@@ -65,9 +65,27 @@ internal static class D128ArithSub
         return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
     }
 
+    // The ties-to-even subtract without a context: d128_add_tte with y's sign flipped
+    // (x - y = x + (-y)). One exponent, opposite signs, coefficients of one word, x not
+    // special: the sum of the magnitudes and its carry into x's high word. Everything else
+    // goes to d128_subtract_slow_tte (GoUbdKernelGapWorkOrder.md L4, L5).
     public static d128 d128_subtract_tte(d128 x, d128 y)
     {
-        return d128_subtract_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        long xHi = d128_rawHi64(x);
+        if (((xHi ^ d128_rawHi64(y) ^ (1L << 63)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
+        {
+            ulong lo = (ulong)d128_rawLo64(x) + (ulong)d128_rawLo64(y);
+            return new d128((long)lo, xHi + (lo < (ulong)d128_rawLo64(x) ? 1L : 0L));
+        }
+        return d128_subtract_slow_tte(x, y);
+    }
+
+    // The ties-to-even subtract past its first path, in one frame: add's shared body
+    // addSub_slow_tte with y's sign flipped.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static d128 d128_subtract_slow_tte(d128 x, d128 y)
+    {
+        return D128ArithAdd.addSub_slow_tte(x, y, true);
     }
 
     public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd)
@@ -112,7 +130,7 @@ internal static class D128ArithSub
     // resolve, through add's non-finite, zero and finite-nonzero paths with y
     // negated (subtract(x, y) = add(x, negate(y))).
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 d128_subtract_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_subtract_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // Proof-gated like add's (see d128_add_slow_rnd_ctxnull): the specials and
         // per-operand magnitude-fold gates route every non-canonical and special pattern

@@ -8,6 +8,10 @@ using System.Runtime.CompilerServices;
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
+using static Decimal128.Internal.FinalizeTte;
+using static Decimal128.Internal.ReciprocalDivMg;
+using static Decimal128.Internal.U128Strip;
+using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U256Mul;
@@ -31,9 +35,425 @@ namespace Decimal128.Internal;
 
 internal static class D128ArithDiv
 {
+    // d128_divide_tte is the ties-to-even divide without a context, in one frame for a
+    // one-word divisor (GoUbdKernelGapWorkOrder.md L2, L3); everything else goes to
+    // divideSlow_tte, which takes a two-word divisor in one more frame. Every other case (a
+    // special or zero operand, an exponent that leaves the format, a quotient that rounds
+    // up to 10^34) goes to d128_divide_rnd_ctxnull, which gives the same value there.
+    //
+    //   - A power-of-ten divisor moves the point: the dividend, stripped of up to
+    //     digits(y) - 1 trailing zeros toward the preferred exponent.
+    //   - Otherwise the dividend is scaled by 10^k so that the quotient has exactly 34
+    //     digits (k from the digit counts and one branch-free compare), half of the
+    //     divisor is added, and the division is two steps of two words by one. The rounded
+    //     quotient is then the truncated one; a remainder equal to the half means the
+    //     division was exact (the quotient is stripped back toward the preferred exponent),
+    //     and a zero remainder with an even divisor is a tie (made even).
+    //   - The two steps divide by 32-bit halves on the hardware divider for a divisor below
+    //     2^32, and otherwise by the Moller-Granlund reciprocal (vReciprocal_64_64_mgNewton,
+    //     no divide): a 128/64 divide is a software routine on arm64.
+    [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_divide_tte(d128 x, d128 y)
     {
-        return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        if (!admit(x) || !admit(y))
+        {
+            return divideSlow_tte(x, y);
+        }
+        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
+        ulong a = (ulong)x.bidLo64, xhi = (ulong)(xUh & TTE_HI49), b = (ulong)y.bidLo64;
+        if ((yUh & TTE_HI49) != 0 || b == 0 || (a | xhi) == 0)
+        {
+            return divideSlow_tte(x, y);
+        }
+        long signBit = (xUh ^ yUh) & (1L << 49); // the quotient's sign, at bit 49
+        int exp = (int)(xUh >> 50) - (int)(yUh >> 50);     // the preferred exponent
+        int db = digitLen_word(b);
+
+        if (b == p10lo(db - 1))
+        {
+            // A power of ten.
+            ulong pq0 = a, pq1 = xhi;
+            int pe = exp - (db - 1);
+            if (db > 1)
+            {
+                stripped128StripCount ss = strip_s128sc_128((long)a, (long)xhi, db - 1);
+                pq0 = (ulong)ss.strippedDw0;
+                pq1 = (ulong)ss.strippedDw1;
+                pe = pe + (int)ss.stripCount;
+            }
+            if (pe < -6176 || pe > 6111)
+            {
+                return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+            }
+            return fromUbd((long)pq0, ((long)pe << 50) | signBit | (long)pq1);
+        }
+
+        // An exact quotient of one-word operands, without the long division
+        // (GoUbdKernelGapWorkOrder.md L3). With b = 2^tb * 5^fb * g, b divides a * 10^j for
+        // some j exactly when g divides a; the least such j is then
+        // max(tb - twos(a), fb - fives(a), 0), and a * 10^j / b is the result at j places
+        // below the preferred exponent, already stripped. An inexact division leaves at the
+        // test of g.
+        if (xhi == 0)
+        {
+            int tb = System.Numerics.BitOperations.TrailingZeroCount(b);
+            int fb = fives_64(b >> tb, out ulong g);
+            if (a % g == 0)
+            {
+                int fa = fivesUpTo_128(a, 0, fb);
+                int j = Math.Max(Math.Max(tb - System.Numerics.BitOperations.TrailingZeroCount(a), fb - fa), 0);
+                if (j <= 19)
+                {
+                    ulong hi = mul64(a, p10lo(j), out ulong lo);
+                    if (hi == 0)
+                    {
+                        int e = exp - j;
+                        if (e >= -6176 && e <= 6111)
+                        {
+                            return fromUbd((long)(lo / b), ((long)e << 50) | signBit);
+                        }
+                    }
+                }
+            }
+        }
+
+        // The dividend scaled by 10^k, three words, with k such that the quotient has 34
+        // digits: lt is 1 when the dividend's leading digits are below the divisor's once
+        // both are aligned.
+        ulong n0, n1, n2;
+        int k;
+        if (xhi == 0)
+        {
+            // One-word dividend: whichever coefficient is shorter is scaled by the
+            // difference in digits, the other by 10^0.
+            int e = db - digitLen_word(a);
+            int ea = Math.Max(e, 0), eb = Math.Max(-e, 0);
+            ulong ah = mul64(a, p10lo(ea), out ulong al);
+            ulong bh = mul64(b, p10lo(eb), out ulong bl);
+            sub64(al, bl, 0, out ulong lt);
+            sub64(ah, bh, lt, out lt);
+            k = 33 + e + (int)lt;
+            ulong m = a;
+            int p = k;
+            if (k > 38)
+            {
+                // Past the last 128-bit power: a has at most digits(b) - 4 digits then, and
+                // a * 10^(k - 38) fits one word.
+                m = a * p10lo(k - 38);
+                p = 38;
+            }
+            ulong h0 = mul64(m, p10lo(p), out n0);
+            n2 = mul64(m, p10hi(p), out ulong l1);
+            n1 = add64(h0, l1, 0, out ulong c);
+            n2 += c;
+        }
+        else
+        {
+            // Two-word dividend: it is the longer by e >= 0 digits, and the divisor scaled
+            // by 10^e still fits two words.
+            int e = digitLen_int_128((long)a, (long)xhi) - db;
+            ulong bh = mul64(b, p10lo(e), out ulong bl);
+            bh += b * p10hi(e);
+            sub64(a, bl, 0, out ulong lt);
+            sub64(xhi, bh, lt, out lt);
+            k = 33 - e + (int)lt;
+            ulong t0 = p10lo(k), t1 = p10hi(k);
+            ulong h00 = mul64(a, t0, out ulong l00);
+            ulong h01 = mul64(a, t1, out ulong l01);
+            ulong h10 = mul64(xhi, t0, out ulong l10);
+            n0 = l00;
+            n1 = add64(h00, l01, 0, out ulong c1);
+            n1 = add64(n1, l10, 0, out ulong c2);
+            n2 = h01 + h10 + xhi * t1 + c1 + c2;
+        }
+        ulong half = b >> 1;
+        n0 = add64(n0, half, 0, out ulong cc);
+        n1 = add64(n1, 0, cc, out cc);
+        n2 += cc;
+
+        // The quotient is below 2^113, so n2 < b: each step's quotient is one word.
+        ulong q1, q0, rem;
+        if ((b >> 32) == 0)
+        {
+            // 32 bits at a time: each partial dividend is below b * 2^32.
+            ulong w = (n2 << 32) | (n1 >> 32);
+            ulong qa = w / b;
+            w = ((w - qa * b) << 32) | (n1 & 0xFFFF_FFFFUL);
+            ulong qb = w / b;
+            w = ((w - qb * b) << 32) | (n0 >> 32);
+            q1 = (qa << 32) | qb;
+            qa = w / b;
+            w = ((w - qa * b) << 32) | (n0 & 0xFFFF_FFFFUL);
+            qb = w / b;
+            q0 = (qa << 32) | qb;
+            rem = w - qb * b;
+        }
+        else
+        {
+            int s = System.Numerics.BitOperations.LeadingZeroCount(b);
+            ulong dn = b << s;
+            ulong v = vReciprocal_64_64_mgNewton(dn);
+            quot64Rem64 st = divRem_q64r64_128x64x64_v_mg((long)((n2 << s) | shr64(n1, 64 - s)),
+                                                          (long)((n1 << s) | shr64(n0, 64 - s)), (long)dn, (long)v);
+            q1 = (ulong)st.quotDw0;
+            st = divRem_q64r64_128x64x64_v_mg(st.remDw0, (long)(n0 << s), (long)dn, (long)v);
+            q0 = (ulong)st.quotDw0;
+            rem = (ulong)st.remDw0 >> s;
+        }
+
+        int e2 = exp - k;
+        if (rem == half)
+        {
+            // Exact: the zeros the scale put in go, as far as the preferred exponent.
+            // q * b = x * 10^k, so q has k - j trailing zeros to strip, with j the least
+            // power for which b divides x * 10^j (see the one-word test above): one exact
+            // division by 10^(k - j).
+            int tb = System.Numerics.BitOperations.TrailingZeroCount(b);
+            int fb = fives_64(b >> tb, out _);
+            int tx = System.Numerics.BitOperations.TrailingZeroCount(a);
+            if (a == 0)
+            {
+                tx = 64 + System.Numerics.BitOperations.TrailingZeroCount(xhi);
+            }
+            int j = Math.Max(Math.Max(tb - tx, fb - fivesUpTo_128(a, xhi, fb)), 0);
+            q0 = divExactPow10_128(q0, q1, k - j, out q1);
+            e2 = exp - j;
+        }
+        else if (rem == 0 && (b & 1) == 0)
+        {
+            q0 &= ~1UL; // a tie: the even neighbour
+        }
+        if ((q1 == p10hi(34) && q0 == p10lo(34)) || e2 < -6176 || e2 > 6111)
+        {
+            return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        return fromUbd((long)q0, ((long)e2 << 50) | signBit | (long)q1);
+    }
+
+    // divideSlow_tte is what d128_divide_tte's one-word path does not take. A two-word
+    // divisor (20 to 34 digits) with finite nonzero operands has the same scale, bias and
+    // reading of the remainder as the one-word path, with the division as two
+    // Moller-Granlund 3-by-2 steps (Alg. 5). Everything else goes to
+    // d128_divide_rnd_ctxnull. It is a function of its own, reached from the one-word
+    // path's fallback, as in every port (in Go the other placements slowed the one-word
+    // bands).
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 divideSlow_tte(d128 x, d128 y)
+    {
+        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        if (!admit(x) || !admit(y))
+        {
+            return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
+        ulong a = (ulong)x.bidLo64, xhi = (ulong)(xUh & TTE_HI49);
+        ulong b = (ulong)y.bidLo64, yhi = (ulong)(yUh & TTE_HI49);
+        if (yhi == 0 || (a | xhi) == 0)
+        {
+            return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        long signBit = (xUh ^ yUh) & (1L << 49);
+        int exp = (int)(xUh >> 50) - (int)(yUh >> 50);
+        int dx = digitLen_u128(a, xhi), dy = digitLen_u128(b, yhi);
+        // lt is 1 when x's leading digits are below y's once aligned: the shorter
+        // coefficient is scaled by the difference, the other by 10^0.
+        int e = dy - dx;
+        int ex = Math.Max(e, 0), ey = Math.Max(-e, 0);
+        ulong xh = mul64(a, p10lo(ex), out ulong xl);
+        xh += a * p10hi(ex) + xhi * p10lo(ex);
+        ulong yh = mul64(b, p10lo(ey), out ulong yl);
+        yh += b * p10hi(ey) + yhi * p10lo(ey);
+        sub64(xl, yl, 0, out ulong lt);
+        sub64(xh, yh, lt, out lt);
+        int k = 33 + e + (int)lt;
+
+        // n = x * 10^k, four words. Past the last 128-bit power, x takes the excess first: it
+        // has at most dy - 4 digits then, so the product still fits two words.
+        ulong ml = a, mh = xhi;
+        int kt = k;
+        if (k > 38)
+        {
+            mh = mul64(a, p10lo(k - 38), out ml);
+            mh += a * p10hi(k - 38) + xhi * p10lo(k - 38);
+            kt = 38;
+        }
+        ulong t0 = p10lo(kt), t1 = p10hi(kt);
+        ulong h00 = mul64(ml, t0, out ulong n0);
+        ulong h01 = mul64(ml, t1, out ulong l01);
+        ulong h10 = mul64(mh, t0, out ulong l10);
+        ulong h11 = mul64(mh, t1, out ulong l11);
+        ulong n1 = add64(h00, l01, 0, out ulong c1);
+        n1 = add64(n1, l10, 0, out ulong c2);
+        ulong n2 = add64(h01, h10, c1, out c1);
+        n2 = add64(n2, l11, c2, out c2);
+        ulong n3 = h11 + c1 + c2;
+
+        // Biased by half the divisor.
+        ulong hl = (b >> 1) | (yhi << 63), hh = yhi >> 1;
+        n0 = add64(n0, hl, 0, out ulong c);
+        n1 = add64(n1, hh, c, out c);
+        n2 = add64(n2, 0, c, out c);
+        n3 += c;
+
+        // Normalized: the divisor's top bit set (s >= 15, since yhi < 2^49), the dividend
+        // shifted with it. The quotient is below 2^113, so the first step's quotient word is
+        // below 2^49 and its precondition (n2:n1) < (v1:v0) holds.
+        int s = System.Numerics.BitOperations.LeadingZeroCount(yhi);
+        int rs = 64 - s;
+        ulong v1 = (yhi << s) | (b >> rs), v0 = b << s;
+        ulong vv = vReciprocal_64_128_mgNewton(v1, v0);
+        quot64Rem128 st = divRem_q64r128_192x128x64_v_mg((long)((n3 << s) | (n2 >> rs)),
+                                                         (long)((n2 << s) | (n1 >> rs)),
+                                                         (long)((n1 << s) | (n0 >> rs)),
+                                                         (long)v1, (long)v0, (long)vv);
+        ulong q1 = (ulong)st.quotDw0;
+        st = divRem_q64r128_192x128x64_v_mg(st.remDw1, st.remDw0, (long)(n0 << s), (long)v1, (long)v0, (long)vv);
+        ulong q0 = (ulong)st.quotDw0;
+        ulong r0 = (ulong)st.remDw0, r1 = (ulong)st.remDw1;
+        ulong remLo = (r0 >> s) | (r1 << rs), remHi = r1 >> s;
+        int e2 = exp - k;
+        if (remLo == hl && remHi == hh)
+        {
+            // Exact: q * y = x * 10^k, so q has k - j trailing zeros to strip, j the least
+            // power for which y divides x * 10^j.
+            int ty = System.Numerics.BitOperations.TrailingZeroCount(b);
+            if (b == 0)
+            {
+                ty = 64 + System.Numerics.BitOperations.TrailingZeroCount(yhi);
+            }
+            int tx = System.Numerics.BitOperations.TrailingZeroCount(a);
+            if (a == 0)
+            {
+                tx = 64 + System.Numerics.BitOperations.TrailingZeroCount(xhi);
+            }
+            ulong yol = (b >> (ty & 63)) | shl64(yhi, 64 - (ty & 63));
+            ulong yoh = yhi >> (ty & 63);
+            if (ty >= 64)
+            {
+                yol = yhi >> (ty - 64);
+                yoh = 0;
+            }
+            int fy = fivesUpTo_128(yol, yoh, 64);
+            int j = Math.Max(Math.Max(ty - tx, fy - fivesUpTo_128(a, xhi, fy)), 0);
+            q0 = divExactPow10_128(q0, q1, k - j, out q1);
+            e2 = exp - j;
+        }
+        else if ((remLo | remHi) == 0 && (b & 1) == 0)
+        {
+            q0 &= ~1UL; // a tie: the even neighbour
+        }
+        if ((q1 == p10hi(34) && q0 == p10lo(34)) || e2 < -6176 || e2 > 6111)
+        {
+            return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
+        }
+        return fromUbd((long)q0, ((long)e2 << 50) | signBit | (long)q1);
+    }
+
+    // digitLen_word is the number of decimal digits of c (0 for 0): the estimate from the
+    // bit length is the count or one short, and it is short exactly when c - 10^t does not
+    // borrow.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int digitLen_word(ulong c)
+    {
+        int t = (bitLen_u64(c) * 1233) >> 12;
+        sub64(c, p10lo(t), 0, out ulong b);
+        return t + 1 - (int)b;
+    }
+
+    // fives_64 returns how many times 5 divides n (n != 0) and n without those factors in
+    // rest. n is a multiple of 5 exactly when n times the inverse of 5 modulo 2^64 is at
+    // most floor((2^64 - 1) / 5), and that product is then n / 5.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int fives_64(ulong n, out ulong rest)
+    {
+        int c = 0;
+        while (true)
+        {
+            ulong m = n * 0xCCCC_CCCC_CCCC_CCCDUL;
+            if (m > 0x3333_3333_3333_3333UL)
+            {
+                rest = n;
+                return c;
+            }
+            n = m;
+            c = c + 1;
+        }
+    }
+
+    // fivesUpTo_128 returns how many times 5 divides (hi:lo), which is not zero, up to
+    // limit: the 128-bit form of fives_64's test.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int fivesUpTo_128(ulong lo, ulong hi, int limit)
+    {
+        int c = 0;
+        while (c < limit)
+        {
+            // m = (hi:lo) * (2^128 inverse of 5), modulo 2^128.
+            ulong mh = mul64(lo, 0xCCCC_CCCC_CCCC_CCCDUL, out ulong ml);
+            mh += lo * 0xCCCC_CCCC_CCCC_CCCCUL + hi * 0xCCCC_CCCC_CCCC_CCCDUL;
+            if (mh > 0x3333_3333_3333_3333UL || (mh == 0x3333_3333_3333_3333UL && ml > 0x3333_3333_3333_3333UL))
+            {
+                return c;
+            }
+            lo = ml;
+            hi = mh;
+            c = c + 1;
+        }
+        return c;
+    }
+
+    // INV5POW_128[(s<<1)+0..1] is the inverse of 5^s modulo 2^128, lo/hi dwords, for s in
+    // [0, 34]; the rest is padding for the index mask.
+    private static readonly ulong[] INV5POW_128 = new ulong[128]
+    {
+        0x0000000000000001UL, 0x0000000000000000UL, 0xCCCCCCCCCCCCCCCDUL, 0xCCCCCCCCCCCCCCCCUL,
+        0x8F5C28F5C28F5C29UL, 0x28F5C28F5C28F5C2UL, 0x1CAC083126E978D5UL, 0x6E978D4FDF3B645AUL,
+        0xD288CE703AFB7E91UL, 0x495182A9930BE0DEUL, 0x5D4E8FB00BCBE61DUL, 0xDB76B3BB83CF2CF9UL,
+        0x790FB65668C26139UL, 0xC57E23F24D8FD5CBUL, 0xE5032477AE8D46A5UL, 0xC1193A63A91CC45BUL,
+        0xC767074B22E90E21UL, 0xF36B7213EE9F5A78UL, 0x8E47CE423A2E9C6DUL, 0x97157D372FB9787EUL,
+        0x4FA7F60D3ED61F49UL, 0x516AB2A4A3251819UL, 0x0FEE64690C913975UL, 0x76AEF08753D43805UL,
+        0x3662E0E1CF503EB1UL, 0xB156301B10C40B34UL, 0xA47A2CF9F6433FBDUL, 0x2377A3389CF4023DUL,
+        0x54186F653140A659UL, 0x0717ED71B8FD9A0CUL, 0x7738164770402145UL, 0xCE37FC49F1CC5202UL,
+        0xE4A4D1417CD9A041UL, 0xF60B3275305C1066UL, 0xC75429D9E5C5200DUL, 0x6468A3B109AC0347UL,
+        0xC1773B91FAC10669UL, 0xE0E1BA569B88CD74UL, 0x26B172506559CE15UL, 0x93605877B8B4F5E4UL,
+        0xD489E3A9ADDEC2D1UL, 0x83E011B18B576460UL, 0x90E860BB892C8D5DUL, 0x4D9336BD1BDE4746UL,
+        0x502E79BF1B6F4F79UL, 0xDC50A48C38C60E41UL, 0xDCD618596BE30FE5UL, 0x9276874F3E8E02D9UL,
+        0x2C2AD1AB7BFA3661UL, 0xEA17B4A972E933C5UL, 0x08D55D224BFED7ADUL, 0xFB9E575516FB70C1UL,
+        0x01C445D3A8CC9189UL, 0x658611776AFF168DUL, 0xCD27412A54F5B6B5UL, 0xE11AD04B156637B5UL,
+        0x8F6E403BAA978AF1UL, 0xF9D229A89DE13E57UL, 0xE97C733F221E4EFDUL, 0x31F6D521B92D0C77UL,
+        0x2EB27D7306D2DC99UL, 0xA397C439F1D5CF4BUL, 0x6FBD4C4A34909285UL, 0xED84C0D863912975UL,
+        0x16590F420A835081UL, 0x62B42691AD836EB1UL, 0x9E11CFDA021A434DUL, 0x46F0D483891A4956UL,
+        0xB936C32B9A0540A9UL, 0xA7C9C41A4E9EDB77UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+        0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
+    };
+
+    // divExactPow10_128 returns (hi:lo) / 10^s for a quotient known to be exact, s in
+    // [0, 34]: the low word, the high in qhi. The factor 2^s is a shift, and the factor
+    // 5^s a multiply by its inverse modulo 2^128.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong divExactPow10_128(ulong lo, ulong hi, int s, out ulong qhi)
+    {
+        lo = shr64(lo, s) | shl64(hi, 64 - s);
+        hi = shr64(hi, s);
+        ulong i0 = INV5POW_128[(s << 1) & 127];
+        ulong i1 = INV5POW_128[((s << 1) | 1) & 127];
+        qhi = mul64(lo, i0, out ulong ql);
+        qhi += lo * i1 + hi * i0;
+        return ql;
     }
 
     public static d128 d128_divide_rnd(d128 x, d128 y, Round rnd)
