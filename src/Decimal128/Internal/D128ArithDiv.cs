@@ -27,8 +27,6 @@ using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128ToIntegral;
-using static Decimal128.Internal.U128Strip;
-using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.ResidueClassify;
 
 namespace Decimal128.Internal;
