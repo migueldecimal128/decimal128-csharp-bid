@@ -24,6 +24,7 @@ using static Decimal128.Internal.D128ArithCompare;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.D128ArithAdd;
+using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
 
@@ -122,6 +123,11 @@ internal static class D128ArithSub
                 long borrowMask = ((ulong)xLo < (ulong)yLo) ? -1L : 0L;
                 return new d128((diff ^ borrowMask) - borrowMask, xHi ^ (borrowMask & (1L << 63)));
             }
+        }
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Checked here, not in the slow entry, so that entry stays as it was.
+            return d128_subtract05Up_ctxnull(x, y, ctxnull);
         }
         return d128_subtract_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
@@ -269,5 +275,15 @@ internal static class D128ArithSub
             zCoeff = sub_128_128x128(zCoeff.dw0, zCoeff.dw1, 1, 0);
         }
         return finalizeAddSubFnz_128_ctxnull(zSign, qAlign, zCoeff, res, rounding, ctxnull);
+    }
+
+    // The round-05up route for subtract (Round05Up.cs): toward zero, then fix the last
+    // digit.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static d128 d128_subtract05Up_ctxnull(d128 x, d128 y, context? ctxnull)
+    {
+        context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+        d128 t = d128_subtract_slow_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, tz);
+        return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
     }
 }

@@ -28,6 +28,7 @@ using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.D128ToIntegral;
 using static Decimal128.Internal.ResidueClassify;
+using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
 
@@ -523,6 +524,13 @@ internal static class D128ArithDiv
 
     public static d128 d128_divide_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Cold route: toward zero, then fix the last digit (Round05Up.cs).
+            context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+            d128 t = d128_divide_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, tz);
+            return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
+        }
         // Fast entry: both operands in the Section 3.2 window with coefficients below
         // 2^112 and nonzero go straight to the FNZ/FNZ core on their raw bits;
         // everything else tail-calls the cold slow entry. The window is

@@ -17,6 +17,7 @@ using static Decimal128.Internal.U256Div;
 using static Decimal128.Internal.U256DivMG;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.context;
+using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
 
@@ -39,6 +40,13 @@ internal static class D128Sqrt
 
     public static d128 d128_sqrt_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Cold route: toward zero, then fix the last digit (Round05Up.cs).
+            context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+            d128 t = d128_sqrt_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
+            return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
+        }
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)
         if (d128.d128_isFIN(x))
         {

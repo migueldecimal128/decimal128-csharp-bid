@@ -98,6 +98,8 @@ public partial class Rosetta
             "TOWARD_ZERO" => Round.ROUND_TOWARD_ZERO,
             "TOWARD_POSITIVE" => Round.ROUND_TOWARD_POSITIVE,
             "TOWARD_NEGATIVE" => Round.ROUND_TOWARD_NEGATIVE,
+            "AWAY_FROM_ZERO" => Round.ROUND_AWAY_FROM_ZERO,
+            "05_UP" => Round.ROUND_05_UP,
             _ => Round.ROUND_TIES_TO_EVEN
         };
     }
@@ -322,6 +324,8 @@ public partial class Rosetta
             "down" => ("TOWARD_ZERO", true),
             "ceiling" => ("TOWARD_POSITIVE", true),
             "floor" => ("TOWARD_NEGATIVE", true),
+            "up" => ("AWAY_FROM_ZERO", true),
+            "05up" => ("05_UP", true),
             _ => (roundingUnsupported, true)
         };
     }
@@ -549,8 +553,11 @@ public partial class Rosetta
         ["from_int64"] = 1,
         ["from_uint64"] = 1,
         ["parse_ctx"] = 1,
+        ["d128_parse_ctx"] = 1,
         ["round_integral_mode"] = 1,
+        ["d128_roundToIntegral_ctx"] = 1,
         ["to_int64_xmode"] = 1,
+        ["d128_toInt64SignalInexact_ctx"] = 1,
         ["d128_add_ctx"] = 2,
         ["add"] = 2,
         ["d128_subtract_ctx"] = 2,

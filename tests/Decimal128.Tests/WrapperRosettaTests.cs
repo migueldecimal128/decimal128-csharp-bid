@@ -96,6 +96,8 @@ public class WrapperRosettaTests
             "TOWARD_ZERO" => Rounding.TowardZero,
             "TOWARD_POSITIVE" => Rounding.TowardPositive,
             "TOWARD_NEGATIVE" => Rounding.TowardNegative,
+            "AWAY_FROM_ZERO" => Rounding.AwayFromZero,
+            "05_UP" => Rounding.Round05Up,
             _ => null
         };
     }
@@ -459,18 +461,21 @@ public class WrapperRosettaTests
                 if (!ulong.TryParse(c.Operands[0], out ulong u64)) return (Outcome.Unsupported, "non-integer from_uint64 operand");
                 return compareValue(c, new Decimal128(u64), null, false, null);
             case "parse_ctx":
+            case "d128_parse_ctx":
             {
                 // Rounding parse: the context's direction, flags into the context.
                 if (!tryCtx(c, out var pctx, out _)) return (Outcome.Unsupported, "unsupported rounding");
                 return compareValue(c, pctx.ParseOrNaN(c.Operands[0]), pctx, true, null);
             }
             case "round_integral_mode":
+            case "d128_roundToIntegral_ctx":
             {
                 // Quiet round-to-integral in the case's direction (flag-free public form).
                 if (!tryCtx(c, out _, out var rr)) return (Outcome.Unsupported, "unsupported rounding");
                 return quiet(c, a => rr.RoundToIntegral(a));
             }
             case "to_int64_xmode":
+            case "d128_toInt64SignalInexact_ctx":
             {
                 // Convert to Int64, signaling inexact, in the case's direction.
                 if (!tryCtx(c, out _, out var rr)) return (Outcome.Unsupported, "unsupported rounding");

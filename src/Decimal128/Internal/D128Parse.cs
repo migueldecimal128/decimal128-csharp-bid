@@ -27,6 +27,7 @@ using static Decimal128.Internal.D128NextUpDown;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.ResidueClassify;
+using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
 
@@ -230,6 +231,13 @@ internal static class D128Parse
                 if (ctxnull != null)
                 {
                     rounding = ctxnull.round;
+                }
+                if (rounding == Round.ROUND_05_UP)
+                {
+                    // Cold route: toward zero, then fix the last digit (Round05Up.cs).
+                    context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+                    d128 truncated = finalize_128_ctxnull(r.sign, r.qExp, r.coeff, r.residue, Round.ROUND_TOWARD_ZERO, tz);
+                    return d128ParseResultSuccess(round05Up_finish_ctxnull(truncated, tz.flags, ctxnull));
                 }
                 d128 value = finalize_128_ctxnull(r.sign, r.qExp, r.coeff, r.residue, rounding, ctxnull);
                 return d128ParseResultSuccess(value);

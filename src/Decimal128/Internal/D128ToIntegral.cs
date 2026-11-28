@@ -20,6 +20,7 @@ using static Decimal128.Internal.ResidueCore;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.PrimitiveTables;
+using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
 
@@ -171,6 +172,20 @@ internal static class D128ToIntegral
     // are returned unchanged.
     public static d128 roundToIntegral128_ctxnull(d128 x, Round rounding, context? ctxnull, bool suppressInexact)
     {
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Cold route: toward zero, then fix the last digit (Round05Up.cs). The
+            // fix needs the inexact flag even when the caller suppresses it.
+            context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+            d128 t = roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz, false);
+            d128 r = round05Up_fromTowardZero(t, tz.flags.isSet(Exception754.INEXACT));
+            if (suppressInexact)
+            {
+                tz.flags.clear(Exception754.INEXACT);
+            }
+            round05Up_mergeFlags_ctxnull(tz.flags, ctxnull);
+            return r;
+        }
         // Classify at entry (work order §2): the qExp >= 0 arm below returns
         // the operand verbatim, so it must be the canonical encoding.
         x = d128_canonicalized(x);
@@ -289,6 +304,19 @@ internal static class D128ToIntegral
         return d128ConvertToInt64_ctxnull(x, Round.ROUND_TOWARD_NEGATIVE, false, ctxnull);
     }
 
+    // `convertToInteger` (signed) in any rounding direction, including the GDAS
+    // extensions that have no IEEE 754 named operation (round-up, round-05up).
+    public static long d128_toInt64_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        return d128ConvertToInt64_ctxnull(x, rounding, true, ctxnull);
+    }
+
+    // `convertToIntegerExact` (signed) in any rounding direction.
+    public static long d128_toInt64SignalInexact_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        return d128ConvertToInt64_ctxnull(x, rounding, false, ctxnull);
+    }
+
     // Core implementation for all decimal-to-long conversions.
     //
     // Implements the IEEE 754-2019 `convertToInteger` family for signed
@@ -308,6 +336,27 @@ internal static class D128ToIntegral
     //   infinite, or out of range.
     public static long d128ConvertToInt64_ctxnull(d128 x, Round rounding, bool suppressInexact, context? ctxnull)
     {
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Cold route: round to an integral value in round-05up, then convert
+            // that value, which is exact. A value that rounds out of range is
+            // invalid only, so the rounding step's inexact is dropped then.
+            context c05 = newContextRound(Round.ROUND_05_UP);
+            d128 t = roundToIntegral128_ctxnull(x, Round.ROUND_05_UP, c05, false);
+            context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+            long r = d128ConvertToInt64_ctxnull(t, Round.ROUND_TOWARD_ZERO, true, tz);
+            if (tz.flags.isSet(Exception754.INVALID_OPERATION))
+            {
+                round05Up_mergeFlags_ctxnull(tz.flags, ctxnull);
+                return r;
+            }
+            if (suppressInexact)
+            {
+                c05.flags.clear(Exception754.INEXACT);
+            }
+            round05Up_mergeFlags_ctxnull(c05.flags, ctxnull);
+            return r;
+        }
         x = d128_canonicalized(x); // classify at entry (work order §2)
         if (d128_isFIN(x))
         {
@@ -459,6 +508,8 @@ internal static class D128ToIntegral
         // as non-finite and are rejected by fitsUInt64, so the out-of-range branch is the
         // single INVALID signal (an sNaN is quieted by the round without a separate signal
         // -- the invalid it deserves is raised below).
+        // Round-05up needs no route of its own here: d128_roundToIntegral_rnd routes
+        // it, and every later step is exact.
         d128 t = d128_roundToIntegral_rnd(x, rounding);
         if (!d128_fitsUInt64(t))
         {
@@ -550,6 +601,19 @@ internal static class D128ToIntegral
     public static ulong d128_toUInt64TowardNegativeSignalInexact_ctxnull(d128 x, context? ctxnull)
     {
         return d128ConvertToUInt64_ctxnull(x, Round.ROUND_TOWARD_NEGATIVE, false, ctxnull);
+    }
+
+    // `convertToInteger` (unsigned) in any rounding direction, including the GDAS
+    // extensions that have no IEEE 754 named operation (round-up, round-05up).
+    public static ulong d128_toUInt64_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        return d128ConvertToUInt64_ctxnull(x, rounding, true, ctxnull);
+    }
+
+    // `convertToIntegerExact` (unsigned) in any rounding direction.
+    public static ulong d128_toUInt64SignalInexact_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        return d128ConvertToUInt64_ctxnull(x, rounding, false, ctxnull);
     }
 
     // --- Range predicates ---

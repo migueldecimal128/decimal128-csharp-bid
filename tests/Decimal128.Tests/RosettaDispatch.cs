@@ -338,6 +338,7 @@ public partial class Rosetta
                 if (!ulong.TryParse(c.Operands[0], out ulong u64)) return (Outcome.Fail, "non-integer from_uint64 operand");
                 return checkValueFlags(c, d128.d128_fromUInt64(u64), "");
             case "parse_ctx":
+            case "d128_parse_ctx":
             {
                 // Rounding parse: rounds to 34 digits in the case's mode, raises flags.
                 // A rejected string yields NaN (+ invalid).
@@ -346,6 +347,7 @@ public partial class Rosetta
                 return checkValueFlags(c, ok ? z : d128.D128_QNAN0, ctx.exceptionLetters());
             }
             case "round_integral_mode":
+            case "d128_roundToIntegral_ctx":
                 // Quiet round-to-integral in the case's rounding direction.
                 return c.Rounding switch
                 {
@@ -353,9 +355,11 @@ public partial class Rosetta
                     "TOWARD_POSITIVE" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTowardPositive_ctx),
                     "TOWARD_ZERO" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTowardZero_ctx),
                     "TIES_TO_AWAY" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTiesToAway_ctx),
-                    _ => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTiesToEven_ctx),
+                    "TIES_TO_EVEN" => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralTiesToEven_ctx),
+                    _ => checkUnaryCtx(c, D128ToIntegral.d128_roundToIntegralSignalInexact),
                 };
             case "to_int64_xmode":
+            case "d128_toInt64SignalInexact_ctx":
                 // Convert to Int64, signaling inexact, in the case's rounding direction.
                 return c.Rounding switch
                 {
@@ -363,7 +367,9 @@ public partial class Rosetta
                     "TOWARD_POSITIVE" => checkToInt64(c, D128ToIntegral.d128_toInt64TowardPositiveSignalInexact_ctxnull),
                     "TOWARD_ZERO" => checkToInt64(c, D128ToIntegral.d128_toInt64TowardZeroSignalInexact_ctxnull),
                     "TIES_TO_AWAY" => checkToInt64(c, D128ToIntegral.d128_toInt64TiesToAwaySignalInexact_ctxnull),
-                    _ => checkToInt64(c, D128ToIntegral.d128_toInt64TiesToEvenSignalInexact_ctxnull),
+                    "TIES_TO_EVEN" => checkToInt64(c, D128ToIntegral.d128_toInt64TiesToEvenSignalInexact_ctxnull),
+                    // The GDAS modes have no named per-mode entry.
+                    _ => checkToInt64(c, (x, ctx) => D128ToIntegral.d128_toInt64SignalInexact_rnd_ctxnull(x, ctx.round, ctx)),
                 };
             default:
                 // An included op with no dispatch arm is a failure, not a gap (R-7).

@@ -554,7 +554,8 @@ public class Context
                 Rounding.TiesToAway => D128ToIntegral.d128_toInt64TiesToAwaySignalInexact_ctxnull(x.core, ctx),
                 Rounding.TowardZero => D128ToIntegral.d128_toInt64TowardZeroSignalInexact_ctxnull(x.core, ctx),
                 Rounding.TowardPositive => D128ToIntegral.d128_toInt64TowardPositiveSignalInexact_ctxnull(x.core, ctx),
-                _ => D128ToIntegral.d128_toInt64TowardNegativeSignalInexact_ctxnull(x.core, ctx)
+                Rounding.TowardNegative => D128ToIntegral.d128_toInt64TowardNegativeSignalInexact_ctxnull(x.core, ctx),
+                _ => D128ToIntegral.d128_toInt64SignalInexact_rnd_ctxnull(x.core, r.Core(), ctx)
             };
         }
         return r switch
@@ -563,7 +564,8 @@ public class Context
             Rounding.TiesToAway => D128ToIntegral.d128_toInt64TiesToAway_ctxnull(x.core, ctx),
             Rounding.TowardZero => D128ToIntegral.d128_toInt64TowardZero_ctxnull(x.core, ctx),
             Rounding.TowardPositive => D128ToIntegral.d128_toInt64TowardPositive_ctxnull(x.core, ctx),
-            _ => D128ToIntegral.d128_toInt64TowardNegative_ctxnull(x.core, ctx)
+            Rounding.TowardNegative => D128ToIntegral.d128_toInt64TowardNegative_ctxnull(x.core, ctx),
+            _ => D128ToIntegral.d128_toInt64_rnd_ctxnull(x.core, r.Core(), ctx)
         };
     }
 
@@ -597,7 +599,8 @@ public class Context
                 Rounding.TiesToAway => D128ToIntegral.d128_toUInt64TiesToAwaySignalInexact_ctxnull(x.core, ctx),
                 Rounding.TowardZero => D128ToIntegral.d128_toUInt64TowardZeroSignalInexact_ctxnull(x.core, ctx),
                 Rounding.TowardPositive => D128ToIntegral.d128_toUInt64TowardPositiveSignalInexact_ctxnull(x.core, ctx),
-                _ => D128ToIntegral.d128_toUInt64TowardNegativeSignalInexact_ctxnull(x.core, ctx)
+                Rounding.TowardNegative => D128ToIntegral.d128_toUInt64TowardNegativeSignalInexact_ctxnull(x.core, ctx),
+                _ => D128ToIntegral.d128_toUInt64SignalInexact_rnd_ctxnull(x.core, r.Core(), ctx)
             };
         }
         return r switch
@@ -606,7 +609,8 @@ public class Context
             Rounding.TiesToAway => D128ToIntegral.d128_toUInt64TiesToAway_ctxnull(x.core, ctx),
             Rounding.TowardZero => D128ToIntegral.d128_toUInt64TowardZero_ctxnull(x.core, ctx),
             Rounding.TowardPositive => D128ToIntegral.d128_toUInt64TowardPositive_ctxnull(x.core, ctx),
-            _ => D128ToIntegral.d128_toUInt64TowardNegative_ctxnull(x.core, ctx)
+            Rounding.TowardNegative => D128ToIntegral.d128_toUInt64TowardNegative_ctxnull(x.core, ctx),
+            _ => D128ToIntegral.d128_toUInt64_rnd_ctxnull(x.core, r.Core(), ctx)
         };
     }
 }

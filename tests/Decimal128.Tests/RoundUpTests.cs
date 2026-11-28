@@ -127,7 +127,25 @@ public class RoundUpTests
             new TC(Round.ROUND_TOWARD_NEGATIVE, Residue.EXACT, 0, false, false),
             new TC(Round.ROUND_TOWARD_NEGATIVE, Residue.EXACT, 0, true, false),
             new TC(Round.ROUND_TOWARD_NEGATIVE, Residue.EXACT, 9, false, false),
-            new TC(Round.ROUND_TOWARD_NEGATIVE, Residue.EXACT, 1, true, false)
+            new TC(Round.ROUND_TOWARD_NEGATIVE, Residue.EXACT, 1, true, false),
+
+            // roundAwayFromZero (GDAS round-up): up on any nonzero residue, either sign
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.LT_HALF, 0, false, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.LT_HALF, 3, true, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.LT_HALF, 5, false, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.LT_HALF, 8, true, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.HALF, 0, false, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.HALF, 3, true, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.HALF, 5, false, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.HALF, 8, true, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.GT_HALF, 0, false, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.GT_HALF, 3, true, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.GT_HALF, 5, false, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.GT_HALF, 8, true, true),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.EXACT, 0, false, false),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.EXACT, 3, true, false),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.EXACT, 5, false, false),
+            new TC(Round.ROUND_AWAY_FROM_ZERO, Residue.EXACT, 8, true, false)
     };
 
     [Fact]

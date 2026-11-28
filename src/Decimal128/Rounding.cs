@@ -74,7 +74,8 @@ public static class RoundingExtensions
             Rounding.TiesToAway => D128ToIntegral.d128_toInt64TiesToAway_ctxnull(x.core, null),
             Rounding.TowardZero => D128ToIntegral.d128_toInt64TowardZero_ctxnull(x.core, null),
             Rounding.TowardPositive => D128ToIntegral.d128_toInt64TowardPositive_ctxnull(x.core, null),
-            _ => D128ToIntegral.d128_toInt64TowardNegative_ctxnull(x.core, null)
+            Rounding.TowardNegative => D128ToIntegral.d128_toInt64TowardNegative_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toInt64_rnd_ctxnull(x.core, r.Core(), null)
         };
     }
 
@@ -91,7 +92,8 @@ public static class RoundingExtensions
             Rounding.TiesToAway => D128ToIntegral.d128_toInt64TiesToAwaySignalInexact_ctxnull(x.core, null),
             Rounding.TowardZero => D128ToIntegral.d128_toInt64TowardZeroSignalInexact_ctxnull(x.core, null),
             Rounding.TowardPositive => D128ToIntegral.d128_toInt64TowardPositiveSignalInexact_ctxnull(x.core, null),
-            _ => D128ToIntegral.d128_toInt64TowardNegativeSignalInexact_ctxnull(x.core, null)
+            Rounding.TowardNegative => D128ToIntegral.d128_toInt64TowardNegativeSignalInexact_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toInt64SignalInexact_rnd_ctxnull(x.core, r.Core(), null)
         };
     }
 
@@ -108,7 +110,8 @@ public static class RoundingExtensions
             Rounding.TiesToAway => D128ToIntegral.d128_toUInt64TiesToAway_ctxnull(x.core, null),
             Rounding.TowardZero => D128ToIntegral.d128_toUInt64TowardZero_ctxnull(x.core, null),
             Rounding.TowardPositive => D128ToIntegral.d128_toUInt64TowardPositive_ctxnull(x.core, null),
-            _ => D128ToIntegral.d128_toUInt64TowardNegative_ctxnull(x.core, null)
+            Rounding.TowardNegative => D128ToIntegral.d128_toUInt64TowardNegative_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toUInt64_rnd_ctxnull(x.core, r.Core(), null)
         };
     }
 
@@ -125,7 +128,8 @@ public static class RoundingExtensions
             Rounding.TiesToAway => D128ToIntegral.d128_toUInt64TiesToAwaySignalInexact_ctxnull(x.core, null),
             Rounding.TowardZero => D128ToIntegral.d128_toUInt64TowardZeroSignalInexact_ctxnull(x.core, null),
             Rounding.TowardPositive => D128ToIntegral.d128_toUInt64TowardPositiveSignalInexact_ctxnull(x.core, null),
-            _ => D128ToIntegral.d128_toUInt64TowardNegativeSignalInexact_ctxnull(x.core, null)
+            Rounding.TowardNegative => D128ToIntegral.d128_toUInt64TowardNegativeSignalInexact_ctxnull(x.core, null),
+            _ => D128ToIntegral.d128_toUInt64SignalInexact_rnd_ctxnull(x.core, r.Core(), null)
         };
     }
 

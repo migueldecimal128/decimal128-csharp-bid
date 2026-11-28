@@ -25,6 +25,7 @@ using static Decimal128.Internal.D128ArithCompare;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.D128ArithSub;
+using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
 
@@ -460,6 +461,11 @@ internal static class D128ArithAdd
             long carry = ((ulong)lo < (ulong)xLo) ? 1L : 0L;
             return new d128(lo, xHi + carry);
         }
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Checked here, not in the slow entry, so that entry stays as it was.
+            return d128_add05Up_ctxnull(x, y, ctxnull);
+        }
         return d128_add_slow_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
@@ -715,5 +721,15 @@ internal static class D128ArithAdd
         int zQ = xQ - shiftLeft;
         verify("", isCanonical34_128(zQ, zCoeff));
         return d128Pack(xSign, zQ, zCoeff.dw0, zCoeff.dw1);
+    }
+
+    // The round-05up route for add (Round05Up.cs): toward zero, then fix the last
+    // digit.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    internal static d128 d128_add05Up_ctxnull(d128 x, d128 y, context? ctxnull)
+    {
+        context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+        d128 t = d128_add_slow_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, tz);
+        return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
     }
 }

@@ -39,6 +39,12 @@ internal class flags
         bits = 0;
     }
 
+    // Adds every flag in other to this sink.
+    public void merge(flags other)
+    {
+        bits |= other.bits;
+    }
+
     public bool isSet(Exception754 exception)
     {
         return (bits & exception.mask()) != 0;

@@ -4,7 +4,9 @@
 namespace Decimal128;
 
 /// <summary>
-/// A rounding direction for inexact results, per IEEE 754-2019.
+/// A rounding direction for inexact results: the five IEEE 754-2019 directions plus two from
+/// the General Decimal Arithmetic Specification (GDAS), round-up (<c>AwayFromZero</c>) and
+/// round-05up (<c>Round05Up</c>).
 /// <para>The wrapper face of the core's <c>Round</c> codes (CrossPlatformArchitecture.md Section
 /// 6.4); the raw values mirror the core ordering exactly.</para>
 /// </summary>
@@ -33,7 +35,19 @@ public enum Rounding : int
     /// <summary>
     /// Round toward negative infinity (floor).
     /// </summary>
-    TowardNegative = 4
+    TowardNegative = 4,
+
+    /// <summary>
+    /// Round away from zero whenever any discarded digit is nonzero (GDAS round-up).
+    /// </summary>
+    AwayFromZero = 5,
+
+    /// <summary>
+    /// Round away from zero only when the kept last digit is 0 or 5, otherwise truncate (GDAS
+    /// round-05up). Rounding at a longer precision this way and then rounding again to a shorter
+    /// one gives the same result as rounding once, without double rounding.
+    /// </summary>
+    Round05Up = 6
 }
 
 /// <summary>
