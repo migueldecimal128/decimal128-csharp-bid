@@ -232,15 +232,16 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     // MARK: - Equatable & Comparable
 
     /// <summary>
-    /// Compares two Decimal128 values for numeric equality under IEEE 754 rules.
+    /// Key equality (WrapperLayer.md Section 4.2): <c>true</c> if the values are equal under IEEE
+    /// rules, or if both are NaN. Every member of a cohort (<c>1.0</c>, <c>1.00</c>, <c>100E-2</c>)
+    /// and both zeros are equal; every NaN, whatever its sign, payload or signaling bit, equals
+    /// every NaN. Unlike <c>==</c>, this is reflexive, as <c>double.Equals</c> is; it differs from
+    /// <c>==</c> on NaN alone.
     /// </summary>
     public bool Equals(Decimal128 other)
     {
-        if (d128.d128_isNAN(core) && d128.d128_isNAN(other.core))
-        {
-            return true;
-        }
-        return D128ArithCompare.d128_isEqual(core, other.core);
+        return D128ArithCompare.d128_isEqual(core, other.core)
+            || (d128.d128_isNAN(core) && d128.d128_isNAN(other.core));
     }
 
     public override bool Equals(object? obj)
@@ -248,23 +249,15 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
         return obj is Decimal128 other && Equals(other);
     }
 
+    /// <summary>
+    /// A hash consistent with <see cref="Equals(Decimal128)"/>: cohort members and both zeros hash
+    /// alike, and every NaN hashes alike. It is computed over the canonical key, never the stored
+    /// words, and is a fixed function of the value, the same in every process.
+    /// </summary>
     public override int GetHashCode()
     {
-        if (d128.d128_isNAN(core))
-        {
-            return 0x7F800000;
-        }
-        if (d128.d128_isZER(core))
-        {
-            return 0;
-        }
-        if (d128.d128_isINF(core))
-        {
-            return d128.d128_signFlag(core) ? -1 : 1;
-        }
-        // Normalize distinct cohorts (e.g. 1.0 vs 1.00) before hashing
-        d128 canonical = D128StripTrailingZeros.d128_stripTrailingZeros(core, 6176);
-        return d128.d128_rawLo64(canonical).GetHashCode() ^ d128.d128_rawHi64(canonical).GetHashCode();
+        ulong h = D128HashKey.d128_hash64(core);
+        return (int)(h ^ (h >> 32));
     }
 
     /// <summary>
