@@ -188,7 +188,7 @@ internal static class D128ArithMul
         p3 += c;
 
         // a = floor(p / 2^s), below 2^127.
-        int s = RECIP10_128_S[j & 63];
+        int s = recip10_128_s(j & 63);
         ulong w0 = (s >= 64) ? p1 : p0;
         ulong w1 = (s >= 64) ? p2 : p1;
         ulong w2 = (s >= 64) ? p3 : p2;
@@ -197,8 +197,8 @@ internal static class D128ArithMul
         ulong a1 = (w1 >> sh) | shl64(w2, 64 - sh);
 
         // qe = floor(a * m / 2^128).
-        ulong m0 = RECIP10_128_M[(j << 1) & 127];
-        ulong m1 = RECIP10_128_M[((j << 1) | 1) & 127];
+        ulong m0 = recip10_128_m((j << 1) & 127);
+        ulong m1 = recip10_128_m(((j << 1) | 1) & 127);
         ulong h00 = mul64(a0, m0, out _);
         ulong h01 = mul64(a0, m1, out ulong l01);
         ulong h10 = mul64(a1, m0, out ulong l10);
