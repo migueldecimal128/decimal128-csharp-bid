@@ -1,7 +1,7 @@
 // hashKey, a non-computational operation: the canonical hash key of a value
 // (WrapperLayer.md Section 4.2). Two values have equal keys exactly when they
-// compare equal under IEEE ==, or are both NaN. The wrapper hashes the key,
-// never the stored words.
+// compare equal under IEEE ==, or are both NaN. A hash is built over the key,
+// never over the stored words.
 
 using System.Numerics;
 using static Decimal128.Internal.Verify;
@@ -65,12 +65,11 @@ internal static class D128HashKey
     // out of lo + hi is 2^64 again; it is a multiple of 10 iff lo is even and that
     // sum is a multiple of 5. A multiple of 10 is stripped by
     // `u64StripAllTrailingZeroDigits` (one word) or `strip_s128sc_128` (two words).
-    //
-    // In BID: the operand is canonicalized at entry, so a non-canonical finite
-    // encoding (an oversized coefficient) has the key of zero, as it compares equal
-    // to zero (IEEE 754-2019 Section 3.5.2), and the coefficient is then Case A.
     public static hashKey d128_hashKey(d128 x)
     {
+        // The operand is canonicalized at entry, so a non-canonical finite encoding
+        // (an oversized coefficient) has the key of zero, as it compares equal to zero
+        // (IEEE 754-2019 Section 3.5.2), and the coefficient is then Case A.
         x = d128.d128_canonicalized(x); // classify at entry (work order Section 2)
         if (!d128.d128_isFinite(x))
         {
@@ -91,7 +90,8 @@ internal static class D128HashKey
         if (cDw1 == 0)
         {
             ulong c = (ulong)cDw0;
-            if (BitOperations.RotateRight(unchecked(c * INV5_64), 1) > MAX_QUOT10_64)
+            ulong q = unchecked(c * INV5_64);
+            if (((q >> 1) | (q << 63)) > MAX_QUOT10_64)
             {
                 return new hashKey(cDw0, 0, exp, tag);
             }

@@ -250,9 +250,11 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     }
 
     /// <summary>
-    /// A hash consistent with <see cref="Equals(Decimal128)"/>: cohort members and both zeros hash
-    /// alike, and every NaN hashes alike. It is computed over the canonical key, never the stored
-    /// words, and is a fixed function of the value, the same in every process.
+    /// A hash consistent with key equality: every member of a cohort (<c>1.0</c>, <c>1.00</c>,
+    /// <c>100E-2</c>) and both zeros hash alike, and every NaN, whatever its sign, payload or
+    /// signaling bit, hashes alike. The hash is over the canonical key (WrapperLayer.md Section
+    /// 4.2), never over the stored words, and is a fixed function of the value, the same in every
+    /// process.
     /// </summary>
     public override int GetHashCode()
     {
