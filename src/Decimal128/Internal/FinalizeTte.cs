@@ -30,6 +30,7 @@
 using System;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.PrimitiveTables;
+using static Decimal128.Internal.Verify;
 
 namespace Decimal128.Internal;
 
@@ -65,6 +66,15 @@ internal static class FinalizeTte
     internal static d128 fromUbd(long lo, long uh)
     {
         return new d128(lo, (((uh >> 49) & 1) << 63) | (((uh >> 50) + 6176) << 49) | (uh & TTE_HI49));
+    }
+
+    /// <summary>A kernel's result from its two words, verified canonical.</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static d128 canonical_tte(long lo, long hi)
+    {
+        d128 r = new d128(lo, hi);
+        verify("", d128.d128_isCanonical(r));
+        return r;
     }
 
     /// <summary>a * b as (hi, lo): Go's bits.Mul64.</summary>

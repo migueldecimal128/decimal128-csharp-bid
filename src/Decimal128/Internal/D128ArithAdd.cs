@@ -98,7 +98,7 @@ internal static class D128ArithAdd
     }
 
     // The ties-to-even add without a context: the general fast entry's one-word sum, then
-    // d128_add_slow_tte (GoUbdKernelGapWorkOrder.md L4, L5).
+    // d128_add_slow_tte.
     public static d128 d128_add_tte(d128 x, d128 y)
     {
         // One test: (xHi ^ yHi) | xHi << 15 == 0 holds exactly when the high words
@@ -129,14 +129,17 @@ internal static class D128ArithAdd
         return addSub_slow_tte(x, y, false);
     }
 
-    // The ties-to-even add and subtract without a context past their inline first path
-    // (GoUbdKernelGapWorkOrder.md L4, L5): one body, inlined into d128_add_slow_tte and
-    // d128_subtract_slow_tte. Go writes the body twice (its inliner stops at cost 80); C#
+    // The ties-to-even add and subtract without a context past their inline first
+    // path: one body, inlined into d128_add_slow_tte and d128_subtract_slow_tte. Go writes the body twice (its inliner stops at cost 80); C#
     // shares it. isSub flips y's sign (x - y = x + (-y)) and picks the subtract slow entry;
     // both callers pass a constant.
     //
-    // The word paths take two finite operands with one-word coefficients (their high words
-    // hold no coefficient bits, which also excludes the specials): one exponent (a sum, or a
+    // Every path here takes plain canonical finite operands (admit). The test is
+    // load-bearing: canonical Inf and NaN0 hold no coefficient bits, so the coefficient
+    // tests below do not exclude the specials.
+    //
+    // The word paths take two operands with one-word coefficients (their high words hold
+    // no coefficient bits): one exponent (a sum, or a
     // difference chosen by a select), or exponents at most 19 apart. There the operand with
     // the larger exponent is scaled by 10^gap, one 64x64 multiply, and the other added or
     // subtracted: no magnitude comparison and no digit count. The result is at the smaller
@@ -145,30 +148,29 @@ internal static class D128ArithAdd
     // Then coefficients of up to two words at one exponent: the two-word sum, or the
     // two-word difference chosen by selects, which cannot reach 10^34. Then those whose
     // exponents are close enough that the scaled operand still has at most 34 digits: the
-    // same arithmetic in two words, also exact. Then the rounding case (L5). Everything else goes to the general slow entry, which
-    // gets y itself: a NaN y never reaches the paths here (its high word holds coefficient
-    // bits), so subtract's flip never changes which NaN is returned.
+    // same arithmetic in two words, also exact. Then the rounding case. Everything else goes
+    // to the general slow entry, which gets y itself: a NaN y is not admitted to the paths
+    // here, so subtract's flip never changes which NaN is returned.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static d128 addSub_slow_tte(d128 x, d128 y, bool isSub)
     {
-        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        // Only plain canonical finite operands take the kernel.
         if (!admit(x) || !admit(y))
         {
             return isSub ? D128ArithSub.d128_subtract_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null) : d128_add_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
-        const long SIGN = 1L << 49;
+        const long SIGN = 1L << 63;
         const ulong HI49 = (1UL << 49) - 1;
-        const long EXP_MASK = ~((1L << 50) - 1); // the qExp field of a high word
-        long xh = xUh;
-        long yh = isSub ? (yUh ^ SIGN) : yUh;
+        const long EXP_MASK = 0x3FFFL << 49; // the biased exponent field of a high word
+        long xh = x.bidHi64;
+        long yh = isSub ? (y.bidHi64 ^ SIGN) : y.bidHi64;
         ulong xl = (ulong)x.bidLo64, yl = (ulong)y.bidLo64;
         // One exponent and one sign with one-word coefficients (the sum and its carry) is
         // taken by the inline entry (d128_add_tte, d128_subtract_tte) before this.
         if ((((ulong)(xh | yh)) << 15) == 0)
         {
-            // Both coefficients one word (which excludes the specials).
-            if ((((ulong)(xh ^ yh)) >> 50) == 0)
+            // Both coefficients one word.
+            if (((xh ^ yh) & EXP_MASK) == 0)
             {
                 // One exponent, opposite signs: the difference that did not borrow, chosen
                 // by a select (either way about half the time). An exact zero is +0.
@@ -177,20 +179,20 @@ internal static class D128ArithAdd
                 {
                     dv = yl - xl;
                 }
-                long sgn = (xh ^ ((long)bw0 << 49)) & SIGN;
+                long sgn = (xh ^ ((long)bw0 << 63)) & SIGN;
                 if (dv == 0)
                 {
                     sgn = 0;
                 }
-                return fromUbd((long)dv, (xh & ~SIGN) | sgn);
+                return canonical_tte((long)dv, (xh & ~SIGN) | sgn);
             }
-            // a has the larger exponent (the high words order by it), b the other, whose
-            // exponent is the result's. Which one it is goes with the kind of data, so it
-            // is a branch.
-            bool swap = xh < yh;
+            // a has the larger exponent (the high words less their signs order by it), b the
+            // other, whose exponent is the result's. Which one it is goes with the kind of
+            // data, so it is a branch.
+            bool swap = (xh & ~SIGN) < (yh & ~SIGN);
             ulong al = swap ? yl : xl, bl = swap ? xl : yl;
             long ah = swap ? yh : xh, bh = swap ? xh : yh;
-            ulong gap = (ulong)((ah >> 50) - (bh >> 50));
+            ulong gap = (ulong)(((ah & EXP_MASK) >> 49) - ((bh & EXP_MASK) >> 49));
             if (gap <= 19)
             {
                 ulong hi = mul64(al, p10lo((int)gap), out ulong lo);
@@ -223,7 +225,7 @@ internal static class D128ArithAdd
                 sub64(hi, p10hi(34), lt, out lt);
                 if (lt != 0)
                 {
-                    return fromUbd((long)lo, (bh & EXP_MASK) | sign | (long)hi);
+                    return canonical_tte((long)lo, (bh & EXP_MASK) | sign | (long)hi);
                 }
             }
         }
@@ -242,10 +244,10 @@ internal static class D128ArithAdd
                 sub64(hi, p10hi(34), lt, out lt);
                 if (lt != 0)
                 {
-                    return fromUbd((long)lo, (xh & ~(long)HI49) | (long)hi);
+                    return canonical_tte((long)lo, (xh & ~(long)HI49) | (long)hi);
                 }
             }
-            else if ((((ulong)(xh ^ yh)) >> 50) == 0)
+            else if (((xh ^ yh) & EXP_MASK) == 0)
             {
                 // One exponent, opposite signs: the two-word difference that did not borrow,
                 // chosen by selects. Its magnitude is at most the larger operand's, below
@@ -258,18 +260,18 @@ internal static class D128ArithAdd
                 ulong nhi = sub64(0, hi, nb, out _);
                 lo = (lo & ~m) | (nlo & m);
                 hi = (hi & ~m) | (nhi & m);
-                long sign = (xh ^ ((long)bw << 49)) & SIGN;
+                long sign = (xh ^ ((long)bw << 63)) & SIGN;
                 if ((hi | lo) == 0)
                 {
                     sign = 0; // an exact cancellation: +0
                 }
-                return fromUbd((long)lo, (xh & EXP_MASK) | sign | (long)hi);
+                return canonical_tte((long)lo, (xh & EXP_MASK) | sign | (long)hi);
             }
-            bool swap = xh < yh;
+            bool swap = (xh & ~SIGN) < (yh & ~SIGN);
             ulong al = swap ? yl : xl, bl = swap ? xl : yl;
             long ah = swap ? yh : xh, bh = swap ? xh : yh;
             ulong a1 = (ulong)ah & HI49, b1 = (ulong)bh & HI49;
-            int gap = (int)((ah >> 50) - (bh >> 50));
+            int gap = (int)(((ah & EXP_MASK) >> 49) - ((bh & EXP_MASK) >> 49));
             int da = 0; // a's digits; a gap of 0 always fits, so it is not counted then
             if (gap != 0)
             {
@@ -296,7 +298,7 @@ internal static class D128ArithAdd
                     ulong nh = sub64(0, h0, nb, out _);
                     lo = (b != 0) ? nl : l0;
                     hi = (b != 0) ? nh : h0;
-                    sign ^= (long)b << 49;
+                    sign ^= (long)b << 63;
                     if ((hi | lo) == 0)
                     {
                         sign = 0; // an exact cancellation: +0
@@ -306,20 +308,19 @@ internal static class D128ArithAdd
                 sub64(hi, p10hi(34), lt, out lt);
                 if (lt != 0)
                 {
-                    return fromUbd((long)lo, (bh & EXP_MASK) | sign | (long)hi);
+                    return canonical_tte((long)lo, (bh & EXP_MASK) | sign | (long)hi);
                 }
             }
             else if (da != 0)
             {
-                // The result rounds (GoUbdKernelGapWorkOrder.md L5). a is scaled to 34
-                // digits, p = a * 10^m, and the result is p + or - b / 10^d at the exponent
+                // The result rounds. a is scaled to 34 digits, p = a * 10^m, and the result is p + or - b / 10^d at the exponent
                 // exp = bExp + d. b / 10^d is rounded half up by adding half of 10^d first:
                 // q, and the remainder rb of b + half, which is 0 exactly at a tie. Past
                 // d = 34, b is below half a unit: q = 0 and it only says the result is
                 // inexact.
                 int m = 34 - da;
                 int dd = gap - m;
-                int exp = (int)(bh >> 50) + dd;
+                int exp = (int)((bh & EXP_MASK) >> 49) + dd; // biased
                 ulong t0 = p10lo(m), t1 = p10hi(m);
                 ulong sh = mul64(al, t0, out ulong sl);
                 sh += al * t1 + a1 * t0;
@@ -397,7 +398,7 @@ internal static class D128ArithAdd
                             sh += al * g1 + a1 * g0;
                             sl = sub64(sl, bl, 0, out c);
                             sh = sub64(sh, b1, c, out _);
-                            exp = (int)(bh >> 50);
+                            exp = (int)((bh & EXP_MASK) >> 49);
                             int j = digitLen_u128(sl, sh) - 34;
                             if (j > 0)
                             {
@@ -418,9 +419,9 @@ internal static class D128ArithAdd
                 {
                     sub64(sl, p10lo(34), 0, out ulong bw2);
                     sub64(sh, p10hi(34), bw2, out bw2);
-                    if (bw2 != 0 && exp <= 6111)
+                    if (bw2 != 0 && exp <= 12287)
                     {
-                        return fromUbd((long)sl, ((long)exp << 50) | sign | (long)sh);
+                        return canonical_tte((long)sl, ((long)exp << 49) | sign | (long)sh);
                     }
                 }
             }

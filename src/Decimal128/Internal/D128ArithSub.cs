@@ -69,7 +69,7 @@ internal static class D128ArithSub
     // The ties-to-even subtract without a context: d128_add_tte with y's sign flipped
     // (x - y = x + (-y)). One exponent, opposite signs, coefficients of one word, x not
     // special: the sum of the magnitudes and its carry into x's high word. Everything else
-    // goes to d128_subtract_slow_tte (GoUbdKernelGapWorkOrder.md L4, L5).
+    // goes to d128_subtract_slow_tte.
     public static d128 d128_subtract_tte(d128 x, d128 y)
     {
         long xHi = d128_rawHi64(x);
