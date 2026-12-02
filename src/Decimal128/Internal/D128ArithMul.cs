@@ -104,8 +104,7 @@ internal static class D128ArithMul
     }
 
     // The ties-to-even multiply without a context: the compact product of the general
-    // fast entry (this port's exponent window), then d128_multiply_slow_tte
-    // (GoUbdKernelGapWorkOrder.md L1).
+    // fast entry (this port's exponent window), then d128_multiply_slow_tte.
     public static d128 d128_multiply_tte(d128 x, d128 y)
     {
         // The window (work order Section 3.2) replaces the exponent-sum range check --
@@ -137,22 +136,23 @@ internal static class D128ArithMul
     // Anything that is not a plain finite result in range (a special operand, an exponent
     // that overflows or reaches the subnormal range) goes to
     // d128_multiply_slow_rnd_ctxnull, which gives the same value there and handles those.
-    // GoUbdKernelGapWorkOrder.md L1.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_multiply_slow_tte(d128 x, d128 y)
     {
-        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        // Only plain canonical finite operands take the kernel.
         if (!admit(x) || !admit(y))
         {
             return d128_multiply_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
-        long signBit = (xUh ^ yUh) & (1L << 49); // the product's sign, at bit 49
-        int qExp = (int)(xUh >> 50) + (int)(yUh >> 50);    // the product's exponent
+        long xh = x.bidHi64, yh = y.bidHi64;
+        long signBit = (xh ^ yh) & (1L << 63); // the product's sign, at bit 63
+        // The product's biased exponent: negative below the format's range, until the
+        // rounding raises it.
+        int bExp = (int)((xh >> 49) & 0x3FFF) + (int)((yh >> 49) & 0x3FFF) - 6176;
 
         // The product, four words.
-        ulong x0 = (ulong)x.bidLo64, x1 = (ulong)(xUh & TTE_HI49);
-        ulong y0 = (ulong)y.bidLo64, y1 = (ulong)(yUh & TTE_HI49);
+        ulong x0 = (ulong)x.bidLo64, x1 = (ulong)(xh & TTE_HI49);
+        ulong y0 = (ulong)y.bidLo64, y1 = (ulong)(yh & TTE_HI49);
         ulong g00 = mul64(x0, y0, out ulong p0);
         ulong g01 = mul64(x0, y1, out ulong f01);
         ulong g10 = mul64(x1, y0, out ulong f10);
@@ -168,13 +168,13 @@ internal static class D128ArithMul
         if (j <= 0)
         {
             // Fewer than 35 digits: exact.
-            if (qExp < -6176 || qExp > 6111)
+            if (bExp < 0 || bExp > 12287)
             {
                 return d128_multiply_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
             }
-            return fromUbd((long)p0, ((long)qExp << 50) | signBit | (long)p1);
+            return canonical_tte((long)p0, ((long)bExp << 49) | signBit | (long)p1);
         }
-        if (qExp + j < -6176)
+        if (bExp + j < 0)
         {
             // The subnormal range removes more digits than the precision does.
             return d128_multiply_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
@@ -226,7 +226,7 @@ internal static class D128ArithMul
             q0 &= ~1UL; // a tie: the even neighbour
         }
 
-        int exp = qExp + j;
+        int exp = bExp + j;
         if (q0 == p10lo(34) && q1 == p10hi(34))
         {
             // Rounded up to 10^34: one digit too many.
@@ -234,11 +234,11 @@ internal static class D128ArithMul
             q1 = p10hi(33);
             exp = exp + 1;
         }
-        if (exp > 6111)
+        if (exp > 12287)
         {
             return d128_multiply_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        return fromUbd((long)q0, ((long)exp << 50) | signBit | (long)q1);
+        return canonical_tte((long)q0, ((long)exp << 49) | signBit | (long)q1);
     }
 
     public static d128 d128_multiply_rnd(d128 x, d128 y, Round rnd)
