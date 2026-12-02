@@ -35,10 +35,10 @@ namespace Decimal128.Internal;
 internal static class D128ArithDiv
 {
     // d128_divide_tte is the ties-to-even divide without a context, in one frame for a
-    // one-word divisor (GoUbdKernelGapWorkOrder.md L2, L3); everything else goes to
-    // divideSlow_tte, which takes a two-word divisor in one more frame. Every other case (a
-    // special or zero operand, an exponent that leaves the format, a quotient that rounds
-    // up to 10^34) goes to d128_divide_rnd_ctxnull, which gives the same value there.
+    // one-word divisor; everything else goes to divideSlow_tte, which takes a
+    // two-word divisor in one more frame. Every other case (a special or zero operand, an
+    // exponent that leaves the format, a quotient that rounds up to 10^34) goes to
+    // d128_divide_rnd_ctxnull, which gives the same value there.
     //
     //   - A power-of-ten divisor moves the point: the dividend, stripped of up to
     //     digits(y) - 1 trailing zeros toward the preferred exponent.
@@ -54,19 +54,20 @@ internal static class D128ArithDiv
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_divide_tte(d128 x, d128 y)
     {
-        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        // Only plain canonical finite operands take the kernel.
         if (!admit(x) || !admit(y))
         {
             return divideSlow_tte(x, y);
         }
-        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
-        ulong a = (ulong)x.bidLo64, xhi = (ulong)(xUh & TTE_HI49), b = (ulong)y.bidLo64;
-        if ((yUh & TTE_HI49) != 0 || b == 0 || (a | xhi) == 0)
+        long xBits = x.bidHi64, yBits = y.bidHi64;
+        ulong a = (ulong)x.bidLo64, xhi = (ulong)(xBits & TTE_HI49), b = (ulong)y.bidLo64;
+        if ((yBits & TTE_HI49) != 0 || b == 0 || (a | xhi) == 0)
         {
             return divideSlow_tte(x, y);
         }
-        long signBit = (xUh ^ yUh) & (1L << 49); // the quotient's sign, at bit 49
-        int exp = (int)(xUh >> 50) - (int)(yUh >> 50);     // the preferred exponent
+        long signBit = (xBits ^ yBits) & (1L << 63); // the quotient's sign, at bit 63
+        // The preferred exponent, biased.
+        int exp = (int)((xBits >> 49) & 0x3FFF) - (int)((yBits >> 49) & 0x3FFF) + 6176;
         int db = digitLen_word(b);
 
         if (b == p10lo(db - 1))
@@ -81,16 +82,16 @@ internal static class D128ArithDiv
                 pq1 = (ulong)ss.strippedDw1;
                 pe = pe + (int)ss.stripCount;
             }
-            if (pe < -6176 || pe > 6111)
+            if (pe < 0 || pe > 12287)
             {
                 return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
             }
-            return fromUbd((long)pq0, ((long)pe << 50) | signBit | (long)pq1);
+            return canonical_tte((long)pq0, ((long)pe << 49) | signBit | (long)pq1);
         }
 
-        // An exact quotient of one-word operands, without the long division
-        // (GoUbdKernelGapWorkOrder.md L3). With b = 2^tb * 5^fb * g, b divides a * 10^j for
-        // some j exactly when g divides a; the least such j is then
+        // An exact quotient of one-word operands, without the long division. With
+        // b = 2^tb * 5^fb * g, b divides a * 10^j for some j exactly when g divides a; the
+        // least such j is then
         // max(tb - twos(a), fb - fives(a), 0), and a * 10^j / b is the result at j places
         // below the preferred exponent, already stripped. An inexact division leaves at the
         // test of g.
@@ -108,9 +109,9 @@ internal static class D128ArithDiv
                     if (hi == 0)
                     {
                         int e = exp - j;
-                        if (e >= -6176 && e <= 6111)
+                        if (e >= 0 && e <= 12287)
                         {
-                            return fromUbd((long)(lo / b), ((long)e << 50) | signBit);
+                            return canonical_tte((long)(lo / b), ((long)e << 49) | signBit);
                         }
                     }
                 }
@@ -223,11 +224,11 @@ internal static class D128ArithDiv
         {
             q0 &= ~1UL; // a tie: the even neighbour
         }
-        if ((q1 == p10hi(34) && q0 == p10lo(34)) || e2 < -6176 || e2 > 6111)
+        if ((q1 == p10hi(34) && q0 == p10lo(34)) || e2 < 0 || e2 > 12287)
         {
             return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        return fromUbd((long)q0, ((long)e2 << 50) | signBit | (long)q1);
+        return canonical_tte((long)q0, ((long)e2 << 49) | signBit | (long)q1);
     }
 
     // divideSlow_tte is what d128_divide_tte's one-word path does not take. A two-word
@@ -240,20 +241,20 @@ internal static class D128ArithDiv
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 divideSlow_tte(d128 x, d128 y)
     {
-        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        // Only plain canonical finite operands take the kernel.
         if (!admit(x) || !admit(y))
         {
             return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64);
-        ulong a = (ulong)x.bidLo64, xhi = (ulong)(xUh & TTE_HI49);
-        ulong b = (ulong)y.bidLo64, yhi = (ulong)(yUh & TTE_HI49);
+        long xBits = x.bidHi64, yBits = y.bidHi64;
+        ulong a = (ulong)x.bidLo64, xhi = (ulong)(xBits & TTE_HI49);
+        ulong b = (ulong)y.bidLo64, yhi = (ulong)(yBits & TTE_HI49);
         if (yhi == 0 || (a | xhi) == 0)
         {
             return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        long signBit = (xUh ^ yUh) & (1L << 49);
-        int exp = (int)(xUh >> 50) - (int)(yUh >> 50);
+        long signBit = (xBits ^ yBits) & (1L << 63);
+        int exp = (int)((xBits >> 49) & 0x3FFF) - (int)((yBits >> 49) & 0x3FFF) + 6176;
         int dx = digitLen_u128(a, xhi), dy = digitLen_u128(b, yhi);
         // lt is 1 when x's leading digits are below y's once aligned: the shorter
         // coefficient is scaled by the difference, the other by 10^0.
@@ -342,11 +343,11 @@ internal static class D128ArithDiv
         {
             q0 &= ~1UL; // a tie: the even neighbour
         }
-        if ((q1 == p10hi(34) && q0 == p10lo(34)) || e2 < -6176 || e2 > 6111)
+        if ((q1 == p10hi(34) && q0 == p10lo(34)) || e2 < 0 || e2 > 12287)
         {
             return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
-        return fromUbd((long)q0, ((long)e2 << 50) | signBit | (long)q1);
+        return canonical_tte((long)q0, ((long)e2 << 49) | signBit | (long)q1);
     }
 
     // digitLen_word is the number of decimal digits of c (0 for 0): the estimate from the
