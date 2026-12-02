@@ -70,8 +70,8 @@ internal static class D128ArithFma
     }
 
     // d128_fma_tte is the ties-to-even x * y + a without a context, in one frame for finite
-    // nonzero operands (GoUbdKernelGapWorkOrder.md, FMA). The product p is formed exactly
-    // (up to 68 digits); m is the operand with the larger exponent and n the other, G apart.
+    // nonzero operands. The product p is formed exactly (up to 68 digits); m is the operand
+    // with the larger exponent and n the other, G apart.
     //
     //   - Exact alignment (digits(m) + G <= 76): m * 10^G +- n is exact in four words at n's
     //     exponent, and is rounded once to 34 digits: half of 10^j is added and one
@@ -88,15 +88,15 @@ internal static class D128ArithFma
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_fma_tte(d128 x, d128 y, d128 a)
     {
-        // csharp-bid: only plain canonical finite operands take the kernel, in UBD form.
+        // Only plain canonical finite operands take the kernel.
         if (!admit(x) || !admit(y) || !admit(a))
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }
-        long xUh = ubdHi(x.bidHi64), yUh = ubdHi(y.bidHi64), aUh = ubdHi(a.bidHi64);
-        ulong xl = (ulong)x.bidLo64, xh = (ulong)(xUh & TTE_HI49);
-        ulong yl = (ulong)y.bidLo64, yh = (ulong)(yUh & TTE_HI49);
-        ulong al = (ulong)a.bidLo64, ah = (ulong)(aUh & TTE_HI49);
+        long xBits = x.bidHi64, yBits = y.bidHi64, aBits = a.bidHi64;
+        ulong xl = (ulong)x.bidLo64, xh = (ulong)(xBits & TTE_HI49);
+        ulong yl = (ulong)y.bidLo64, yh = (ulong)(yBits & TTE_HI49);
+        ulong al = (ulong)a.bidLo64, ah = (ulong)(aBits & TTE_HI49);
         if ((xl | xh) == 0 || (yl | yh) == 0 || (al | ah) == 0)
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
@@ -111,13 +111,15 @@ internal static class D128ArithFma
         ulong p2 = add64(g01, g10, k1, out k1);
         p2 = add64(p2, f11, k2, out k2);
         ulong p3 = g11 + k1 + k2;
-        int ep = (int)(xUh >> 50) + (int)(yUh >> 50);
-        int ea = (int)(aUh >> 50);
-        long pSign = (xUh ^ yUh) & (1L << 49);
-        long aSign = aUh & (1L << 49);
-        if ((p3 | p2) == 0 && (p1 >> 48) == 0 && ep >= -6176 && ep <= 6111)
+        // The biased exponents of the product, which may lie outside the format's range, and
+        // of the addend.
+        int ep = (int)((xBits >> 49) & 0x3FFF) + (int)((yBits >> 49) & 0x3FFF) - 6176;
+        int ea = (int)((aBits >> 49) & 0x3FFF);
+        long pSign = (xBits ^ yBits) & (1L << 63);
+        long aSign = aBits & (1L << 63);
+        if ((p3 | p2) == 0 && (p1 >> 48) == 0 && ep >= 0 && ep <= 12287)
         {
-            return d128_add_tte(fromUbd((long)p0, ((long)ep << 50) | pSign | (long)p1), a);
+            return d128_add_tte(canonical_tte((long)p0, ((long)ep << 49) | pSign | (long)p1), a);
         }
         int dp = digitLen_u256(p0, p1, p2, p3);
         int da = digitLen_u128(al, ah);
@@ -167,16 +169,16 @@ internal static class D128ArithFma
                     s3 = sub64(0, s3, c, out _);
                     sign = nSign;
                 }
-                if ((s0 | s1 | s2 | s3) == 0 && exp >= -6176 && exp <= 6111)
+                if ((s0 | s1 | s2 | s3) == 0 && exp >= 0 && exp <= 12287)
                 {
-                    return fromUbd(0, (long)exp << 50); // an exact cancellation: +0
+                    return canonical_tte(0, (long)exp << 49); // an exact cancellation: +0
                 }
             }
             // Rounded once to 34 digits.
             int j = digitLen_u256(s0, s1, s2, s3) - 34;
             if (j > 0)
             {
-                if (exp + j < -6176)
+                if (exp + j < 0)
                 {
                     // The subnormal range removes more digits than the precision does.
                     return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
@@ -291,7 +293,7 @@ internal static class D128ArithFma
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }
-        if ((s3 | s2) != 0 || exp < -6176 || exp > 6111)
+        if ((s3 | s2) != 0 || exp < 0 || exp > 12287)
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }
@@ -301,7 +303,7 @@ internal static class D128ArithFma
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }
-        return fromUbd((long)s0, ((long)exp << 50) | sign | (long)s1);
+        return canonical_tte((long)s0, ((long)exp << 49) | sign | (long)s1);
     }
 
     public static d128 d128_fma_rnd(d128 x, d128 y, d128 a, Round rnd)

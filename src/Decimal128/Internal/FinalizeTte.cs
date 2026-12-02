@@ -1,7 +1,6 @@
 // The reciprocals of 10^j, j in [1, 76] (recip10_128_m / recip10_128_s, in
 // PrimitiveTables), for the ties-to-even roundings that divide a wide value by a power of
-// ten in one multiply (d128_multiply_tte, d128_add_tte, d128_fma_tte;
-// GoUbdKernelGapWorkOrder.md L1, L5, FMA).
+// ten in one multiply (d128_multiply_tte, d128_add_tte, d128_fma_tte).
 //
 // The division by d = 10^j (1 <= j <= 76) is by a reciprocal. With l = bitLen(d) - 1,
 // s = max(l - 6, 0) and m = floor(2^(128+s) / d), for a dividend p < d * 2^120 and
@@ -36,8 +35,8 @@ namespace Decimal128.Internal;
 
 internal static class FinalizeTte
 {
-    // csharp-bid: the kernels are the UBD-form ports' (C#, decimal128-csharp), run on a
-    // UBD-form high word [qExp:14 | sign:1 | coeffHi:49] decoded from an admitted operand.
+    // The kernels work on the fields of the stored BID high word: the sign at bit 63, the
+    // biased exponent in bits 49..62, the coefficient's high 49 bits below.
     // An operand is admitted when it is a plain canonical finite: not the 11-steering
     // form (specials and the large-coefficient encoding, which is non-canonical) and a
     // coefficient below 10^34 (a non-canonical one is a zero, IEEE 754-2019 3.5.2).
@@ -51,21 +50,6 @@ internal static class FinalizeTte
         ulong c1 = h & (ulong)TTE_HI49;
         return ((h >> 61) & 3) != 3
             && (c1 < (ulong)pow10_128_dw1(34) || (c1 == (ulong)pow10_128_dw1(34) && (ulong)x.bidLo64 < (ulong)pow10_128_dw0(34)));
-    }
-
-    /// <summary>The UBD-form high word of an admitted operand's BID high word.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static long ubdHi(long bidHi)
-    {
-        long e = (long)(((ulong)bidHi >> 49) & 0x3FFF) - 6176;
-        return (e << 50) | ((long)((ulong)bidHi >> 63) << 49) | (bidHi & TTE_HI49);
-    }
-
-    /// <summary>The BID128 value of a UBD-form result (lo, uh), uh's exponent in range.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static d128 fromUbd(long lo, long uh)
-    {
-        return new d128(lo, (((uh >> 49) & 1) << 63) | (((uh >> 50) + 6176) << 49) | (uh & TTE_HI49));
     }
 
     /// <summary>A kernel's result from its two words, verified canonical.</summary>
