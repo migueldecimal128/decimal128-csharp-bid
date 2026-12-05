@@ -15,7 +15,8 @@ namespace Decimal128;
 /// For an explicit rounding direction use the <c>Rounding</c> methods; to also record IEEE 754
 /// exception flags use the <c>Context</c> methods.</para>
 /// </summary>
-public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal128>, IFormattable
+public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal128>, IFormattable,
+    ISpanFormattable, IUtf8SpanFormattable
 {
     internal readonly d128 core;
 
@@ -218,15 +219,80 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
         {
             return ToString();
         }
-        int style = format.ToLower() switch
+        return D128Print.d128_format(core, formatStyle(format));
+    }
+
+    /// <summary>
+    /// Writes the text <c>ToString(format)</c> returns into <paramref name="utf8Destination"/> as
+    /// UTF-8 (ASCII) bytes, without allocating. Returns <c>false</c>, with
+    /// <paramref name="bytesWritten"/> 0, when the text does not fit. Bytes past
+    /// <paramref name="bytesWritten"/> may be overwritten. The format strings are those of
+    /// <c>ToString(string)</c>; <paramref name="provider"/> is ignored.
+    /// </summary>
+    public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+    {
+        int style = formatStyle(format);
+        if (utf8Destination.Length >= D128Print.FORMAT_INTO_ROOM)
         {
-            "g" or "auto" => D128Print.FORMAT_AUTO,
-            "e" or "exp" => D128Print.FORMAT_EXPONENTIAL,
-            "eng" => D128Print.FORMAT_ENGINEERING,
-            "r" or "raw" => D128Print.FORMAT_COEFFICIENT_QEXP,
-            _ => throw new FormatException($"The format string '{format}' is not supported.")
-        };
-        return D128Print.d128_format(core, style);
+            bytesWritten = D128Print.d128_formatInto(core, style, utf8Destination);
+            return true;
+        }
+        Span<byte> scratch = stackalloc byte[D128Print.FORMAT_INTO_ROOM];
+        int n = D128Print.d128_formatInto(core, style, scratch);
+        if (n > utf8Destination.Length)
+        {
+            bytesWritten = 0;
+            return false;
+        }
+        scratch.Slice(0, n).CopyTo(utf8Destination);
+        bytesWritten = n;
+        return true;
+    }
+
+    /// <summary>
+    /// Writes the text <c>ToString(format)</c> returns into <paramref name="destination"/>, without
+    /// allocating. Returns <c>false</c>, with <paramref name="charsWritten"/> 0, when the text does
+    /// not fit. The format strings are those of <c>ToString(string)</c>;
+    /// <paramref name="provider"/> is ignored.
+    /// </summary>
+    public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
+    {
+        Span<byte> scratch = stackalloc byte[D128Print.FORMAT_INTO_ROOM];
+        int n = D128Print.d128_formatInto(core, formatStyle(format), scratch);
+        if (n > destination.Length)
+        {
+            charsWritten = 0;
+            return false;
+        }
+        System.Text.Ascii.ToUtf16(scratch.Slice(0, n), destination, out charsWritten);
+        return true;
+    }
+
+    // The FORMAT_* style a format string names (case-insensitive): empty, "g" or "auto";
+    // "e" or "exp"; "eng"; "r" or "raw". Anything else throws FormatException.
+    private static int formatStyle(ReadOnlySpan<char> format)
+    {
+        if (format.IsEmpty
+            || format.Equals("g", StringComparison.OrdinalIgnoreCase)
+            || format.Equals("auto", StringComparison.OrdinalIgnoreCase))
+        {
+            return D128Print.FORMAT_AUTO;
+        }
+        if (format.Equals("e", StringComparison.OrdinalIgnoreCase)
+            || format.Equals("exp", StringComparison.OrdinalIgnoreCase))
+        {
+            return D128Print.FORMAT_EXPONENTIAL;
+        }
+        if (format.Equals("eng", StringComparison.OrdinalIgnoreCase))
+        {
+            return D128Print.FORMAT_ENGINEERING;
+        }
+        if (format.Equals("r", StringComparison.OrdinalIgnoreCase)
+            || format.Equals("raw", StringComparison.OrdinalIgnoreCase))
+        {
+            return D128Print.FORMAT_COEFFICIENT_QEXP;
+        }
+        throw new FormatException($"The format string '{format.ToString()}' is not supported.");
     }
 
     // MARK: - Equatable & Comparable

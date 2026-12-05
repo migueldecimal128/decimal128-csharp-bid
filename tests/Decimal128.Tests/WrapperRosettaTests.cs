@@ -1049,7 +1049,7 @@ public class WrapperRosettaTests
     private static (Outcome, string) checkFormat(RosettaCase c, string? format)
     {
         if (c.Operands.Count != 1) return (Outcome.Unsupported, "bad operand count");
-        string got = decode(c.Operands[0]).ToString(format);
+        string got = formatAndTryFormat(decode(c.Operands[0]), format);
         if (got == c.Result && c.ExpectedFlags == "")
         {
             return (Outcome.Pass, "");
@@ -1061,12 +1061,35 @@ public class WrapperRosettaTests
     {
         if (c.Operands.Count != 1) return (Outcome.Unsupported, "bad operand count");
         if (!tryCtx(c, out var ctx, out _)) return (Outcome.Unsupported, "unsupported rounding");
-        string got = ctx.ParseOrNaN(c.Operands[0]).ToString(format);
+        string got = formatAndTryFormat(ctx.ParseOrNaN(c.Operands[0]), format);
         if (got == c.Result && flagsMatch(c, ctx))
         {
             return (Outcome.Pass, "");
         }
         return (Outcome.Fail, $"got {got} flags {flagLetters(ctx.RaisedFlags)} want {c.Result} flags {c.ExpectedFlags}");
+    }
+
+    // ToString(format), after checking both TryFormat overloads against it
+    // (FormatIntoWorkOrder.md §2.3): into a roomy destination, into one exactly the text's
+    // length and into one a byte/char short (the scratch-and-copy branch, which must
+    // report false). On a mismatch the text is prefixed with "INTO-MISMATCH:".
+    private static string formatAndTryFormat(Decimal128 x, string? format)
+    {
+        string text = x.ToString(format);
+        int len = text.Length;
+        Span<byte> bytes = stackalloc byte[96];
+        Span<char> chars = stackalloc char[96];
+        bool ok = x.TryFormat(bytes, out int nb, format, null)
+            && System.Text.Encoding.ASCII.GetString(bytes.Slice(0, nb)) == text
+            && x.TryFormat(chars, out int nc, format, null)
+            && chars.Slice(0, nc).SequenceEqual(text)
+            && x.TryFormat(bytes.Slice(0, len), out nb, format, null) && nb == len
+            && System.Text.Encoding.ASCII.GetString(bytes.Slice(0, nb)) == text
+            && x.TryFormat(chars.Slice(0, len), out nc, format, null) && nc == len
+            && chars.Slice(0, nc).SequenceEqual(text)
+            && !x.TryFormat(bytes.Slice(0, len - 1), out nb, format, null) && nb == 0
+            && !x.TryFormat(chars.Slice(0, len - 1), out nc, format, null) && nc == 0;
+        return ok ? text : "INTO-MISMATCH:" + text;
     }
 
     // GDAS apply (dqEncode): "#"+hex result tests the DPD encoder; otherwise it is

@@ -407,7 +407,7 @@ public partial class Rosetta
         if (c.Rounding == "UNSUPPORTED_ROUNDING") return (Outcome.Unsupported, "unsupported rounding");
         var ctx = context.newContextRound(roundingFromToken(c.Rounding));
         var (x, ok) = D128Parse.d128_parse_ctx(c.Operands[0], ctx);
-        string got = D128Print.d128_format(ok ? x : d128.D128_QNAN0, style);
+        string got = formatAndInto(ok ? x : d128.D128_QNAN0, style);
         if (got == c.Result && ctx.exceptionLetters() == c.ExpectedFlags)
         {
             return (Outcome.Pass, "");
@@ -418,12 +418,27 @@ public partial class Rosetta
     private static (Outcome, string) checkFormat(RosettaCase c, int style)
     {
         if (c.Operands.Count != 1) return (Outcome.Unsupported, "bad operand count");
-        string got = D128Print.d128_format(decodeOperand(c.Operands[0]), style);
+        string got = formatAndInto(decodeOperand(c.Operands[0]), style);
         if (got == c.Result && c.ExpectedFlags == "")
         {
             return (Outcome.Pass, "");
         }
         return (Outcome.Fail, $"got {got} want {c.Result}");
+    }
+
+    // d128_format's text, after checking that d128_formatInto writes the same bytes
+    // (FormatIntoWorkOrder.md §2.3); on a mismatch the text is prefixed with
+    // "INTO-MISMATCH:", which fails the case.
+    private static string formatAndInto(d128 x, int style)
+    {
+        string text = D128Print.d128_format(x, style);
+        Span<byte> buf = stackalloc byte[D128Print.FORMAT_INTO_ROOM];
+        int n = D128Print.d128_formatInto(x, style, buf);
+        if (System.Text.Encoding.ASCII.GetString(buf.Slice(0, n)) != text)
+        {
+            return "INTO-MISMATCH:" + text;
+        }
+        return text;
     }
 
     private static (Outcome, string) checkPredicate(RosettaCase c, Func<d128, bool> pred)

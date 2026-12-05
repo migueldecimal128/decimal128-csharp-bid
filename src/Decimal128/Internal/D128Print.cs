@@ -4,9 +4,15 @@
 // and the adjusted exponent is >= -6, scientific otherwise); FORMAT_EXPONENTIAL;
 // FORMAT_ENGINEERING; and FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp.
 //
-// In C#: renders directly into a heap-allocated string.
+// `d128_formatInto` is the caller-buffer entry: the same text as ASCII bytes in a span
+// of at least 64 bytes.
+//
+// In C#: `d128_format` renders directly into a heap-allocated string. `d128_formatInto`
+// renders plain output of a coefficient below 2^64 from 8-digit lanes with 8-byte
+// stores into the caller's span, and copies `d128_format`'s string otherwise.
 
 using System;
+using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Tier0;
@@ -29,6 +35,182 @@ internal static class D128Print
     public static string d128_format(d128 x, int formatStyle)
     {
         return d128ToString(x, formatStyle);
+    }
+
+    // The room `d128_formatInto` needs in `dst`: every rendering is at most 42 bytes, and
+    // the lane stores may run up to 7 bytes past the text.
+    public const int FORMAT_INTO_ROOM = 64;
+
+    // Writes the text of `x` in `formatStyle` (a `FORMAT_*` code) into dst as ASCII bytes
+    // and returns how many it wrote: the same text as `d128_format`. dst must hold at
+    // least FORMAT_INTO_ROOM bytes; bytes past the returned length, inside those 64, may
+    // be overwritten with scratch. No terminator is written.
+    public static int d128_formatInto(d128 x, int formatStyle, Span<byte> dst)
+    {
+        verify("d128_formatInto: dst needs FORMAT_INTO_ROOM bytes", (dst.Length >= FORMAT_INTO_ROOM));
+        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        if (((formatStyle == FORMAT_AUTO) || (formatStyle == FORMAT_ENGINEERING)) && d128.d128_isFIN(x))
+        {
+            U128 c = d128.d128_u128(x);
+            if (c.dw1 == 0)
+            {
+                int qExp = d128.d128_qExp(x);
+                if (qExp == 0)
+                {
+                    return writeInteger64(d128.d128_signFlag(x), (ulong)c.dw0, dst);
+                }
+                int n = digitLen_int_128(c.dw0, 0);
+                int eExp = qExp + ((n == 0) ? 0 : n - 1);
+                if ((qExp < 0) && (eExp >= minPlainExponent))
+                {
+                    return writeDecimalPoint64(d128.d128_signFlag(x), (ulong)c.dw0, n, -qExp, dst);
+                }
+            }
+        }
+        string text = d128ToString(x, formatStyle);
+        int len = text.Length;
+        int i = 0;
+        while (i < len)
+        {
+            dst[i] = (byte)text[i];
+            i += 1;
+        }
+        return len;
+    }
+
+    // ---- 64-bit coefficient fast path (d128_formatInto) ----
+    //
+    // Plain output (an integer, or digits with a decimal point and no exponent) of a
+    // finite value whose coefficient fits in 64 bits (at most 20 digits). The coefficient
+    // becomes up to three 8-digit lanes held in registers: l0 (top, at most 4 digits),
+    // l1, l2 (low 8 digits), read as a 24-character, zero-padded digit string. A lane is
+    // one ulong whose bytes are ASCII digits, first digit in the low byte. Any
+    // 8-character window of the digit string is a funnel shift across two lanes, so
+    // nothing is read back from memory. Each window is written with one 8-byte store;
+    // windows are written left to right, so a later one overwrites any bytes an earlier
+    // one wrote beyond its own, and the last may run up to 7 bytes past the text (at
+    // most byte 35, inside FORMAT_INTO_ROOM). Integers below 16 go through the lanes too.
+
+    private const ulong LANE_DIGIT_ZEROS = 0x3030303030303030UL;
+    private const ulong LANE_ZERO_POINT_ZEROS = 0x3030303030302E30UL; // "0.000000"
+    private const long M_U64_DIV_1E4_LANE = 0x346DC5D63886594BL;
+    private const long M_U64_DIV_1E8_LANE = unchecked((long)0xABCC77118461CEFDUL);
+    private const ulong LANE_1E8 = 100000000UL;
+
+    // v < 1e8 -> its 8 decimal digits as one lane. Splits by 1e4 (multiply-high), then
+    // divides every packed group by 100 and by 10 at once (multiply-shift-mask).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong render8Lane(ulong v)
+    {
+        ulong hi = (ulong)umulHi_64_64x64((long)v, M_U64_DIV_1E4_LANE) >> 11;
+        ulong x = hi | ((v - hi * 10000) << 32);
+        ulong y = ((x * 10486) >> 20) & 0x0000007F0000007FUL;
+        x = y | ((x - y * 100) << 16);
+        ulong z = ((x * 103) >> 10) & 0x000F000F000F000FUL;
+        return (z | ((x - z * 10) << 8)) | LANE_DIGIT_ZEROS;
+    }
+
+    // Builds only the lanes `u` needs: one below 1e8, two below 1e16, else three; the
+    // lanes not needed are 0.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void u64ToLanes(ulong u, out ulong l0, out ulong l1, out ulong l2)
+    {
+        if (u < LANE_1E8)
+        {
+            l0 = 0;
+            l1 = 0;
+            l2 = render8Lane(u);
+            return;
+        }
+        ulong q1 = (ulong)umulHi_64_64x64((long)u, M_U64_DIV_1E8_LANE) >> 26;
+        l2 = render8Lane(u - q1 * LANE_1E8);
+        if (u < LANE_1E8 * LANE_1E8)
+        {
+            l0 = 0;
+            l1 = render8Lane(q1);
+            return;
+        }
+        ulong q2 = (ulong)umulHi_64_64x64((long)q1, M_U64_DIV_1E8_LANE) >> 26;
+        l1 = render8Lane(q1 - q2 * LANE_1E8);
+        l0 = render8Lane(q2);
+    }
+
+    // The 8 characters starting at position p (0..23) of the 24-character digit string.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static ulong laneWindow(ulong l0, ulong l1, ulong l2, int p)
+    {
+        int k = p >> 3;
+        int r = (p & 7) << 3;
+        ulong a = (k == 0) ? l0 : ((k == 1) ? l1 : l2);
+        ulong b = (k == 0) ? l1 : ((k == 1) ? l2 : 0UL);
+        return (a >> r) | ((b << (56 - r)) << 8);
+    }
+
+    // Writes window w (first character in the low byte) at dst[i .. i + 7].
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void storeLane(Span<byte> dst, int i, ulong w)
+    {
+        BinaryPrimitives.WriteUInt64LittleEndian(dst.Slice(i, 8), w);
+    }
+
+    // Integer output of coefficient u into dst; returns the length.
+    private static int writeInteger64(bool sign, ulong u, Span<byte> dst)
+    {
+        int s = (sign) ? 1 : 0;
+        int n = digitLen_int_128((long)u, 0);
+        if (n == 0)
+        {
+            n = 1;
+        }
+        u64ToLanes(u, out ulong l0, out ulong l1, out ulong l2);
+        dst[0] = ascii_minus;
+        int p = 24 - n;
+        int j = 0;
+        while (j < n)
+        {
+            storeLane(dst, s + j, laneWindow(l0, l1, l2, p + j));
+            j += 8;
+        }
+        return s + n;
+    }
+
+    // Decimal-point output of an n-digit coefficient u (n 0..20) with f digits after the
+    // point (f - n <= 5; f <= 6 when n is 0) into dst; returns the length.
+    private static int writeDecimalPoint64(bool sign, ulong u, int n, int f, Span<byte> dst)
+    {
+        int s = (sign) ? 1 : 0;
+        u64ToLanes(u, out ulong l0, out ulong l1, out ulong l2);
+        dst[0] = ascii_minus;
+        int p = 24 - n;
+        if (n > f)
+        {
+            int ip = n - f;
+            int j = 0;
+            while (j < ip)
+            {
+                storeLane(dst, s + j, laneWindow(l0, l1, l2, p + j));
+                j += 8;
+            }
+            dst[s + ip] = ascii_dot;
+            int at = s + ip + 1;
+            j = 0;
+            while (j < f)
+            {
+                storeLane(dst, at + j, laneWindow(l0, l1, l2, p + ip + j));
+                j += 8;
+            }
+            return s + n + 1;
+        }
+        // "0." then f - n zeros, then the n digits: one prefix word, digits stored over its tail.
+        storeLane(dst, s, LANE_ZERO_POINT_ZEROS);
+        int at0 = s + 2 + (f - n);
+        int k = 0;
+        while (k < n)
+        {
+            storeLane(dst, at0 + k, laneWindow(l0, l1, l2, p + k));
+            k += 8;
+        }
+        return s + 2 + f;
     }
 
     public static string d128ToString(d128 x, int formatStyle)
