@@ -149,7 +149,7 @@ internal static class D128PowFixedPoint
         }
         wordsShiftRight(o, 5, w, 11, shift - 256);
 
-        if (!expFixed(o, neg, 0, false, 42, out UInt128 z, out bool aboveHalf, out int e10))
+        if (!expFixed(o, neg, 0, 42, out UInt128 z, out bool aboveHalf, out int e10))
         {
             return false;
         }

@@ -1,4 +1,5 @@
-// Comparisons against 10^p for the D48 domain: the digit count, and the residue of a
+// Comparisons against 10^p for the U320 helpers (written for D48; nothing else in the
+// library uses them now): the digit count, and the residue of a
 // remainder against a power of ten or a general divisor. Every power of ten is read at
 // its own width from regions A/B (10^0..10^77) or region C (10^78..10^96); none is
 // built as a five-limb value.
@@ -77,7 +78,7 @@ internal static class U320Pow10
     }
 
     // Residue of `rem` against a general divisor, 0 <= rem < divisor <= 10^96 (so
-    // 2*rem < 2^320): the D48 divide's remainder.
+    // 2*rem < 2^320): a 96-digit divide's remainder.
     public static Residue residueFromRemainderDivisor_320(U320 rem, U320 divisor)
     {
         verify("rem >= divisor", U320.cmp_int_320x320(rem, divisor) < 0);

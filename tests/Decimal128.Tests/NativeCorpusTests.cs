@@ -60,9 +60,10 @@ public class NativeCorpusTests
         Assert.Equal("native.exclude:1: exclusion has no reason", e.Message);
     }
 
-    // The net11 runner drives .NET 11's own Decimal128, not this port's D48, so the
-    // four D48 files stay excluded for it alone (csharp:net11 lines,
-    // D48CsharpWorkOrder.md CS-18); core and wrapper run all of them.
+    // The net11 runner drives .NET 11's own Decimal128, not this port's elementary
+    // functions, so the four transcendental files from the D48 work stay excluded for it
+    // alone (csharp:net11 lines, D48CsharpWorkOrder.md CS-18); core and wrapper run all
+    // of them.
     [Fact]
     public void RealIndexNet11OmitsOnlyTheD48Files()
     {

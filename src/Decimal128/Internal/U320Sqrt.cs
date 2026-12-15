@@ -1,7 +1,9 @@
-// Exact integer floor square root for the D48 sqrt, separate from U256Sqrt's
-// sqrtFloorScaled, which d128_sqrt keeps using. Scales the coefficient into a 95-96
-// digit integer R whose exact floor root is 48 digits, then classifies the exact
-// remainder. The root is the Newton isqrt_320 kernel (U320Isqrt).
+// Exact integer floor square root at 48 digits, written for the D48 sqrt and kept with
+// the other U320 primitives (as in decimal128-c) now that D48 is gone (nothing in the
+// library uses it now); separate from U256Sqrt's sqrtFloorScaled, which d128_sqrt keeps
+// using. Scales the coefficient into a 95-96 digit integer R whose exact floor root is 48
+// digits, then classifies the exact remainder. The root is the Newton isqrt_320 kernel
+// (U320Isqrt).
 
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Verify;

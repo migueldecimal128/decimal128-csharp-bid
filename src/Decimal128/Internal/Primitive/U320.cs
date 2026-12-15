@@ -1,7 +1,8 @@
-// U192 and U320, the D48 domain's integer types: U192 holds a D48 coefficient as a
-// value (< 10^48 < 2^160, three limbs); U320 holds every D48 intermediate (< 10^96 <
-// 2^320, five limbs). Both mirror U256: signed long limb fields in ascending order
-// (D23), with the arithmetic on unsigned 64-bit limbs.
+// U192 and U320, written as D48's integer types (nothing in the library outside the U320
+// helpers uses them now; U320Tests keeps them checked): U192 holds a 48-digit coefficient
+// as a value (< 10^48 < 2^160, three limbs); U320 holds a 96-digit value (< 10^96 <
+// 2^320, five limbs). Both mirror U256: signed long limb fields in ascending order (D23),
+// with the arithmetic on unsigned 64-bit limbs.
 //
 // In C#: readonly structs passed and returned by value; U320.swift's functions are
 // static methods on U320, as U256's shifts are on U256. Swift's tuple-returning

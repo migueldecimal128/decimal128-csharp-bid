@@ -38,7 +38,7 @@ public class PrimitiveTablesTests
     [Fact]
     public void pow10_320_entriesMatch()
     {
-        // Region C (D48): 10^78..10^96, indexed by i = p - 78.
+        // Region C: 10^78..10^96, indexed by i = p - 78.
         for (int p = 78; p <= 96; p++)
         {
             int i = p - 78;

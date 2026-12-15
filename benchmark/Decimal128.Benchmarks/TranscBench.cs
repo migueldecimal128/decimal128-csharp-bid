@@ -1,8 +1,9 @@
 // Transcendental microbenchmark (D48CsharpWorkOrder.md CS-12): exp, exp10, ln, log10,
 // pow, pown and compound (CompoundD48OnePlusXWorkOrder.md) through the public
-// ties-to-even methods, each over its 64-input pool
-// from decimal128-resources/d48/bench_pool.txt (the same pools every port's D48 bench
-// runs). Outside CI; D38 numbers in Phase 0b, D48 in Phase 5.
+// ties-to-even methods, each over its 64-input pool from the transcendental benchmark
+// pools (resources/d48/bench_pool.txt, named for the D48 work that created them; every
+// port's transcendental bench runs the same pools). Outside CI; the functions are
+// computed in multiple precision (MultiPrecisionElementary.cs).
 //
 // A loop-carried counter masked by 63 cycles one input per call, so the whole pool is
 // swept across BenchmarkDotNet's invocations and the JIT cannot hoist the call; each

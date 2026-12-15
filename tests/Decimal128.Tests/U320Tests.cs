@@ -7,12 +7,12 @@ using Decimal128.Internal;
 
 namespace Decimal128.Tests;
 
-// D48 primitives (D48CsharpWorkOrder.md Phase 1, CS-11; Swift TestU320.swift, Java
-// TestU320.java) against System.Numerics.BigInteger: U192/U320 arithmetic, the
-// width-aware power-of-ten helpers for every k = 0..96 (including each width-class
-// boundary 19/20, 38/39, 57/58, 77/78), the recipmul divPow10-320 kernel and its fixed-k
-// entries, the 320/160 MG divide (with the crafted add-back / all-ones-limb cases) and
-// isqrt_320.
+// The U320 primitives written for D48 (D48CsharpWorkOrder.md Phase 1, CS-11; Swift
+// TestU320.swift, Java TestU320.java) against System.Numerics.BigInteger: U192/U320
+// arithmetic, the width-aware power-of-ten helpers for every k = 0..96 (including each
+// width-class boundary 19/20, 38/39, 57/58, 77/78), the recipmul divPow10-320 kernel and
+// its fixed-k entries, the 320/160 MG divide (with the crafted add-back / all-ones-limb
+// cases) and isqrt_320.
 //
 // Swift's ten tests with the same SplitMix seeds and draw order (Swift's UInt64 `%` is
 // ulong `%` here); every check counts as one Swift #expect (Expect: record and
