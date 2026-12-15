@@ -462,6 +462,12 @@ internal static class D128ArithAdd
             long carry = ((ulong)lo < (ulong)xLo) ? 1L : 0L;
             return new d128(lo, xHi + carry);
         }
+        if (rounding == Round.ROUND_TIES_TO_EVEN && ctxnull == null)
+        {
+            // A caller whose rounding direction is a variable: ties to even without a
+            // context takes d128_add_tte's word paths (its inline test is the one above).
+            return d128_add_slow_tte(x, y);
+        }
         if (rounding == Round.ROUND_05_UP)
         {
             // Checked here, not in the slow entry, so that entry stays as it was.

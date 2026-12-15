@@ -124,6 +124,13 @@ internal static class D128ArithSub
                 return new d128((diff ^ borrowMask) - borrowMask, xHi ^ (borrowMask & (1L << 63)));
             }
         }
+        if (rounding == Round.ROUND_TIES_TO_EVEN && ctxnull == null)
+        {
+            // A caller whose rounding direction is a variable: ties to even without a
+            // context takes d128_subtract_tte. Its inline test (one exponent, opposite
+            // signs) is not the one above, and its word paths assume that test missed.
+            return d128_subtract_tte(x, y);
+        }
         if (rounding == Round.ROUND_05_UP)
         {
             // Checked here, not in the slow entry, so that entry stays as it was.

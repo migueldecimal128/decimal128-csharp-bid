@@ -273,6 +273,13 @@ internal static class D128ArithMul
                 return d128Pack(prodSignFlag, prodQExp, prod.dw0, prod.dw1);
             }
         }
+        if (rounding == Round.ROUND_TIES_TO_EVEN && ctxnull == null)
+        {
+            // A caller whose rounding direction is a variable: ties to even without a
+            // context takes d128_multiply_tte's wide product. The test above is
+            // d128_multiply_tte's own, so it need not be repeated.
+            return d128_multiply_slow_tte(x, y);
+        }
         if (rounding == Round.ROUND_05_UP)
         {
             // Checked here, not in the slow entry, so that entry stays as it was.
