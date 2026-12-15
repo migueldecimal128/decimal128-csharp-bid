@@ -1,4 +1,4 @@
-// Parse a decimal128 (and the exact 48-digit D48, d48_parse) from text. Accepts an
+// Parse a decimal128 from text. Accepts an
 // optional sign, a coefficient with an optional '.', an optional 'E'/'e' exponent, '_'
 // digit separators, Inf / Infinity, and NaN / qNaN / sNaN with an optional decimal
 // payload (words case-insensitive). `d128_parse_ctxnull` is the general body: on
@@ -113,70 +113,6 @@ internal static class D128Parse
     {
         var (d, ok) = d128_parse(s);
         return ok ? d : d128.D128_QNAN0;
-    }
-
-    // Parse a `D48` exactly: an optional sign, digits with at most one '.', an
-    // optional exponent; at most 48 significant digits. Traps on malformed or
-    // inexact input. A zero parses to D48_ZERO (no -0).
-    public static D48 d48_parse(string s)
-    {
-        int i = 0;
-        bool sign = false;
-        if ((i < s.Length) && ((s[i] == ascii_plus) || (s[i] == ascii_minus)))
-        {
-            sign = s[i] == ascii_minus;
-            i += 1;
-        }
-        U320 coeff = U320.zero;
-        int sigDigits = 0;
-        bool anyDigit = false;
-        int fracDigits = 0;
-        bool hasDot = false;
-        while (i < s.Length)
-        {
-            char ch = s[i];
-            if ((ch >= ascii_0) && (ch <= ascii_9))
-            {
-                anyDigit = true;
-                if (hasDot) { fracDigits += 1; }
-                if (!coeff.isZero || (ch != ascii_0)) { sigDigits += 1; }
-                if (sigDigits > 48) { impossible("D48 parse: more than 48 significant digits"); }
-                coeff = U320.add_320_320x64(U320Mul.mulPow10_320(coeff, 1), ch - ascii_0);
-            }
-            else if ((ch == ascii_dot) && !hasDot)
-            {
-                hasDot = true;
-            }
-            else
-            {
-                break;
-            }
-            i += 1;
-        }
-        if (!anyDigit) { impossible("D48 parse error"); }
-        int exp = 0;
-        if ((i < s.Length) && ((s[i] == 'e') || (s[i] == 'E')))
-        {
-            i += 1;
-            bool expSign = false;
-            if ((i < s.Length) && ((s[i] == ascii_plus) || (s[i] == ascii_minus)))
-            {
-                expSign = s[i] == ascii_minus;
-                i += 1;
-            }
-            int start = i;
-            while ((i < s.Length) && (s[i] >= ascii_0) && (s[i] <= ascii_9))
-            {
-                exp = exp * 10 + (s[i] - ascii_0);
-                if (exp > 1_000_000_000) { impossible("D48 parse: exponent out of range"); }
-                i += 1;
-            }
-            if (i == start) { impossible("D48 parse error"); }
-            if (expSign) { exp = -exp; }
-        }
-        if (i != s.Length) { impossible("D48 parse error"); }
-        if (coeff.isZero) { return D48.D48_ZERO; }   // the internal domain has no -0
-        return D48.d48_fromSignQExp_160(sign, exp - fracDigits, coeff.u192);
     }
 
     private struct txt

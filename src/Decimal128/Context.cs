@@ -131,10 +131,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>x^exponent</c> for a decimal power <c>exponent</c> (IEEE 754 <c>pow</c>),
-    /// flag-tracked. Correctly rounded, except that for arguments very close to 1 (for
-    /// <c>Exp</c> and <c>Exp10</c>, very close to 0) the result can be 1 ulp off, almost always
-    /// in a directed rounding mode (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// <c>x^exponent</c> for a decimal power <c>exponent</c> (IEEE 754 <c>pow</c>), flag-tracked.
+    /// Correctly rounded in every rounding direction.
     /// </summary>
     public Decimal128 Pow(Decimal128 x, Decimal128 y)
     {
@@ -143,9 +141,7 @@ public class Context
 
     /// <summary>
     /// <c>x^n</c> for an integer power <c>n</c> (IEEE 754 <c>pown</c>), flag-tracked. Correctly
-    /// rounded, except that for arguments very close to 1 (for <c>Exp</c> and <c>Exp10</c>,
-    /// very close to 0) the result can be 1 ulp off, almost always in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// rounded in every rounding direction.
     /// </summary>
     public Decimal128 Pow(Decimal128 x, int n)
     {
@@ -153,10 +149,8 @@ public class Context
     }
 
     /// <summary>
-    /// The <c>n</c>th root of <c>x</c> (IEEE 754 <c>rootn</c>), flag-tracked. Correctly
-    /// rounded, except that for arguments very close to 1 (for <c>Exp</c> and <c>Exp10</c>,
-    /// very close to 0) the result can be 1 ulp off, almost always in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// The <c>n</c>th root of <c>x</c> (IEEE 754 <c>rootn</c>), flag-tracked. Correctly rounded in
+    /// every rounding direction.
     /// </summary>
     public Decimal128 RootN(Decimal128 x, int n)
     {
@@ -172,10 +166,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>e^x</c>, flag-tracked through this context. Correctly rounded, except that for
-    /// arguments very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result
-    /// can be 1 ulp off, almost always in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// <c>e^x</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Exp(Decimal128 x)
     {
@@ -183,10 +175,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>10^x</c>, flag-tracked through this context. Correctly rounded, except that for
-    /// arguments very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result
-    /// can be 1 ulp off, almost always in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// <c>10^x</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Exp10(Decimal128 x)
     {
@@ -194,10 +184,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>ln x</c>, flag-tracked through this context. Correctly rounded, except that for
-    /// arguments very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result
-    /// can be 1 ulp off, almost always in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// <c>ln x</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Ln(Decimal128 x)
     {
@@ -205,10 +193,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>log10 x</c>, flag-tracked through this context. Correctly rounded, except that for
-    /// arguments very close to 1 (for <c>Exp</c> and <c>Exp10</c>, very close to 0) the result
-    /// can be 1 ulp off, almost always in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy").
+    /// <c>log10 x</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Log10(Decimal128 x)
     {
@@ -216,9 +202,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>ln(1 + x)</c>, flag-tracked through this context. Correctly rounded, except that a
-    /// result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// <c>ln(1 + x)</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 LnP1(Decimal128 x)
     {
@@ -226,9 +211,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>log2(1 + x)</c>, flag-tracked through this context. Correctly rounded, except that a
-    /// result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// <c>log2(1 + x)</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Log2P1(Decimal128 x)
     {
@@ -236,9 +220,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>log10(1 + x)</c>, flag-tracked through this context. Correctly rounded, except that a
-    /// result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// <c>log10(1 + x)</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Log10P1(Decimal128 x)
     {
@@ -246,9 +229,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>e^x - 1</c>, flag-tracked through this context. Correctly rounded, except that a
-    /// result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// <c>e^x - 1</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 ExpM1(Decimal128 x)
     {
@@ -256,9 +238,8 @@ public class Context
     }
 
     /// <summary>
-    /// <c>10^x - 1</c>, flag-tracked through this context. Correctly rounded, except that a
-    /// result very close to a rounding boundary can be 1 ulp off in a directed rounding mode
-    /// (CrossPlatformArchitecture.md, "Transcendental accuracy"; LogP1ExpM1WorkOrder.md).
+    /// <c>10^x - 1</c>, flag-tracked through this context. Correctly rounded in every rounding
+    /// direction.
     /// </summary>
     public Decimal128 Exp10M1(Decimal128 x)
     {

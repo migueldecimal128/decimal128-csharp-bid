@@ -1,15 +1,13 @@
-// exp(x) = e^x and exp10(x) = 10^x. The finite non-zero magnitude is computed in the
-// 48-digit D48 domain (D128ExpD48: range reduction, a [12/12] Pade approximation,
-// three squarings), then rounded once into D128 with the caller's rounding. A
-// non-special exp/exp10 result is irrational, hence always INEXACT. Correctly rounded
-// except in the documented 1-ulp gap for arguments very close to 0 in directed modes
-// (CrossPlatformArchitecture.md Section 12, "Transcendental Accuracy").
+// exp(x) = e^x and exp10(x) = 10^x. A finite non-zero x is computed in multiple
+// precision to as many digits as the rounding needs (MultiPrecisionElementary.cs, Go's
+// math/decimal method), then rounded once: correctly rounded in every rounding direction.
 
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.context;
-using static Decimal128.Internal.D128ExpD48;
+using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.Round05Up;
 
 namespace Decimal128.Internal;
@@ -30,12 +28,8 @@ internal static class D128Exp
     {
         return d128_exp_rnd_ctxnull(x, ctx.round, ctx);
     }
-    // IEEE 754-2019 Section 9.2 exp(x) = e^x. The finite nonzero magnitude is
-    // computed in the 48-digit D48 domain (range reduction, a [12/12] Pade
-    // approximant, three squarings), then rounded once with the caller's rounding.
-    // A non-special result is irrational, hence always inexact. Correctly rounded,
-    // except within the documented 1-ulp gap (CrossPlatformArchitecture.md,
-    // "Transcendental accuracy").
+    // IEEE 754-2019 Section 9.2 exp(x) = e^x, computed in multiple precision and
+    // rounded once: correctly rounded in every rounding direction.
     public static d128 d128_exp_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
@@ -83,9 +77,16 @@ internal static class D128Exp
             {
                 return d128_fromInt64(1);                  // exp(±0) = 1 exactly
             }
-            return isExp10
-                ? exp10ImplFNZ_d48(x, rounding, ctxnull)
-                : expImplFNZ_d48(x, rounding, ctxnull);
+            // |x| >= 10^6: the result overflows (x > 0) or underflows to 0 (x < 0).
+            if (d128_sciExp(x) >= 6)
+            {
+                return d128_signFlag(x)
+                    ? finalizeUnderflowFullySwamped(false, rounding, ctxnull)
+                    : finalizeOverflow_ctxnull(false, rounding, ctxnull);
+            }
+            UnpackedDecimal d = unpackedFromD128(x);
+            UnroundedResult r = isExp10 ? multiPrecisionExp10_128(d) : multiPrecisionExp128(d);
+            return roundUnroundedResult_ctxnull(r, rounding, ctxnull);
         }
         if (d128_isNAN(x))
         {
