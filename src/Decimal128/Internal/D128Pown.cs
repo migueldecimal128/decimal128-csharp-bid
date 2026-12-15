@@ -7,11 +7,11 @@
 // signals inexact, overflow and underflow. Ported from decimal128-c (core/src/D128Pown.c).
 //
 // In C#: n stays int, as in C; |n| is taken as a ulong, so int.MinValue needs no
-// special case. The exact path's word strings live in one per-thread scratch array, not
-// on the stack: a stackalloc would be zeroed on every call (the library does not skip
-// locals initialization), and the path needs no zeroed words. Its word loops read and
-// write through references from MemoryMarshal (spans of known length), without bounds
-// checks.
+// special case. The exact path's word strings live in one stack buffer of 114 words
+// (912 bytes), allocated only after the early returns, so that its zeroing (the library
+// does not skip locals initialization) is paid only when the path runs. Its word loops
+// read and write through references from MemoryMarshal (spans of known length), without
+// bounds checks.
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -41,14 +41,11 @@ internal static class D128Pown
     /// be marked (RESIDUE_LT_HALF), never compared with a half.</summary>
     private const int EXACT_POWER_KEPT_DIGITS = 37;
 
-    // The scratch array's parts: the two power buffers, the quotient (dividend words -
-    // divisor words + 2) and the power of ten.
+    // The stack buffer's parts: the two power buffers (a product of two 16-word strings
+    // takes 32), the quotient (dividend words - divisor words + 2) and the power of ten.
     private const int POWER_BUFFER_WORDS = 2 * EXACT_POWER_MAX_WORDS;
     private const int KEPT_WORDS = WORD_STRING_MAX_WORDS + 2;
-    private const int SCRATCH_WORDS = 2 * POWER_BUFFER_WORDS + KEPT_WORDS + WORD_STRING_MAX_WORDS;
-
-    [ThreadStatic]
-    private static ulong[]? exactPowerScratch;
+    private const int EXACT_PATH_WORDS = 2 * POWER_BUFFER_WORDS + KEPT_WORDS + WORD_STRING_MAX_WORDS;
 
     private static int trimmedWordCount(ReadOnlySpan<ulong> words)
     {
@@ -223,11 +220,11 @@ internal static class D128Pown
             return false;
         }
         bool negative = d128_signFlag(x) && (n & 1) != 0;
-        ulong[] scratch = exactPowerScratch ??= new ulong[SCRATCH_WORDS];
-        Span<ulong> first = scratch.AsSpan(0, POWER_BUFFER_WORDS);
-        Span<ulong> second = scratch.AsSpan(POWER_BUFFER_WORDS, POWER_BUFFER_WORDS);
-        Span<ulong> kept = scratch.AsSpan(2 * POWER_BUFFER_WORDS, KEPT_WORDS);
-        Span<ulong> ten = scratch.AsSpan(2 * POWER_BUFFER_WORDS + KEPT_WORDS, WORD_STRING_MAX_WORDS);
+        Span<ulong> exactPathWords = stackalloc ulong[EXACT_PATH_WORDS];
+        Span<ulong> first = exactPathWords.Slice(0, POWER_BUFFER_WORDS);
+        Span<ulong> second = exactPathWords.Slice(POWER_BUFFER_WORDS, POWER_BUFFER_WORDS);
+        Span<ulong> kept = exactPathWords.Slice(2 * POWER_BUFFER_WORDS, KEPT_WORDS);
+        Span<ulong> ten = exactPathWords.Slice(2 * POWER_BUFFER_WORDS + KEPT_WORDS, WORD_STRING_MAX_WORDS);
         Span<ulong> coefficient = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
         int powerWords = exactCoefficientPower(first, second, coefficient.Slice(0, coefficientWords), count,
                                                out bool inSecond);
