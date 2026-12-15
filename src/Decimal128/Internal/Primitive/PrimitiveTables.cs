@@ -171,13 +171,17 @@ internal static class PrimitiveTables
 
     // Region A -- 10^p (p <= 38), read as its (lo, hi) long dwords for the
     // core-facing surface. The index is masked with POW10_BCE so the read is
-    // provably in-bounds (BCE); for in-contract p the mask is a no-op.
+    // provably in-bounds (BCE); for in-contract p the mask is a no-op. Forced inline:
+    // in a large caller such as addSub_slow_tte the JIT's inline budget otherwise runs
+    // out and leaves these as calls on the word paths.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static long pow10_128_dw0(int p)
     {
         verify("", p <= 38);
         return (long)(ulong)POW10[p & POW10_BCE];
     }
 
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static long pow10_128_dw1(int p)
     {
         verify("", p <= 38);

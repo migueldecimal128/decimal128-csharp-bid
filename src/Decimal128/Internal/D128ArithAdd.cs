@@ -192,6 +192,15 @@ internal static class D128ArithAdd
             bool swap = (xh & ~SIGN) < (yh & ~SIGN);
             ulong al = swap ? yl : xl, bl = swap ? xl : yl;
             long ah = swap ? yh : xh, bh = swap ? xh : yh;
+            // A zero a with b not zero: the exact sum is b as it is, whose exponent is the
+            // smaller, the preferred one (a zero line plus an amount, as in the tax
+            // application). Tested here, where only the gap path pays for it, and not on
+            // entry, where every slow add and subtract would. Two zeros go on below: the
+            // difference gives +0 for opposite signs, and the sum keeps a shared sign.
+            if (al == 0 && bl != 0)
+            {
+                return canonical_tte((long)bl, bh);
+            }
             ulong gap = (ulong)(((ah & EXP_MASK) >> 49) - ((bh & EXP_MASK) >> 49));
             if (gap <= 19)
             {
