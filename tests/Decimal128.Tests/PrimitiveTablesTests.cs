@@ -36,18 +36,6 @@ public class PrimitiveTablesTests
     }
 
     [Fact]
-    public void pow10_320_entriesMatch()
-    {
-        // Region C: 10^78..10^96, indexed by i = p - 78.
-        for (int p = 78; p <= 96; p++)
-        {
-            int i = p - 78;
-            BigInteger v = (((((u(pow10_320_dw4(i)) << 256) | (u(pow10_320_dw3(i)) << 192)) | (u(pow10_320_dw2(i)) << 128)) | (u(pow10_320_dw1(i)) << 64)) | u(pow10_320_dw0(i)));
-            Check.Equal(BigInteger.Pow(new BigInteger(10), p), v, "10^" + p);
-        }
-    }
-
-    [Fact]
     public void pow5_64_entriesMatch()
     {
         // 5^0..5^13.

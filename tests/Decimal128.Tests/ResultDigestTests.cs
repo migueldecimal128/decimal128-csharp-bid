@@ -42,7 +42,7 @@ public class ResultDigestTests
         this.output = output;
     }
 
-    // SplitMix64, as in U320Tests and digests.md.
+    // SplitMix64, as in digests.md.
     private sealed class DigestRng
     {
         public ulong state;
