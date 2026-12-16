@@ -233,6 +233,31 @@ public class QuantizeCoarserTests
                 }
             }
         }
+        // The coarser path's one-word branch behind the entry: y's quantum below
+        // -6143, so the entry does not take it, with coefficients of 2^63 or more and
+        // changes of quantum up to 19 (19 the most).
+        for (int i = 0; i < 100000; i++)
+        {
+            ulong c = (ulong)nextLong(rng) | (1UL << 63);
+            if (rng.Next(4) == 0)
+            {
+                c = ulong.MaxValue - (ulong)rng.Next(1000);
+            }
+            int d = rng.Next(2) == 0 ? 19 : 1 + rng.Next(19);
+            int qy = -6176 + d + rng.Next(-6143 - (-6176 + d));
+            d128 x = d128.d128Pack(rng.Next(2) == 1, qy - d, (long)c, 0);
+            d128 y = d128.d128Pack(false, qy, rng.Next(1000), 0);
+            foreach (Round rnd in AllDirections)
+            {
+                context cg = context.newContextRound(rnd), cw = context.newContextRound(rnd);
+                d128 got = d128_quantize_rnd_ctxnull(x, y, rnd, cg);
+                d128 want = d128_quantize_general_rnd_ctxnull(x, y, rnd, cw);
+                if (got.bidLo64 != want.bidLo64 || got.bidHi64 != want.bidHi64 || cg.flags.raw() != cw.flags.raw())
+                {
+                    Assert.Fail($"quantize({d128_format(x, FORMAT_AUTO)}, {d128_format(y, FORMAT_AUTO)}, {rnd}) = {d128_format(got, FORMAT_AUTO)}, general {d128_format(want, FORMAT_AUTO)}");
+                }
+            }
+        }
         // Non-finite operands through the entry.
         d128[] special = { d128.D128_POS_INFINITY, d128.d128_infinity(true), d128.D128_QNAN0, d128.D128_SNAN0, d128.d128Pack(false, 0, 5, 0), d128.d128Pack(true, -6143, 123, 0) };
         foreach (d128 a in special)

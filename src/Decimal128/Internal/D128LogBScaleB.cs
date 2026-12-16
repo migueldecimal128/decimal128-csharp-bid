@@ -352,9 +352,9 @@ internal static class D128LogBScaleB
         ulong q0, q1, r0, r1, h0, h1;
         if (c1 == 0 && d <= 19)
         {
-            // One word: the hardware divide.
+            // One word: the entry's reciprocal multiply, exact for every c0 < 2^64.
             ulong p = (ulong)pow10_128_dw0(d);
-            q0 = c0 / p; q1 = 0;
+            q0 = Math.BigMul(c0 >> d, recip5_64_m(d), out _) >> recip5_64_s(d); q1 = 0;
             r0 = c0 - q0 * p; r1 = 0;
             h0 = p >> 1; h1 = 0;
         }
