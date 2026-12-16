@@ -201,7 +201,9 @@ internal static class FixedPointElementary
         return true;
     }
 
-    /// <summary>10^x for a finite nonzero x.</summary>
+    /// <summary>10^x for a finite nonzero x. A whole x gives its exact power of ten, with the
+    /// preferred exponent 0 (IEEE 754-2019 9.2.2) or as near to it as 34 digits
+    /// allow.</summary>
     internal static bool fixedPointExp10(d128 x, Round rounding, context? ctxnull, out d128 result)
     {
         result = default;
@@ -210,10 +212,19 @@ internal static class FixedPointElementary
         {
             return false;
         }
-        // A whole x is the only exact one, and there is no half way: the caller's.
-        if ((a.sci >= 0) && wholeNumber(a.c, a.q, out _))
+        // A whole x is the only exact one, and there is no half way.
+        if ((a.sci >= 0) && wholeNumber(a.c, a.q, out ulong w))
         {
-            return false;
+            int whole = a.neg ? -(int)w : (int)w;
+            if ((whole < -6176) || (whole > 6144))
+            {
+                return false;
+            }
+            // The preferred exponent is 0 (IEEE 754-2019 9.2.2); this is as near as 34 digits
+            // allow.
+            int zeros = (whole <= 0) ? 0 : ((whole < 33) ? whole : 33);
+            result = d128.d128Pack(false, whole - zeros, (long)p10lo(zeros), (long)p10hi(zeros));
+            return true;
         }
         Span<ulong> o = stackalloc ulong[5];
         Span<ulong> p = stackalloc ulong[9];
