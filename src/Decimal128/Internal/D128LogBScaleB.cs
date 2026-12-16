@@ -17,6 +17,7 @@ using static Decimal128.Internal.CalcBitLenDigitLen;
 using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.DivPow10;
 using static Decimal128.Internal.Round05Up;
+using static Decimal128.Internal.PrimitiveTables;
 
 namespace Decimal128.Internal;
 
@@ -183,14 +184,36 @@ internal static class D128LogBScaleB
     }
 
     // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
-    // x's sign (IEEE 754-2019 Section 5.3.2). The general body.
+    // x's sign (IEEE 754-2019 Section 5.3.2). Both operands finite Case A, x
+    // canonical, and y's exponent 1 to 34 places above x's -- rounding a computed
+    // value to its unit -- is quantizeCoarser_ctxnull's; everything else (specials,
+    // Case B and an oversized x coefficient included) is the general body's. y's
+    // coefficient is never read: an oversized one is a zero at the same quantum.
     public static d128 d128_quantize_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        if (rounding != Round.ROUND_05_UP &&
+            (d128.d128_isSpecialTerm(d128.d128_qExpAndSignBit(x)) | d128.d128_isSpecialTerm(d128.d128_qExpAndSignBit(y))) == 0 &&
+            isLt_pow10_34_bool_128(x.bidLo64, d128.d128_hi49(x)))
+        {
+            int qTarget = d128.d128_qExp(y);
+            int d = qTarget - d128.d128_qExp(x);
+            if ((uint)(d - 1) < 34)
+            {
+                return quantizeCoarser_ctxnull(x, qTarget, d, rounding, ctxnull);
+            }
+        }
+        return d128_quantize_general_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // The general body of quantize, with no coarser-quantum path: what
+    // d128_quantize_rnd_ctxnull falls back on, and what tests compare it with.
+    public static d128 d128_quantize_general_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = d128_quantize_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = d128_quantize_general_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         // Classify at entry (work order §2): the target quantum is y's encoded
@@ -246,4 +269,164 @@ internal static class D128LogBScaleB
         U128 reduced = U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
         return finalize_128_ctxnull(sign, qTarget, reduced, qr.residue, rounding, ctxnull);
     }
+
+    // quantize(x, y) for a finite x and a finite y whose exponent qTarget is d
+    // places above x's, 1 <= d <= 34, in any direction but Round05Up: the
+    // coefficient loses its d lowest digits, rounded in the direction, and the
+    // result takes y's exponent and x's sign. The quotient is below 10^33, so the
+    // rounded coefficient is below 10^34, and qTarget is a valid operand's
+    // exponent, so nothing overflows or underflows: no digit count and no
+    // finalize. A zero x gives the zero of x's sign at qTarget, as the general
+    // body does. x is a canonical Case A finite (coefficient below 10^34) and y a
+    // Case A finite. The remainder is exact, so half of 10^d (10^d is even) decides
+    // the nearest directions with one comparison. Inexact is signaled on ctxnull
+    // when the discarded digits are not zero.
+    private static d128 quantizeCoarser_ctxnull(d128 x, int qTarget, int d, Round rounding, context? ctxnull)
+    {
+        bool sign = d128.d128_signFlag(x);
+        ulong c0 = (ulong)x.bidLo64, c1 = (ulong)d128.d128_hi49(x);
+        ulong q0, q1, r0, r1, h0, h1;
+        if (c1 == 0 && d <= 19)
+        {
+            // One word: the hardware divide.
+            ulong p = (ulong)pow10_128_dw0(d);
+            q0 = c0 / p; q1 = 0;
+            r0 = c0 - q0 * p; r1 = 0;
+            h0 = p >> 1; h1 = 0;
+        }
+        else
+        {
+            divPow10Recip_128(c0, c1, d, out q0, out q1, out r0, out r1);
+            ulong p0 = (ulong)pow10_128_dw0(d), p1 = (ulong)pow10_128_dw1(d);
+            h0 = (p0 >> 1) | (p1 << 63);
+            h1 = p1 >> 1;
+        }
+        bool nonzero = (r0 | r1) != 0;
+        bool above = r1 > h1 || (r1 == h1 && r0 > h0);
+        bool half = r1 == h1 && r0 == h0;
+        bool up;
+        switch (rounding)
+        {
+            case Round.ROUND_TIES_TO_EVEN: up = above || (half && (q0 & 1) != 0); break;
+            case Round.ROUND_TIES_TO_AWAY: up = above || half; break;
+            case Round.ROUND_TOWARD_ZERO: up = false; break;
+            case Round.ROUND_TOWARD_POSITIVE: up = nonzero && !sign; break;
+            case Round.ROUND_TOWARD_NEGATIVE: up = nonzero && sign; break;
+            default: up = nonzero; break; // ROUND_AWAY_FROM_ZERO
+        }
+        ulong u = up ? 1UL : 0UL;
+        q0 += u;
+        q1 += q0 < u ? 1UL : 0UL;
+        d128 z = d128.d128Pack(sign, qTarget, (long)q0, (long)q1);
+        if (nonzero && ctxnull != null)
+        {
+            return ctxSignalInexact_ctxnull(ctxnull, z);
+        }
+        return z;
+    }
+
+    // q = floor(c / 10^k) and r = c mod 10^k, exactly, for a 128-bit c (words c0
+    // low, c1 high) and 0 <= k <= 38. With m_k = floor((2^128 - 1) / 10^k)
+    // (RECIP10_128) the estimate floor(c * m_k / 2^128) is q or q - 1, so one
+    // comparison of the candidate remainder with 10^k corrects it. For k >= 20,
+    // m_k fits one word and so does the quotient (below 2^128/10^20 < 2^62); for
+    // k <= 19, 10^k fits one word and so does the remainder.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static void divPow10Recip_128(ulong c0, ulong c1, int k, out ulong q0, out ulong q1, out ulong r0, out ulong r1)
+    {
+        ulong m0 = RECIP10_128[2 * k], m1 = RECIP10_128[2 * k + 1];
+        ulong d0 = (ulong)pow10_128_dw0(k), d1 = (ulong)pow10_128_dw1(k);
+        ulong rl, rh;
+        if (m1 == 0)
+        {
+            ulong h0 = Math.BigMul(c0, m0, out _);
+            ulong h1 = Math.BigMul(c1, m0, out ulong l1);
+            ulong s = l1 + h0;
+            ulong q = h1 + (s < h0 ? 1UL : 0UL);
+            ulong ph = Math.BigMul(q, d0, out ulong pl) + q * d1;
+            rl = c0 - pl;
+            rh = c1 - ph - (c0 < pl ? 1UL : 0UL);
+            if (rh > d1 || (rh == d1 && rl >= d0))
+            {
+                q++;
+                ulong b = rl < d0 ? 1UL : 0UL;
+                rl -= d0;
+                rh -= d1 + b;
+            }
+            q0 = q; q1 = 0; r0 = rl; r1 = rh;
+            return;
+        }
+        ulong h00 = Math.BigMul(c0, m0, out _);
+        ulong h01 = Math.BigMul(c0, m1, out ulong l01);
+        ulong h10 = Math.BigMul(c1, m0, out ulong l10);
+        ulong h11 = Math.BigMul(c1, m1, out ulong l11);
+        // The middle column only for its carries, then the upper two.
+        ulong t = h00 + l01;
+        ulong k1 = t < h00 ? 1UL : 0UL;
+        ulong t2 = t + l10;
+        ulong k2 = t2 < t ? 1UL : 0UL;
+        ulong lo = l11 + h01;
+        ulong hi = h11 + (lo < h01 ? 1UL : 0UL);
+        ulong lo2 = lo + k1;
+        hi += lo2 < lo ? 1UL : 0UL;
+        ulong lo3 = lo2 + h10;
+        hi += lo3 < lo2 ? 1UL : 0UL;
+        ulong lo4 = lo3 + k2;
+        hi += lo4 < lo3 ? 1UL : 0UL;
+        ulong qh = Math.BigMul(lo4, d0, out ulong ql) + hi * d0;
+        rl = c0 - ql;
+        rh = c1 - qh - (c0 < ql ? 1UL : 0UL);
+        if (rh != 0 || rl >= d0)
+        {
+            lo4++;
+            hi += lo4 == 0 ? 1UL : 0UL;
+            rl -= d0;
+        }
+        q0 = lo4; q1 = hi; r0 = rl; r1 = 0;
+    }
+
+    // floor((2^128 - 1) / 10^k), 0 <= k <= 38, low word then high word. Generated
+    // by a script; QuantizeCoarserTests.recip10Table recomputes it.
+    internal static readonly ulong[] RECIP10_128 = new ulong[78]
+    {
+        0xffffffffffffffffUL, 0xffffffffffffffffUL, // k = 0
+        0x9999999999999999UL, 0x1999999999999999UL, // k = 1
+        0x28f5c28f5c28f5c2UL, 0x028f5c28f5c28f5cUL, // k = 2
+        0x9db22d0e56041893UL, 0x004189374bc6a7efUL, // k = 3
+        0x295e9e1b089a0275UL, 0x00068db8bac710cbUL, // k = 4
+        0x84230fcf80dc3372UL, 0x0000a7c5ac471b47UL, // k = 5
+        0x8d36b4c7f3493858UL, 0x000010c6f7a0b5edUL, // k = 6
+        0xf485787a6520ec08UL, 0x000001ad7f29abcaUL, // k = 7
+        0x1873bf3f70834acdUL, 0x0000002af31dc461UL, // k = 8
+        0xb5a52cb98b405447UL, 0x000000044b82fa09UL, // k = 9
+        0x5ef6eadf5ab9a207UL, 0x000000006df37f67UL, // k = 10
+        0xbcb24aafef78f69aUL, 0x000000000afebff0UL, // k = 11
+        0x12dea11197f27f0fUL, 0x0000000001197998UL, // k = 12
+        0x68497681c2650cb4UL, 0x00000000001c25c2UL, // k = 13
+        0x70d42573603d4e12UL, 0x000000000002d093UL, // k = 14
+        0xbe7b9d58566c87ceUL, 0x000000000000480eUL, // k = 15
+        0xaca5f6226f0ada61UL, 0x0000000000000734UL, // k = 16
+        0x77aa3236a4b44909UL, 0x00000000000000b8UL, // k = 17
+        0x725dd1d243aba0e7UL, 0x0000000000000012UL, // k = 18
+        0xd83c94fb6d2ac34aUL, 0x0000000000000001UL, // k = 19
+        0x2f394219248446baUL, 0x0000000000000000UL, // k = 20
+        0x04b8ed0283a6d3dfUL, 0x0000000000000000UL, // k = 21
+        0x0078e480405d7b96UL, 0x0000000000000000UL, // k = 22
+        0x000c16d9a0095928UL, 0x0000000000000000UL, // k = 23
+        0x0001357c299a88eaUL, 0x0000000000000000UL, // k = 24
+        0x00001ef2d0f5da7dUL, 0x0000000000000000UL, // k = 25
+        0x00000318481895d9UL, 0x0000000000000000UL, // k = 26
+        0x0000004f3a68dbc8UL, 0x0000000000000000UL, // k = 27
+        0x00000007ec3daf94UL, 0x0000000000000000UL, // k = 28
+        0x00000000cad2f7f5UL, 0x0000000000000000UL, // k = 29
+        0x0000000014484bfeUL, 0x0000000000000000UL, // k = 30
+        0x0000000002073accUL, 0x0000000000000000UL, // k = 31
+        0x000000000033ec47UL, 0x0000000000000000UL, // k = 32
+        0x000000000005313aUL, 0x0000000000000000UL, // k = 33
+        0x00000000000084ecUL, 0x0000000000000000UL, // k = 34
+        0x0000000000000d4aUL, 0x0000000000000000UL, // k = 35
+        0x0000000000000154UL, 0x0000000000000000UL, // k = 36
+        0x0000000000000022UL, 0x0000000000000000UL, // k = 37
+        0x0000000000000003UL, 0x0000000000000000UL, // k = 38
+    };
 }

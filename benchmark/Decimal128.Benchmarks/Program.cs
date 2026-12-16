@@ -164,6 +164,8 @@ public class Program
     //   the profiles it belongs to); the same env var (inherited by BDN's child
     //   process) drives [GlobalSetup]'s band loading.
     // `dotnet run -c Release -- transc` → the transcendental pools (TranscBench).
+    // `dotnet run -c Release -- quantize` → quantize to a coarser quantum, the
+    //   public entry against the general body (QuantizeBench).
     public static void Main(string[] args)
     {
         if (args.Length > 0 && args[0] == "swept")
@@ -180,6 +182,14 @@ public class Program
                 .WithIterationCount(15).WithLaunchCount(1)
                 .WithToolchain(BenchmarkDotNet.Toolchains.InProcess.Emit.InProcessEmitToolchain.Instance);
             BenchmarkRunner.Run<TranscBench>(DefaultConfig.Instance.AddJob(job));
+            return;
+        }
+        if (args.Length > 0 && args[0] == "quantize")
+        {
+            var job = Job.Default.WithStrategy(RunStrategy.Throughput).WithWarmupCount(4)
+                .WithIterationCount(15).WithLaunchCount(1)
+                .WithToolchain(BenchmarkDotNet.Toolchains.InProcess.Emit.InProcessEmitToolchain.Instance);
+            BenchmarkRunner.Run<QuantizeBench>(DefaultConfig.Instance.AddJob(job));
             return;
         }
         BenchmarkRunner.Run<D128VsSystemDecimal>();
