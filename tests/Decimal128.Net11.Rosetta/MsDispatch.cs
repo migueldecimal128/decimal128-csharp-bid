@@ -84,11 +84,11 @@ internal static class MsDispatch
             case "d128_square_ctx":                     return valueUnary(c, static a => a * a, Nan.Oracle); // square == single-rounded x·x
             case "d128_exp_ctx": case "exp":            return valueUnary(c, static a => Sys.Exp(a), Nan.Oracle, rec92: true);
             case "d128_exp10_ctx":                      return valueUnary(c, static a => Sys.Exp10(a), Nan.Oracle, rec92: true);
-            case "d128_ln_ctx": case "ln":              return valueUnary(c, static a => Sys.Log(a), Nan.Oracle, rec92: true);
+            case "d128_log_ctx": case "ln":              return valueUnary(c, static a => Sys.Log(a), Nan.Oracle, rec92: true);
             case "d128_log10_ctx": case "log10":        return valueUnary(c, static a => Sys.Log10(a), Nan.Oracle, rec92: true);
             // §9.2 near-1 family (LogP1ExpM1WorkOrder.md LP-8): .NET 11's LogP1 / Log2P1 /
             // Log10P1 / ExpM1 / Exp10M1; divergences are counted findings.
-            case "d128_lnp1_ctx":                       return valueUnary(c, static a => Sys.LogP1(a), Nan.Oracle, rec92: true);
+            case "d128_logp1_ctx":                       return valueUnary(c, static a => Sys.LogP1(a), Nan.Oracle, rec92: true);
             case "d128_log2p1_ctx":                     return valueUnary(c, static a => Sys.Log2P1(a), Nan.Oracle, rec92: true);
             case "d128_log10p1_ctx":                    return valueUnary(c, static a => Sys.Log10P1(a), Nan.Oracle, rec92: true);
             case "d128_expm1_ctx":                      return valueUnary(c, static a => Sys.ExpM1(a), Nan.Oracle, rec92: true);

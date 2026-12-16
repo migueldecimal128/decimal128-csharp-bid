@@ -144,7 +144,7 @@ public class GoldenLogExpTests
     [Fact]
     public void testLn()
     {
-        run("bid128_log", D128Log.d128_ln_ctx);
+        run("bid128_log", D128Log.d128_log_ctx);
     }
 
     [Fact]

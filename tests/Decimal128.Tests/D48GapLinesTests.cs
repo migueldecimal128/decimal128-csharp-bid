@@ -34,9 +34,9 @@ public class D48GapLinesTests
         {
             "d128_exp_ctx" => D128Exp.d128_exp_rnd(x, mode),
             "d128_exp10_ctx" => D128Exp.d128_exp10_rnd(x, mode),
-            "d128_ln_ctx" => D128Log.d128_ln_rnd(x, mode),
+            "d128_log_ctx" => D128Log.d128_log_rnd(x, mode),
             "d128_log10_ctx" => D128Log.d128_log10_rnd(x, mode),
-            "d128_lnp1_ctx" => D128LogP1ExpM1.d128_lnp1_rnd(x, mode),
+            "d128_logp1_ctx" => D128LogP1ExpM1.d128_logp1_rnd(x, mode),
             "d128_log2p1_ctx" => D128LogP1ExpM1.d128_log2p1_rnd(x, mode),
             "d128_log10p1_ctx" => D128LogP1ExpM1.d128_log10p1_rnd(x, mode),
             "d128_expm1_ctx" => D128LogP1ExpM1.d128_expm1_rnd(x, mode),

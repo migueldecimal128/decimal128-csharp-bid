@@ -174,34 +174,34 @@ public class WrapperRosettaTests
                 return unCross(c, (x, a) => x.Exp(a), (x, a) => x.Exp(a));
             case "d128_exp10_ctx":
                 return unCross(c, (x, a) => x.Exp10(a), (x, a) => x.Exp10(a));
-            case "d128_ln_ctx":
-                return unCross(c, (x, a) => x.Ln(a), (x, a) => x.Ln(a));
+            case "d128_log_ctx":
+                return unCross(c, (x, a) => x.Log(a), (x, a) => x.Log(a));
             case "d128_log10_ctx":
                 return unCross(c, (x, a) => x.Log10(a), (x, a) => x.Log10(a));
-            case "d128_lnp1_ctx":
-                return unCross(c, (x, a) => x.LnP1(a), (x, a) => x.LnP1(a));
+            case "d128_logp1_ctx":
+                return unCross(c, (x, a) => x.Logp1(a), (x, a) => x.Logp1(a));
             case "d128_log2p1_ctx":
-                return unCross(c, (x, a) => x.Log2P1(a), (x, a) => x.Log2P1(a));
+                return unCross(c, (x, a) => x.Log2p1(a), (x, a) => x.Log2p1(a));
             case "d128_log10p1_ctx":
-                return unCross(c, (x, a) => x.Log10P1(a), (x, a) => x.Log10P1(a));
+                return unCross(c, (x, a) => x.Log10p1(a), (x, a) => x.Log10p1(a));
             case "d128_expm1_ctx":
-                return unCross(c, (x, a) => x.ExpM1(a), (x, a) => x.ExpM1(a));
+                return unCross(c, (x, a) => x.Expm1(a), (x, a) => x.Expm1(a));
             case "d128_exp10m1_ctx":
-                return unCross(c, (x, a) => x.Exp10M1(a), (x, a) => x.Exp10M1(a));
+                return unCross(c, (x, a) => x.Exp10m1(a), (x, a) => x.Exp10m1(a));
             case "d128_exp2_ctx":
                 return unCross(c, (x, a) => x.Exp2(a), (x, a) => x.Exp2(a));
             case "d128_exp2m1_ctx":
-                return unCross(c, (x, a) => x.Exp2M1(a), (x, a) => x.Exp2M1(a));
+                return unCross(c, (x, a) => x.Exp2m1(a), (x, a) => x.Exp2m1(a));
             case "d128_log2_ctx":
                 return unCross(c, (x, a) => x.Log2(a), (x, a) => x.Log2(a));
-            case "d128_rsqrt_ctx":
+            case "d128_rSqrt_ctx":
                 return unCross(c, (x, a) => x.RSqrt(a), (x, a) => x.RSqrt(a));
 
             // (base, int exponent) math — _ctx cross-checked against _rnd.
             case "d128_pown_ctx":
-                return intExpCross(c, (x, a, n) => x.Pow(a, n), (x, a, n) => x.Pow(a, n));
+                return intExpCross(c, (x, a, n) => x.Pown(a, n), (x, a, n) => x.Pown(a, n));
             case "d128_rootn_ctx":
-                return intExpCross(c, (x, a, n) => x.RootN(a, n), (x, a, n) => x.RootN(a, n));
+                return intExpCross(c, (x, a, n) => x.Rootn(a, n), (x, a, n) => x.Rootn(a, n));
             case "d128_compound_ctx":
                 return intExpCross(c, (x, a, n) => x.Compound(a, n), (x, a, n) => x.Compound(a, n));
 

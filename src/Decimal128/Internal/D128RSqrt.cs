@@ -29,26 +29,26 @@ internal static class D128RSqrt
 {
     // --- ladder ---
 
-    public static d128 d128_rsqrt_tte(d128 x)
+    public static d128 d128_rSqrt_tte(d128 x)
     {
-        return d128_rsqrt_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+        return d128_rSqrt_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_rsqrt_rnd(d128 x, Round rnd)
+    public static d128 d128_rSqrt_rnd(d128 x, Round rnd)
     {
-        return d128_rsqrt_rnd_ctxnull(x, rnd, null);
+        return d128_rSqrt_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_rsqrt_ctx(d128 x, context ctx)
+    public static d128 d128_rSqrt_ctx(d128 x, context ctx)
     {
-        return d128_rsqrt_rnd_ctxnull(x, ctx.round, ctx);
+        return d128_rSqrt_rnd_ctxnull(x, ctx.round, ctx);
     }
 
-    public static d128 d128_rsqrt_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    public static d128 d128_rSqrt_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = d128_rsqrt_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = d128_rSqrt_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         x = d128.d128_canonicalized(x); // classify at entry (work order §2)

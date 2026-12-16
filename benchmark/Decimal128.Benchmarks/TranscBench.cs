@@ -1,4 +1,4 @@
-// Transcendental microbenchmark (D48CsharpWorkOrder.md CS-12): exp, exp10, ln, log10,
+// Transcendental microbenchmark (D48CsharpWorkOrder.md CS-12): exp, exp10, log, log10,
 // pow, pown and compound (CompoundD48OnePlusXWorkOrder.md) through the public
 // ties-to-even methods, each over its 64-input pool from the transcendental benchmark
 // pools (resources/d48/bench_pool.txt, named for the D48 work that created them; every
@@ -29,19 +29,19 @@ public class TranscBench
 
     int tick;
 
-    readonly D[] expX = new D[Pool], exp10X = new D[Pool], lnX = new D[Pool], log10X = new D[Pool];
+    readonly D[] expX = new D[Pool], exp10X = new D[Pool], logX = new D[Pool], log10X = new D[Pool];
     readonly D[] powX = new D[Pool], powY = new D[Pool];
     readonly D[] pownPosX = new D[Pool], pownNegX = new D[Pool];
     readonly int[] pownPosN = new int[Pool], pownNegN = new int[Pool];
     readonly D[] compoundX = new D[Pool];
-    readonly D[] lnp1X = new D[Pool], log2p1X = new D[Pool], log10p1X = new D[Pool], expm1X = new D[Pool], exp10m1X = new D[Pool];
+    readonly D[] logp1X = new D[Pool], log2p1X = new D[Pool], log10p1X = new D[Pool], expm1X = new D[Pool], exp10m1X = new D[Pool];
     readonly int[] compoundN = new int[Pool];
 
     static string PoolPath([CallerFilePath] string thisFile = "")
         => Path.GetFullPath(Path.Combine(Path.GetDirectoryName(thisFile)!, "..", "..", "resources", "d48", "bench_pool.txt"));
 
-    static readonly string[] Ops = { "exp", "exp10", "ln", "log10", "pow", "pown_pos", "pown_neg", "compound",
-                                      "lnp1", "log2p1", "log10p1", "expm1", "exp10m1" };
+    static readonly string[] Ops = { "exp", "exp10", "log", "log10", "pow", "pown_pos", "pown_neg", "compound",
+                                      "logp1", "log2p1", "log10p1", "expm1", "exp10m1" };
 
     [GlobalSetup]
     public void Setup()
@@ -73,13 +73,13 @@ public class TranscBench
             {
                 case "exp": expX[i] = x; break;
                 case "exp10": exp10X[i] = x; break;
-                case "ln": lnX[i] = x; break;
+                case "log": logX[i] = x; break;
                 case "log10": log10X[i] = x; break;
                 case "pow": powX[i] = x; powY[i] = D.Parse(f[2]); break;
                 case "pown_pos": pownPosX[i] = x; pownPosN[i] = int.Parse(f[2]); break;
                 case "pown_neg": pownNegX[i] = x; pownNegN[i] = int.Parse(f[2]); break;
                 case "compound": compoundX[i] = x; compoundN[i] = int.Parse(f[2]); break;
-                case "lnp1": lnp1X[i] = x; break;
+                case "logp1": logp1X[i] = x; break;
                 case "log2p1": log2p1X[i] = x; break;
                 case "log10p1": log10p1X[i] = x; break;
                 case "expm1": expm1X[i] = x; break;
@@ -98,15 +98,15 @@ public class TranscBench
 
     [Benchmark] public D Exp() => expX[tick++ & Mask].Exp();
     [Benchmark] public D Exp10() => exp10X[tick++ & Mask].Exp10();
-    [Benchmark] public D Ln() => lnX[tick++ & Mask].Ln();
+    [Benchmark] public D Log() => logX[tick++ & Mask].Log();
     [Benchmark] public D Log10() => log10X[tick++ & Mask].Log10();
     [Benchmark] public D Pow() { int j = tick++ & Mask; return powX[j].Pow(powY[j]); }
-    [Benchmark] public D PownPos() { int j = tick++ & Mask; return pownPosX[j].Pow(pownPosN[j]); }
-    [Benchmark] public D PownNeg() { int j = tick++ & Mask; return pownNegX[j].Pow(pownNegN[j]); }
+    [Benchmark] public D PownPos() { int j = tick++ & Mask; return pownPosX[j].Pown(pownPosN[j]); }
+    [Benchmark] public D PownNeg() { int j = tick++ & Mask; return pownNegX[j].Pown(pownNegN[j]); }
     [Benchmark] public D Compound() { int j = tick++ & Mask; return compoundX[j].Compound(compoundN[j]); }
-    [Benchmark] public D LnP1() => lnp1X[tick++ & Mask].LnP1();
-    [Benchmark] public D Log2P1() => log2p1X[tick++ & Mask].Log2P1();
-    [Benchmark] public D Log10P1() => log10p1X[tick++ & Mask].Log10P1();
-    [Benchmark] public D ExpM1() => expm1X[tick++ & Mask].ExpM1();
-    [Benchmark] public D Exp10M1() => exp10m1X[tick++ & Mask].Exp10M1();
+    [Benchmark] public D Logp1() => logp1X[tick++ & Mask].Logp1();
+    [Benchmark] public D Log2p1() => log2p1X[tick++ & Mask].Log2p1();
+    [Benchmark] public D Log10p1() => log10p1X[tick++ & Mask].Log10p1();
+    [Benchmark] public D Expm1() => expm1X[tick++ & Mask].Expm1();
+    [Benchmark] public D Exp10m1() => exp10m1X[tick++ & Mask].Exp10m1();
 }

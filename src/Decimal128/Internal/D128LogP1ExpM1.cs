@@ -1,4 +1,4 @@
-// IEEE 754-2019 Section 9.2 lnp1 = ln(1 + x), log2p1 = log2(1 + x), log10p1 = log10(1 + x),
+// IEEE 754-2019 Section 9.2 logp1 = ln(1 + x), log2p1 = log2(1 + x), log10p1 = log10(1 + x),
 // expm1 = e^x - 1, exp2m1 = 2^x - 1 and exp10m1 = 10^x - 1. A finite non-zero x is computed in fixed point
 // first (FixedPointElementary.cs, decimal128-c-libbid's method), which decides nearly every
 // result; the rest are computed in multiple precision to as many digits as the rounding
@@ -28,30 +28,30 @@ internal static class D128LogP1ExpM1
     private const int LOGP1_BASE_2 = 2;
     private const int LOGP1_BASE_10 = 10;
 
-    // --- lnp1 / log2p1 / log10p1 ladders ---
+    // --- logp1 / log2p1 / log10p1 ladders ---
 
-    public static d128 d128_lnp1_tte(d128 x)
+    public static d128 d128_logp1_tte(d128 x)
     {
-        return d128_lnp1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+        return d128_logp1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_lnp1_rnd(d128 x, Round rnd)
+    public static d128 d128_logp1_rnd(d128 x, Round rnd)
     {
-        return d128_lnp1_rnd_ctxnull(x, rnd, null);
+        return d128_logp1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_lnp1_ctx(d128 x, context ctx)
+    public static d128 d128_logp1_ctx(d128 x, context ctx)
     {
-        return d128_lnp1_rnd_ctxnull(x, ctx.round, ctx);
+        return d128_logp1_rnd_ctxnull(x, ctx.round, ctx);
     }
-    // IEEE 754-2019 Section 9.2 lnp1(x) = ln(1 + x), computed in fixed point or else in
+    // IEEE 754-2019 Section 9.2 logp1(x) = ln(1 + x), computed in fixed point or else in
     // multiple precision, with one final rounding: accurate for x near 0, where ln(1 + x) composed in
     // decimal128 loses digits. Correctly rounded in every rounding direction.
-    public static d128 d128_lnp1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    public static d128 d128_logp1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = d128_lnp1_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = d128_logp1_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         return logP1Dispatch(x, LOGP1_BASE_E, rounding, ctxnull);

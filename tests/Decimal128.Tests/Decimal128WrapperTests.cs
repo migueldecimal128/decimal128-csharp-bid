@@ -252,7 +252,7 @@ public class Decimal128WrapperTests
     {
         Assert.True(new Decimal128(0).Exp() == new Decimal128(1));       // e^0 = 1
         Assert.True(new Decimal128(2).Exp10() == new Decimal128(100));   // 10^2 = 100
-        Assert.True(new Decimal128(1).Ln() == new Decimal128(0));        // ln 1 = 0
+        Assert.True(new Decimal128(1).Log() == new Decimal128(0));        // ln 1 = 0
         Assert.True(D("1000").Log10() == new Decimal128(3));             // log10 1000 = 3
     }
 

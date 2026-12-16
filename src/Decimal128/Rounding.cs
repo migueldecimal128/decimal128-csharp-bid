@@ -149,7 +149,7 @@ public static class RoundingExtensions
     /// </summary>
     public static Decimal128 RSqrt(this Rounding r, Decimal128 x)
     {
-        return new Decimal128(D128RSqrt.d128_rsqrt_rnd(x.core, r.Core()));
+        return new Decimal128(D128RSqrt.d128_rSqrt_rnd(x.core, r.Core()));
     }
 
     /// <summary>
@@ -204,9 +204,9 @@ public static class RoundingExtensions
     /// <summary>
     /// <c>ln x</c>, rounded in this direction. Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 Ln(this Rounding r, Decimal128 x)
+    public static Decimal128 Log(this Rounding r, Decimal128 x)
     {
-        return new Decimal128(D128Log.d128_ln_rnd(x.core, r.Core()));
+        return new Decimal128(D128Log.d128_log_rnd(x.core, r.Core()));
     }
 
     /// <summary>
@@ -228,16 +228,16 @@ public static class RoundingExtensions
     /// <summary>
     /// <c>ln(1 + x)</c>, rounded in this direction. Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 LnP1(this Rounding r, Decimal128 x)
+    public static Decimal128 Logp1(this Rounding r, Decimal128 x)
     {
-        return new Decimal128(D128LogP1ExpM1.d128_lnp1_rnd(x.core, r.Core()));
+        return new Decimal128(D128LogP1ExpM1.d128_logp1_rnd(x.core, r.Core()));
     }
 
     /// <summary>
     /// <c>log2(1 + x)</c>, rounded in this direction. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public static Decimal128 Log2P1(this Rounding r, Decimal128 x)
+    public static Decimal128 Log2p1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_log2p1_rnd(x.core, r.Core()));
     }
@@ -246,7 +246,7 @@ public static class RoundingExtensions
     /// <c>log10(1 + x)</c>, rounded in this direction. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public static Decimal128 Log10P1(this Rounding r, Decimal128 x)
+    public static Decimal128 Log10p1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_log10p1_rnd(x.core, r.Core()));
     }
@@ -254,7 +254,7 @@ public static class RoundingExtensions
     /// <summary>
     /// <c>e^x - 1</c>, rounded in this direction. Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 ExpM1(this Rounding r, Decimal128 x)
+    public static Decimal128 Expm1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_expm1_rnd(x.core, r.Core()));
     }
@@ -262,7 +262,7 @@ public static class RoundingExtensions
     /// <summary>
     /// <c>10^x - 1</c>, rounded in this direction. Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 Exp10M1(this Rounding r, Decimal128 x)
+    public static Decimal128 Exp10m1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_exp10m1_rnd(x.core, r.Core()));
     }
@@ -270,7 +270,7 @@ public static class RoundingExtensions
     /// <summary>
     /// <c>2^x - 1</c>, rounded in this direction. Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 Exp2M1(this Rounding r, Decimal128 x)
+    public static Decimal128 Exp2m1(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_exp2m1_rnd(x.core, r.Core()));
     }
@@ -297,7 +297,7 @@ public static class RoundingExtensions
     /// <c>x^n</c> for an integer power <c>n</c> (IEEE 754 <c>pown</c>), rounded in this direction.
     /// Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 Pow(this Rounding r, Decimal128 x, int n)
+    public static Decimal128 Pown(this Rounding r, Decimal128 x, int n)
     {
         return new Decimal128(D128Pown.d128_pown_rnd(x.core, n, r.Core()));
     }
@@ -306,7 +306,7 @@ public static class RoundingExtensions
     /// The <c>n</c>th root of <c>x</c> (IEEE 754 <c>rootn</c>), rounded in this direction.
     /// Correctly rounded in every rounding direction.
     /// </summary>
-    public static Decimal128 RootN(this Rounding r, Decimal128 x, int n)
+    public static Decimal128 Rootn(this Rounding r, Decimal128 x, int n)
     {
         return new Decimal128(D128Rootn.d128_rootn_rnd(x.core, n, r.Core()));
     }

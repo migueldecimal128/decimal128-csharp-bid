@@ -140,7 +140,7 @@ public class Context
     /// </summary>
     public Decimal128 RSqrt(Decimal128 x)
     {
-        return new Decimal128(D128RSqrt.d128_rsqrt_ctx(x.core, core));
+        return new Decimal128(D128RSqrt.d128_rSqrt_ctx(x.core, core));
     }
 
     /// <summary>
@@ -182,7 +182,7 @@ public class Context
     /// <c>x^n</c> for an integer power <c>n</c> (IEEE 754 <c>pown</c>), flag-tracked. Correctly
     /// rounded in every rounding direction.
     /// </summary>
-    public Decimal128 Pow(Decimal128 x, int n)
+    public Decimal128 Pown(Decimal128 x, int n)
     {
         return new Decimal128(D128Pown.d128_pown_ctx(x.core, n, core));
     }
@@ -191,7 +191,7 @@ public class Context
     /// The <c>n</c>th root of <c>x</c> (IEEE 754 <c>rootn</c>), flag-tracked. Correctly rounded in
     /// every rounding direction.
     /// </summary>
-    public Decimal128 RootN(Decimal128 x, int n)
+    public Decimal128 Rootn(Decimal128 x, int n)
     {
         return new Decimal128(D128Rootn.d128_rootn_ctx(x.core, n, core));
     }
@@ -235,9 +235,9 @@ public class Context
     /// <c>ln x</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 Ln(Decimal128 x)
+    public Decimal128 Log(Decimal128 x)
     {
-        return new Decimal128(D128Log.d128_ln_ctx(x.core, core));
+        return new Decimal128(D128Log.d128_log_ctx(x.core, core));
     }
 
     /// <summary>
@@ -262,16 +262,16 @@ public class Context
     /// <c>ln(1 + x)</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 LnP1(Decimal128 x)
+    public Decimal128 Logp1(Decimal128 x)
     {
-        return new Decimal128(D128LogP1ExpM1.d128_lnp1_ctx(x.core, core));
+        return new Decimal128(D128LogP1ExpM1.d128_logp1_ctx(x.core, core));
     }
 
     /// <summary>
     /// <c>log2(1 + x)</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 Log2P1(Decimal128 x)
+    public Decimal128 Log2p1(Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_log2p1_ctx(x.core, core));
     }
@@ -280,7 +280,7 @@ public class Context
     /// <c>log10(1 + x)</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 Log10P1(Decimal128 x)
+    public Decimal128 Log10p1(Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_log10p1_ctx(x.core, core));
     }
@@ -289,7 +289,7 @@ public class Context
     /// <c>e^x - 1</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 ExpM1(Decimal128 x)
+    public Decimal128 Expm1(Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_expm1_ctx(x.core, core));
     }
@@ -298,7 +298,7 @@ public class Context
     /// <c>10^x - 1</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 Exp10M1(Decimal128 x)
+    public Decimal128 Exp10m1(Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_exp10m1_ctx(x.core, core));
     }
@@ -307,7 +307,7 @@ public class Context
     /// <c>2^x - 1</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>
-    public Decimal128 Exp2M1(Decimal128 x)
+    public Decimal128 Exp2m1(Decimal128 x)
     {
         return new Decimal128(D128LogP1ExpM1.d128_exp2m1_ctx(x.core, core));
     }

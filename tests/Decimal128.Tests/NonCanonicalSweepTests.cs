@@ -99,7 +99,7 @@ public class NonCanonicalSweepTests
         ("sqrt", x => D128Sqrt.d128_sqrt_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
         ("exp", x => D128Exp.d128_exp_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
         ("exp10", x => D128Exp.d128_exp10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
-        ("ln", x => D128Log.d128_ln_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
+        ("log", x => D128Log.d128_log_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
         ("log10", x => D128Log.d128_log10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null)),
         ("pown+3", x => D128Pown.d128_pown_rnd_ctxnull(x, 3, Round.ROUND_TIES_TO_EVEN, null)),
         ("pown-2", x => D128Pown.d128_pown_rnd_ctxnull(x, -2, Round.ROUND_TIES_TO_EVEN, null)),

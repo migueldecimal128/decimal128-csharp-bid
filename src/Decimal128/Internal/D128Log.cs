@@ -17,30 +17,30 @@ namespace Decimal128.Internal;
 
 internal static class D128Log
 {
-    // --- ln ladder ---
+    // --- log ladder ---
 
-    public static d128 d128_ln_tte(d128 x)
+    public static d128 d128_log_tte(d128 x)
     {
-        return d128_ln_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+        return d128_log_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_ln_rnd(d128 x, Round rnd)
+    public static d128 d128_log_rnd(d128 x, Round rnd)
     {
-        return d128_ln_rnd_ctxnull(x, rnd, null);
+        return d128_log_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_ln_ctx(d128 x, context ctx)
+    public static d128 d128_log_ctx(d128 x, context ctx)
     {
-        return d128_ln_rnd_ctxnull(x, ctx.round, ctx);
+        return d128_log_rnd_ctxnull(x, ctx.round, ctx);
     }
     // IEEE 754-2019 Section 9.2 log(x), the natural logarithm, computed in fixed point or
     // else in multiple precision, and rounded once: correctly rounded in every rounding
     // direction.
-    public static d128 d128_ln_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    public static d128 d128_log_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = d128_ln_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = d128_log_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         return logDispatch(x, FIXED_POINT_BASE_E, rounding, ctxnull);

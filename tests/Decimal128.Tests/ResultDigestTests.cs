@@ -178,17 +178,17 @@ public class ResultDigestTests
         {
             return d128_log2_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
-        if (op == "rsqrt")
+        if (op == "rSqrt")
         {
-            return d128_rsqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+            return d128_rSqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
-        if (op == "ln")
+        if (op == "log")
         {
-            return d128_ln_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+            return d128_log_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
-        if (op == "lnp1")
+        if (op == "logp1")
         {
-            return d128_lnp1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+            return d128_logp1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
         if (op == "log10")
         {

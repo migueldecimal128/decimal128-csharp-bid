@@ -174,12 +174,12 @@ public partial class Rosetta
                 return checkUnaryCtx(c, D128Exp.d128_exp_ctx);
             case "d128_exp10_ctx":
                 return checkUnaryCtx(c, D128Exp.d128_exp10_ctx);
-            case "d128_ln_ctx":
-                return checkUnaryCtx(c, D128Log.d128_ln_ctx);
+            case "d128_log_ctx":
+                return checkUnaryCtx(c, D128Log.d128_log_ctx);
             case "d128_log10_ctx":
                 return checkUnaryCtx(c, D128Log.d128_log10_ctx);
-            case "d128_lnp1_ctx":
-                return checkUnaryCtx(c, D128LogP1ExpM1.d128_lnp1_ctx);
+            case "d128_logp1_ctx":
+                return checkUnaryCtx(c, D128LogP1ExpM1.d128_logp1_ctx);
             case "d128_log2p1_ctx":
                 return checkUnaryCtx(c, D128LogP1ExpM1.d128_log2p1_ctx);
             case "d128_log10p1_ctx":
@@ -194,8 +194,8 @@ public partial class Rosetta
                 return checkUnaryCtx(c, D128LogP1ExpM1.d128_exp2m1_ctx);
             case "d128_log2_ctx":
                 return checkUnaryCtx(c, D128Log.d128_log2_ctx);
-            case "d128_rsqrt_ctx":
-                return checkUnaryCtx(c, D128RSqrt.d128_rsqrt_ctx);
+            case "d128_rSqrt_ctx":
+                return checkUnaryCtx(c, D128RSqrt.d128_rSqrt_ctx);
             case "d128_hypot_ctx":
                 return checkBinaryCtx(c, D128Hypot.d128_hypot_ctx);
             case "d128_powr_ctx":
