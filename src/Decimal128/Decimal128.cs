@@ -59,6 +59,16 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
         this.core = d128.d128_fromUInt64(value);
     }
 
+    /// <summary>
+    /// <c>n * 10^qExp</c>, with <c>n</c> the signed coefficient and <c>qExp</c> the quantum
+    /// exponent: <c>FromInt64QExp(1234, -2)</c> is 12.34 with quantum 0.01. A
+    /// <c>DECIMAL(p, s)</c> column gives <c>qExp = -s</c>. For a <c>qExp</c> in -6176..6111 the
+    /// result is exact and keeps <c>qExp</c> as its quantum; outside that range it is
+    /// <c>ScaleB</c> of <c>n</c>, ties to even, with no flag tracking. A zero <c>n</c> gives +0.
+    /// For flag tracking and other rounding directions use <c>Context.FromInt64QExp</c>.
+    /// </summary>
+    public static Decimal128 FromInt64QExp(long n, int qExp) => new Decimal128(D128LogBScaleB.d128_fromInt64QExp_ctxnull(n, qExp, null));
+
     // MARK: - Parsing
 
     /// <summary>

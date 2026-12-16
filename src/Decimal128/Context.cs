@@ -80,6 +80,18 @@ public class Context
         return Decimal128.NaN;
     }
 
+    /// <summary>
+    /// <c>n * 10^qExp</c>, with <c>n</c> the signed coefficient and <c>qExp</c> the quantum
+    /// exponent, as <c>Decimal128.FromInt64QExp</c> gives it. A <c>qExp</c> outside -6176..6111 is
+    /// <c>ScaleB</c> of <c>n</c>: rounded by this context's direction, with <c>Overflow</c>,
+    /// <c>Underflow</c> and <c>Inexact</c> recorded into this context as <c>ScaleB</c> records
+    /// them. In range nothing is recorded.
+    /// </summary>
+    public Decimal128 FromInt64QExp(long n, int qExp)
+    {
+        return new Decimal128(D128LogBScaleB.d128_fromInt64QExp_ctxnull(n, qExp, core));
+    }
+
     // --- arithmetic on the context (modifier-as-receiver) ---
 
     /// <summary>
