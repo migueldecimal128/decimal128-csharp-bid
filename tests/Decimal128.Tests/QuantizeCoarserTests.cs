@@ -5,10 +5,12 @@ using Decimal128.Internal;
 using Xunit;
 using static Decimal128.Internal.D128LogBScaleB;
 using static Decimal128.Internal.D128Print;
+using static Decimal128.Tests.TestSupport;
 
 namespace Decimal128.Tests;
 
-// quantize to a coarser quantum (d128_quantize_rnd_ctxnull's exact-division path):
+// quantize to a coarser quantum (d128_quantize_slow_rnd_ctxnull's exact-division path)
+// and the one-word entry ahead of it:
 // the reciprocal table and divPow10Recip_128 against BigInteger, and the path against
 // the general body, bit for bit with the same flags, in every direction but Round05Up
 // and with no context. Coefficients of 0 to 34 digits, with ties and runs of nines and
@@ -155,10 +157,12 @@ public class QuantizeCoarserTests
             d128 canonY = d128.d128Pack(false, qy, rng.Next(1000), 0);
             d128 oversizedY = new d128(rng.NextInt64(), ((long)(qy + 6176) << 49) | 0x1_FFFF_FFFF_FFFFL);
             d128 caseBY = new d128(rng.NextInt64(), (3L << 61) | ((long)(qy + 6176) << 47));
-            (d128, d128)[] pairs = { (oversized, canonY), (caseB, canonY), (canonX, oversizedY), (canonX, caseBY), (oversized, caseBY) };
+            // Case B with its coefficient bits 112..64 zero, as the entry's gate reads them.
+            d128 caseB0 = new d128(rng.NextInt64(), signBit | (3L << 61) | ((long)((qx + 6176) & ~3) << 47));
+            (d128, d128)[] pairs = { (oversized, canonY), (caseB, canonY), (caseB0, canonY), (canonX, oversizedY), (canonX, caseBY), (oversized, caseBY) };
             foreach ((d128 x, d128 y) in pairs)
             {
-                foreach (Round rnd in Directions)
+                foreach (Round rnd in AllDirections)
                 {
                     context cg = context.newContextRound(rnd), cw = context.newContextRound(rnd);
                     d128 got = d128_quantize_rnd_ctxnull(x, y, rnd, cg);
@@ -167,6 +171,80 @@ public class QuantizeCoarserTests
                     {
                         Assert.Fail($"quantize({x.bidHi64:x16}:{x.bidLo64:x16}, {y.bidHi64:x16}:{y.bidLo64:x16}, {rnd}) = {d128_format(got, FORMAT_AUTO)}, general {d128_format(want, FORMAT_AUTO)}");
                     }
+                }
+            }
+        }
+    }
+
+    private static readonly Round[] AllDirections =
+    {
+        Round.ROUND_TIES_TO_EVEN, Round.ROUND_TIES_TO_AWAY, Round.ROUND_TOWARD_ZERO,
+        Round.ROUND_TOWARD_POSITIVE, Round.ROUND_TOWARD_NEGATIVE, Round.ROUND_AWAY_FROM_ZERO,
+        Round.ROUND_05_UP,
+    };
+
+    // The one-word entry (d128_quantize_rnd_ctxnull's inline cases) against the
+    // general body: coefficients below 2^64 (and a few just above), y's quantum near
+    // -6143 (on both sides of the entry's limit), near zero and near the top, changes
+    // of quantum of -21 to 21, every direction including Round05Up (which the entry
+    // sends to the slow function), with and without a context.
+    [Fact]
+    public void entryMatchesGeneral()
+    {
+        var rng = new Random(56);
+        for (int i = 0; i < 300000; i++)
+        {
+            BigInteger c = rng.Next(8) switch
+            {
+                0 => ulong.MaxValue - (ulong)rng.Next(1000),
+                1 => (BigInteger)ulong.MaxValue + 1 + rng.Next(1000),
+                2 => (ulong)nextLong(rng) >> rng.Next(64),
+                _ => randomCoeff(rng) % ((BigInteger)ulong.MaxValue + 1),
+            };
+            bool sign = rng.Next(2) == 1;
+            int qy = rng.Next(4) switch
+            {
+                0 => -6143 + rng.Next(40) - 20,
+                1 => -6143 + rng.Next(6) - 3,
+                2 => 6111 - rng.Next(25),
+                _ => rng.Next(60) - 30,
+            };
+            int qx = qy + rng.Next(43) - 21;
+            if (qy < -6176 || qy > 6111 || qx < -6176 || qx > 6111)
+            {
+                continue;
+            }
+            d128 x = d128.d128Pack(sign, qx, (long)lo(c), (long)hi(c));
+            d128 y = d128.d128Pack(rng.Next(2) == 1, qy, rng.Next(1000), 0);
+            foreach (Round rnd in AllDirections)
+            {
+                d128 got = d128_quantize_rnd_ctxnull(x, y, rnd, null);
+                d128 want = d128_quantize_general_rnd_ctxnull(x, y, rnd, null);
+                if (got.bidLo64 != want.bidLo64 || got.bidHi64 != want.bidHi64)
+                {
+                    Assert.Fail($"quantize({d128_format(x, FORMAT_AUTO)}, {d128_format(y, FORMAT_AUTO)}, {rnd}) = {d128_format(got, FORMAT_AUTO)}, general {d128_format(want, FORMAT_AUTO)}");
+                }
+                context cg = context.newContextRound(rnd), cw = context.newContextRound(rnd);
+                got = d128_quantize_rnd_ctxnull(x, y, rnd, cg);
+                want = d128_quantize_general_rnd_ctxnull(x, y, rnd, cw);
+                if (got.bidLo64 != want.bidLo64 || got.bidHi64 != want.bidHi64 || cg.flags.raw() != cw.flags.raw())
+                {
+                    Assert.Fail($"ctx quantize({d128_format(x, FORMAT_AUTO)}, {d128_format(y, FORMAT_AUTO)}, {rnd}) = {d128_format(got, FORMAT_AUTO)} flags {cg.flags.raw()}, general {d128_format(want, FORMAT_AUTO)} flags {cw.flags.raw()}");
+                }
+            }
+        }
+        // Non-finite operands through the entry.
+        d128[] special = { d128.D128_POS_INFINITY, d128.d128_infinity(true), d128.D128_QNAN0, d128.D128_SNAN0, d128.d128Pack(false, 0, 5, 0), d128.d128Pack(true, -6143, 123, 0) };
+        foreach (d128 a in special)
+        {
+            foreach (d128 b in special)
+            {
+                foreach (Round rnd in AllDirections)
+                {
+                    context cg = context.newContextRound(rnd), cw = context.newContextRound(rnd);
+                    d128 got = d128_quantize_rnd_ctxnull(a, b, rnd, cg);
+                    d128 want = d128_quantize_general_rnd_ctxnull(a, b, rnd, cw);
+                    Assert.True(got.bidLo64 == want.bidLo64 && got.bidHi64 == want.bidHi64 && cg.flags.raw() == cw.flags.raw());
                 }
             }
         }

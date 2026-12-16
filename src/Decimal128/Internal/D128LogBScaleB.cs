@@ -164,10 +164,12 @@ internal static class D128LogBScaleB
     // comes from a valid operand, and the coefficient either shrinks (coarser)
     // or is checked against precision up front (finer).
     //
-    // `_rnd_ctxnull` is the canonical body (rounding as a value, sink optional);
-    // the `_tte` / `_rnd` / `_ctx` rungs below forward into it -- the same factoring
-    // as `d128_divide_*` (D128ArithDiv). `quantize` is the sole rounding op with a
-    // `_rnd` form; the non-rounding neighbours (scaleB/logB/...) keep bare `_ctxnull`.
+    // `_rnd_ctxnull` is the one-word entry (rounding as a value, sink optional),
+    // inline in the caller; the `_tte` / `_rnd` / `_ctx` rungs below forward into it,
+    // and it comes to `d128_quantize_slow_rnd_ctxnull` for every other case -- the
+    // same factoring as the add and multiply entries. `quantize` is the sole rounding
+    // op with a `_rnd` form; the non-rounding neighbours (scaleB/logB/...) keep bare
+    // `_ctxnull`.
     public static d128 d128_quantize_tte(d128 x, d128 y)
     {
         return d128_quantize_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
@@ -183,13 +185,74 @@ internal static class D128LogBScaleB
         return d128_quantize_rnd_ctxnull(x, y, ctx.round, ctx);
     }
 
-    // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
-    // x's sign (IEEE 754-2019 Section 5.3.2). Both operands finite Case A, x
-    // canonical, and y's exponent 1 to 34 places above x's -- rounding a computed
-    // value to its unit -- is quantizeCoarser_ctxnull's; everything else (specials,
-    // Case B and an oversized x coefficient included) is the general body's. y's
-    // coefficient is never read: an oversized one is a zero at the same quantum.
+    // quantize(x, y), its one-word entry, AggressiveInlining so that it is inline in
+    // the caller. It takes x of Case A with a coefficient below 2^64
+    // (so canonical and finite: the specials and Case B have the 11 prefix in the
+    // exponent field), y of Case A at a quantum of -6143 or more (so the result
+    // cannot be subnormal), and a change of quantum of at most 19 digits. y's
+    // coefficient is never read: an oversized one is a zero at the same quantum. To a
+    // coarser quantum the coefficient is divided by 10^k with one reciprocal multiply
+    // and rounded in the direction given, inexact signaled when digits are dropped; to
+    // a finer one it is multiplied by 10^k when the product stays below 2^112, so
+    // below 10^34. Round05Up and every other case go to
+    // d128_quantize_slow_rnd_ctxnull.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static d128 d128_quantize_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    {
+        // The biased exponent fields: Case A below 12288 (no 11 prefix).
+        int xE = (int)d128.d128_saeExpOnly(d128.d128_qExpAndSignBit(x));
+        int yE = (int)d128.d128_saeExpOnly(d128.d128_qExpAndSignBit(y));
+        int delta = xE - yE;
+        if (d128.d128_hi49(x) == 0 && xE < 12288 && (uint)(yE - 33) < 12255 && (uint)(delta + 19) <= 38)
+        {
+            int qTarget = yE - 6176;
+            bool sign = d128.d128_signFlag(x);
+            ulong c = (ulong)x.bidLo64;
+            if (delta < 0)
+            {
+                int k = -delta;
+                ulong d = (ulong)pow10_128_dw0(k);
+                ulong q = Math.BigMul(c >> k, recip5_64_m(k), out _) >> recip5_64_s(k);
+                ulong r = c - q * d;
+                ulong half = d >> 1;
+                bool up;
+                switch (rounding)
+                {
+                    case Round.ROUND_TIES_TO_EVEN: up = r > half || (r == half && (q & 1) != 0); break;
+                    case Round.ROUND_TIES_TO_AWAY: up = r >= half && r != 0; break;
+                    case Round.ROUND_TOWARD_ZERO: up = false; break;
+                    case Round.ROUND_TOWARD_POSITIVE: up = r != 0 && !sign; break;
+                    case Round.ROUND_TOWARD_NEGATIVE: up = r != 0 && sign; break;
+                    case Round.ROUND_AWAY_FROM_ZERO: up = r != 0; break;
+                    default: return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull);
+                }
+                q += up ? 1UL : 0UL; // q <= (2^64 - 1) / 10 + 1: no carry out of the word
+                if (r != 0 && ctxnull != null)
+                {
+                    ctxnull.flags.set(Exception754.INEXACT);
+                }
+                return d128.d128Pack(sign, qTarget, (long)q, 0);
+            }
+            ulong ph = Math.BigMul(c, (ulong)pow10_128_dw0(delta), out ulong pl);
+            if ((ph >> 48) == 0)
+            {
+                return d128.d128Pack(sign, qTarget, (long)pl, (long)ph);
+            }
+        }
+        return d128_quantize_slow_rnd_ctxnull(x, y, rounding, ctxnull);
+    }
+
+    // quantize(x, y): x rescaled to the quantum (encoded exponent) of y, keeping
+    // x's sign (IEEE 754-2019 Section 5.3.2), behind the one-word entry: every case
+    // the entry above does not take. Both operands finite Case A, x canonical, and
+    // y's exponent 1 to 34 places above x's -- a computed value rounded to its unit --
+    // is decided by an exact division by 10^d (quantizeCoarser_ctxnull); everything
+    // else (specials, Case B and an oversized x coefficient included) is the general
+    // body's. y's coefficient is never read: an oversized one is a zero at the same
+    // quantum.
+    // No MethodImpl attribute (as for the general bodies of add and multiply in this
+    // port): NoInlining here cost the two-word rows 1 to 2 ns in csharp.
+    public static d128 d128_quantize_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (rounding != Round.ROUND_05_UP &&
             (d128.d128_isSpecialTerm(d128.d128_qExpAndSignBit(x)) | d128.d128_isSpecialTerm(d128.d128_qExpAndSignBit(y))) == 0 &&
@@ -206,7 +269,7 @@ internal static class D128LogBScaleB
     }
 
     // The general body of quantize, with no coarser-quantum path: what
-    // d128_quantize_rnd_ctxnull falls back on, and what tests compare it with.
+    // d128_quantize_slow_rnd_ctxnull falls back on, and what tests compare it with.
     public static d128 d128_quantize_general_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
@@ -281,6 +344,7 @@ internal static class D128LogBScaleB
     // Case A finite. The remainder is exact, so half of 10^d (10^d is even) decides
     // the nearest directions with one comparison. Inexact is signaled on ctxnull
     // when the discarded digits are not zero.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static d128 quantizeCoarser_ctxnull(d128 x, int qTarget, int d, Round rounding, context? ctxnull)
     {
         bool sign = d128.d128_signFlag(x);
