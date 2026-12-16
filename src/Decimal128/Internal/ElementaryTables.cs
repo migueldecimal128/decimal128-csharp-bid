@@ -1,10 +1,13 @@
 // The constants of the elementary functions, least significant word first: the fixed-point
-// exp and ln of pow (FixedPointExpLog.cs) and ln 2, ln 10 and the reciprocals of 10^k of the
+// exp and ln of pow and the elementary functions (FixedPointExpLog.cs,
+// FixedPointElementary.cs) and ln 2, ln 10 and the reciprocals of 10^k of the
 // multiple-precision evaluation (MultiPrecisionElementary.cs).
 //
 // Copied by a script, not by hand, from decimal128-c 08ba2cd (core/include/FixedPointTables.h,
 // which decimal128-c-libbid 7180e91's make_fixed_tables.py wrote, and
-// core/src/MultiPrecisionElementary.c with PowerOfTenReciprocals192.inc) -- do not hand-edit.
+// core/src/MultiPrecisionElementary.c with PowerOfTenReciprocals192.inc), and
+// FIXED_INVLN2_511 and FIXED_INVLN10_512 from the same FixedPointTables.h at decimal128-c
+// 670cf10 -- do not hand-edit.
 //
 // In C#: each table is a ReadOnlySpan over data in the assembly image (no allocation, no
 // copy); a two-dimensional C table is stored row after row, and its ROW_WORDS constant
@@ -18,6 +21,11 @@ internal static class ElementaryTables
     internal static ReadOnlySpan<ulong> FIXED_LN10 => [0x0f187a0807c0b5caUL, 0x8a3fb3e76977e43aUL, 0xa95b58ae0b4c28a3UL, 0x4d763776aaa2b05bUL];
 
     internal static ReadOnlySpan<ulong> FIXED_LN2 => [0x8a0d175b8baafa2cUL, 0x40f343267298b62dUL, 0xc9e3b39803f2f6afUL, 0xb17217f7d1cf79abUL];
+
+    // 1 / ln 2, 511 fraction bits; 1 / ln 10, 512 fraction bits
+    internal static ReadOnlySpan<ulong> FIXED_INVLN2_511 => [0xc4bfaf0353df39b3UL, 0xea90b9e60c4a909fUL, 0x24d92f75c16be0b3UL, 0xde1c43f755176cd6UL, 0x8b25166cd1a13247UL, 0xeb577aa8dd695a58UL, 0xbe87fed0691d3e88UL, 0xb8aa3b295c17f0bbUL];
+
+    internal static ReadOnlySpan<ulong> FIXED_INVLN10_512 => [0x37d15c696466d3daUL, 0x8c671decfe9c6e5eUL, 0x4911aac96323250aUL, 0x3aa1277d0a0179f9UL, 0x1d1f96a27bc7529eUL, 0x1f71a30122e4d101UL, 0x9aadd557d699ee19UL, 0x6f2dec549b9438caUL];
 
     // 10^-(16 j) is the row / 2^the shift, rounded down
     internal const int FIXED_P10_ROW_WORDS = 4; // 6 rows

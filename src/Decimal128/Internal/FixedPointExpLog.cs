@@ -1,10 +1,12 @@
-// Fixed-point exp and ln, for pow (D128PowFixedPoint.cs). Words are least significant
-// first. Products keep the high words and drop the rest, so each is low by less than one
-// last bit. Ported from decimal128-c (core/include/FixedPointExpLog.h), which copied them
-// from decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
+// Fixed-point exp and ln, for pow (D128PowFixedPoint.cs) and the elementary functions
+// (FixedPointElementary.cs). Words are least significant first. Products keep the high
+// words and drop the rest, so each is low by less than one last bit. Ported from
+// decimal128-c (core/include/FixedPointExpLog.h), which copied them from
+// decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
 // differs from there: it returns the digits, the exponent and whether the fraction is
-// above a half, which the caller rounds, instead of a BID value. Only what pow uses is
-// here. The tables are in ElementaryTables.cs.
+// above a half, which the caller rounds, instead of a BID value. unsignedDivideByWord
+// (decimal128-c's u128_div64) and fixedUnitOverTen (fixed_unitOverTen) are
+// decimal128-c's. The tables are in ElementaryTables.cs.
 //
 // In C#: C's unsigned __int128 is UInt128, whose arithmetic wraps, as C's does. Word
 // strings are spans; the C's small temporary buffers are stackalloc'd. A function that
@@ -20,7 +22,7 @@ internal static class FixedPointExpLog
 {
     /// <summary>Three words, least significant first: 192 fraction bits unless said
     /// otherwise (the C's F3).</summary>
-    private readonly struct FixedThreeWords
+    internal readonly struct FixedThreeWords
     {
         public readonly ulong w0, w1, w2;
 
@@ -62,7 +64,7 @@ internal static class FixedPointExpLog
 
     /// <summary>Row i of a three-word table.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static FixedThreeWords fixedLoad(ReadOnlySpan<ulong> table, int i)
+    internal static FixedThreeWords fixedLoad(ReadOnlySpan<ulong> table, int i)
     {
         ReadOnlySpan<ulong> p = table.Slice(3 * i, 3);
         return new FixedThreeWords(p[0], p[1], p[2]);
@@ -84,7 +86,7 @@ internal static class FixedPointExpLog
 
     /// <summary>a + b, and the carry out.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static FixedThreeWords fixedAdd(FixedThreeWords a, FixedThreeWords b, out ulong carry)
+    internal static FixedThreeWords fixedAdd(FixedThreeWords a, FixedThreeWords b, out ulong carry)
     {
         ulong s0 = add64(a.w0, b.w0, 0, out ulong c);
         ulong s1 = add64(a.w1, b.w1, c, out c);
@@ -94,7 +96,7 @@ internal static class FixedPointExpLog
 
     /// <summary>a - b, modulo 2^192.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static FixedThreeWords fixedSubtract(FixedThreeWords a, FixedThreeWords b)
+    internal static FixedThreeWords fixedSubtract(FixedThreeWords a, FixedThreeWords b)
     {
         ulong d0 = sub64(a.w0, b.w0, 0, out ulong c);
         ulong d1 = sub64(a.w1, b.w1, c, out c);
@@ -105,7 +107,7 @@ internal static class FixedPointExpLog
     /// <summary>The high 192 bits of a * b, without the low partial products'
     /// carries.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static FixedThreeWords fixedMultiply(FixedThreeWords a, FixedThreeWords b)
+    internal static FixedThreeWords fixedMultiply(FixedThreeWords a, FixedThreeWords b)
     {
         ulong t0hi = mul64(a.w0, b.w0, out _);
         ulong th = multiplyAdd(a.w0, b.w1, t0hi, 0, out ulong tl);
@@ -187,7 +189,7 @@ internal static class FixedPointExpLog
 
     /// <summary>c * 10^q for c &lt; 10^34 and -80 &lt;= q &lt; 0, as p / 2^(the return
     /// value).</summary>
-    private static int wordsDecimal(Span<ulong> p, UInt128 c, int q)
+    internal static int wordsDecimal(Span<ulong> p, UInt128 c, int q)
     {
         int j = (15 - q) >> 4;
         ulong m = p10lo(16 * j + q);
@@ -198,6 +200,49 @@ internal static class FixedPointExpLog
         return FIXED_P10_SHIFT[j];
     }
 
+    /// <summary>|c * 10^q|, below 10^18 and at least 10^-35, as 256 fraction bits and an
+    /// integer word (the C's toFixed).</summary>
+    internal static void toFixed(Span<ulong> o, UInt128 c, int q)
+    {
+        if (q >= 0)
+        {
+            o[0] = 0;
+            o[1] = 0;
+            o[2] = 0;
+            o[3] = 0;
+            o[4] = (ulong)c * p10lo(q);
+        }
+        else
+        {
+            Span<ulong> p = stackalloc ulong[7];
+            int sh = wordsDecimal(p, c, q);
+            wordsShiftRight(o, 5, p, 7, sh - 256);
+        }
+    }
+
+    /// <summary>floor(a / d), d nonzero (the C's u128_div64).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static UInt128 unsignedDivideByWord(UInt128 a, ulong d)
+    {
+        ulong high = (ulong)(a >> 64);
+        ulong quotientHigh = high / d;
+        ulong quotientLow = MultiPrecisionElementary.divide128By64(high % d, (ulong)a, d, out _);
+        return wordsToUnsigned128(quotientHigh, quotientLow);
+    }
+
+    /// <summary>floor((2^128 - 1) / 10^m), m from 1 to 38: 10^-m in 128 fraction bits, low
+    /// by less than a bit (the C's fixed_unitOverTen).</summary>
+    internal static UInt128 fixedUnitOverTen(int m)
+    {
+        UInt128 a = UInt128.MaxValue;
+        if (m > 19)
+        {
+            a = unsignedDivideByWord(a, p10lo(19));
+            m -= 19;
+        }
+        return unsignedDivideByWord(a, p10lo(m));
+    }
+
     /// <summary>log10(e), the C's 0.43429448190325182765: the same double.</summary>
     private const double LOG10_E = 0.43429448190325182765;
 
@@ -205,7 +250,7 @@ internal static class FixedPointExpLog
     /// error is below 6 of the last, and it is 1 or a last bit less, to 10. False, never in
     /// practice, when r is not below ln 10 as computed. o's fraction words are
     /// overwritten.</summary>
-    private static bool expCore(Span<ulong> o, bool neg, out FixedThreeWords y, out long kOut)
+    internal static bool expCore(Span<ulong> o, bool neg, out FixedThreeWords y, out long kOut)
     {
         y = default;
         kOut = 0;
@@ -298,11 +343,11 @@ internal static class FixedPointExpLog
         return true;
     }
 
-    /// <summary>The same times 10^n, as its 34 digits z * 10^e10 and whether the fraction
-    /// after z is above a half; the error is below 2^-window of a unit. False when that does
-    /// not decide the rounding, or near the ends of the range. (decimal128-c-libbid's expm1
-    /// also subtracts 1 here; nothing in this library does.)</summary>
-    internal static bool expFixed(Span<ulong> o, bool neg, long n, int window, out UInt128 zOut,
+    /// <summary>The same times 10^n or, when less1, minus 1, as its 34 digits z * 10^e10 and
+    /// whether the fraction after z is above a half; the error is below 2^-window of a unit.
+    /// With less1 the result must be at least 10^33 (x at least 77). False when that does
+    /// not decide the rounding, or near the ends of the range.</summary>
+    internal static bool expFixed(Span<ulong> o, bool neg, long n, bool less1, int window, out UInt128 zOut,
                                   out bool aboveHalf, out int e10Out)
     {
         zOut = 0;
@@ -318,6 +363,29 @@ internal static class FixedPointExpLog
         wordsMultiply(w, yw, 3, ten, 2);
         UInt128 z = wordsToUnsigned128((w[3] >> 60) | (w[4] << 4), (w[2] >> 60) | (w[3] << 4));
         UInt128 fr = wordsToUnsigned128((w[2] << 4) | (w[1] >> 60), (w[1] << 4) | (w[0] >> 60));
+        if (less1)
+        {
+            if (k < 33)
+            {
+                return false;
+            }
+            // 1 is 10^(33 - k) of a unit: the whole unit at k = 33, a fraction of 128 bits up
+            // to k = 71, and beyond that below the error.
+            UInt128 one = UInt128.Zero;
+            if (k == 33)
+            {
+                z -= UInt128.One;
+            }
+            else if (k - 33 <= 38)
+            {
+                one = fixedUnitOverTen((int)(k - 33));
+            }
+            if (fr < one)
+            {
+                z -= UInt128.One;
+            }
+            fr -= one;
+        }
         UInt128 gap = UInt128.One << (128 - window);
         UInt128 half = UInt128.One << 127;
         if ((fr + gap < gap * 2) || (fr - half + gap < gap * 2))

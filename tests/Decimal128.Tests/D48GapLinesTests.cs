@@ -12,8 +12,9 @@ namespace Decimal128.Tests;
 // line the D48 configuration doesn't get right, recording the Zig prototype's D48 answer:
 //   // gap: <line with the correct result> | d48: <D48 result>
 //   // pow-cohort: ...   // compound-1+x: ...   (punchlist bugs, same note shape)
-// C# has no D48: every transcendental function is computed in multiple precision as Go's
-// math/decimal computes them (MultiPrecisionElementary.cs), correctly rounded. So on
+// C# has no D48: every transcendental function is correctly rounded, computed in fixed
+// point where that decides (FixedPointElementary.cs, D128PowFixedPoint.cs) and otherwise in
+// multiple precision as Go's math/decimal computes them (MultiPrecisionElementary.cs). So on
 // every such line C# must give the line's own result, the correct one (bitwise: value and
 // cohort), and never the D48 answer; the per-file tag counts must be the other ports'.
 public class D48GapLinesTests

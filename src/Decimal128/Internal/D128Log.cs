@@ -1,13 +1,15 @@
-// Natural log and base-10 log. A finite x above zero is computed in multiple precision
-// to as many digits as the rounding needs (MultiPrecisionElementary.cs, Go's
-// math/decimal method), then rounded once: correctly rounded in every rounding
-// direction.
+// Natural log and base-10 log. A finite x above zero is computed in fixed point first
+// (FixedPointElementary.cs, decimal128-c-libbid's method), which decides nearly every
+// result; the rest are computed in multiple precision to as many digits as the rounding
+// needs (MultiPrecisionElementary.cs, Go's math/decimal method). Either way the result is
+// rounded once: correctly rounded in every rounding direction.
 
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.D128NonComputational;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.PrimitiveTables;
 using static Decimal128.Internal.context;
+using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.Round05Up;
 using static Decimal128.Internal.MultiPrecisionElementary;
 
@@ -29,8 +31,9 @@ internal static class D128Log
     {
         return d128_ln_rnd_ctxnull(x, ctx.round, ctx);
     }
-    // IEEE 754-2019 Section 9.2 log(x), the natural logarithm, computed in multiple
-    // precision and rounded once: correctly rounded in every rounding direction.
+    // IEEE 754-2019 Section 9.2 log(x), the natural logarithm, computed in fixed point or
+    // else in multiple precision, and rounded once: correctly rounded in every rounding
+    // direction.
     public static d128 d128_ln_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
@@ -107,6 +110,10 @@ internal static class D128Log
     // the one exact natural log; log10's exact results take the fast path above.
     private static d128 logImplFNZ(d128 x, bool isLog10, Round rounding, context? ctxnull)
     {
+        if (fixedPointLog(x, isLog10 ? FIXED_POINT_BASE_10 : FIXED_POINT_BASE_E, rounding, ctxnull, out d128 r))
+        {
+            return r;
+        }
         return roundUnroundedResult_ctxnull(multiPrecisionLog128(unpackedFromD128(x), isLog10), rounding, ctxnull);
     }
 
