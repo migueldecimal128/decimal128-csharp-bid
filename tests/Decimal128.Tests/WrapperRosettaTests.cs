@@ -151,6 +151,10 @@ public class WrapperRosettaTests
                 return binCross(c, (x, a, b) => x.Divide(a, b), (x, a, b) => x.Divide(a, b));
             case "d128_pow_ctx":
                 return binCross(c, (x, a, b) => x.Pow(a, b), (x, a, b) => x.Pow(a, b));
+            case "d128_powr_ctx":
+                return binCross(c, (x, a, b) => x.Powr(a, b), (x, a, b) => x.Powr(a, b));
+            case "d128_hypot_ctx":
+                return binCross(c, (x, a, b) => x.Hypot(a, b), (x, a, b) => x.Hypot(a, b));
             case "d128_fma_ctx":
             case "fma":
                 return ternCross(c, (x, a, b, d) => x.FusedMultiplyAdd(a, b, d), (x, a, b, d) => x.FusedMultiplyAdd(a, b, d));
@@ -184,6 +188,14 @@ public class WrapperRosettaTests
                 return unCross(c, (x, a) => x.ExpM1(a), (x, a) => x.ExpM1(a));
             case "d128_exp10m1_ctx":
                 return unCross(c, (x, a) => x.Exp10M1(a), (x, a) => x.Exp10M1(a));
+            case "d128_exp2_ctx":
+                return unCross(c, (x, a) => x.Exp2(a), (x, a) => x.Exp2(a));
+            case "d128_exp2m1_ctx":
+                return unCross(c, (x, a) => x.Exp2M1(a), (x, a) => x.Exp2M1(a));
+            case "d128_log2_ctx":
+                return unCross(c, (x, a) => x.Log2(a), (x, a) => x.Log2(a));
+            case "d128_rsqrt_ctx":
+                return unCross(c, (x, a) => x.RSqrt(a), (x, a) => x.RSqrt(a));
 
             // (base, int exponent) math — _ctx cross-checked against _rnd.
             case "d128_pown_ctx":

@@ -188,6 +188,18 @@ public partial class Rosetta
                 return checkUnaryCtx(c, D128LogP1ExpM1.d128_expm1_ctx);
             case "d128_exp10m1_ctx":
                 return checkUnaryCtx(c, D128LogP1ExpM1.d128_exp10m1_ctx);
+            case "d128_exp2_ctx":
+                return checkUnaryCtx(c, D128Exp.d128_exp2_ctx);
+            case "d128_exp2m1_ctx":
+                return checkUnaryCtx(c, D128LogP1ExpM1.d128_exp2m1_ctx);
+            case "d128_log2_ctx":
+                return checkUnaryCtx(c, D128Log.d128_log2_ctx);
+            case "d128_rsqrt_ctx":
+                return checkUnaryCtx(c, D128RSqrt.d128_rsqrt_ctx);
+            case "d128_hypot_ctx":
+                return checkBinaryCtx(c, D128Hypot.d128_hypot_ctx);
+            case "d128_powr_ctx":
+                return checkBinaryCtx(c, D128Powr.d128_powr_ctx);
             case "d128_stripTrailingZeros":
             case "reduce":
                 return checkUnaryCtx(c, (x, ctx) => D128StripTrailingZeros.d128_stripTrailingZeros_ctx(x, 6176, ctx));

@@ -26,6 +26,9 @@ using static Decimal128.Internal.D128Log;
 using static Decimal128.Internal.D128LogP1ExpM1;
 using static Decimal128.Internal.D128Parse;
 using static Decimal128.Internal.D128Pow;
+using static Decimal128.Internal.D128Powr;
+using static Decimal128.Internal.D128Hypot;
+using static Decimal128.Internal.D128RSqrt;
 using static Decimal128.Internal.D128Pown;
 using static Decimal128.Internal.D128LogBScaleB;
 using static Decimal128.Internal.D128Rootn;
@@ -163,6 +166,22 @@ public class ResultDigestTests
         {
             return d128_exp10m1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
+        if (op == "exp2")
+        {
+            return d128_exp2_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "exp2m1")
+        {
+            return d128_exp2m1_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "log2")
+        {
+            return d128_log2_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "rsqrt")
+        {
+            return d128_rsqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
         if (op == "ln")
         {
             return d128_ln_rnd_ctxnull(digestDecimal(rng), mode, ctx);
@@ -218,6 +237,14 @@ public class ResultDigestTests
         if (op == "pow")
         {
             return d128_pow_rnd_ctxnull(x, y, mode, ctx);
+        }
+        if (op == "powr")
+        {
+            return d128_powr_rnd_ctxnull(x, y, mode, ctx);
+        }
+        if (op == "hypot")
+        {
+            return d128_hypot_rnd_ctxnull(x, y, mode, ctx);
         }
         if (op == "quantize")
         {

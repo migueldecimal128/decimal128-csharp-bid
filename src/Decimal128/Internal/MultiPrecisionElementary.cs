@@ -2,8 +2,9 @@
 // rounded evaluation built on it: a port of decimal128-c's MultiPrecisionElementary.c,
 // itself a port of Go's math/decimal (internal/decimal mp.go and elementary.go), so
 // that exp, log, log10, rootn, pow, pown and compound give Go's results bit for bit.
-// exp10, ln(1 + x), log2(1 + x), log10(1 + x), e^x - 1 and 10^x - 1, which Go does not
-// have, use the same evaluation.
+// exp10, ln(1 + x), log2(1 + x), log10(1 + x), e^x - 1 and 10^x - 1, which Go did not
+// have when this was ported, use the same evaluation; exp2, log2 and 2^x - 1 are ported
+// from Go's later expBaseDec, log2Dec and expm1Dec.
 //
 // Every operation takes its precision n, in 64-bit words, and truncates its result
 // toward zero to n words. An evaluation computes its value at 3 words, takes 37 digits
@@ -2069,7 +2070,9 @@ internal static class MultiPrecisionElementary
         Pow,         // Go's evalPow: (c * 10^e)^(+-c2 * 10^e2)
         Exp10,       // not in Go: 10^(+-c * 10^e), as e^(x ln 10)
         LogOnePlus,  // not in Go: |ln(1 + x)|, |log2(1 + x)| or |log10(1 + x)|
-        ExpMinusOne, // not in Go: |e^x - 1| or |10^x - 1|
+        ExpMinusOne, // not in Go: |e^x - 1|, |2^x - 1| or |10^x - 1|
+        Exp2,        // Go's evalExp with base 2: 2^(+-c * 10^e), as e^(x ln 2)
+        Log2,        // Go's evalLog2: |log2(c * 10^e)|
     }
 
     private static readonly UnpackedDecimal NO_NEAR = new UnpackedDecimal(UnpackedKind.Finite, false, 0, 0);
@@ -2087,7 +2090,7 @@ internal static class MultiPrecisionElementary
         public bool negative;                     // the sign of exp's argument or of pow's y
         public UInt128 exponentCoefficient;       // pow's |y| = exponentCoefficient * 10^exponentExponent
         public long exponentExponent;
-        public long logBase;                      // LogOnePlus: 0 (e), 2 or 10; ExpMinusOne: 0 (e) or 10
+        public long logBase;                      // LogOnePlus and ExpMinusOne: 0 (e), 2 or 10
         public long operandBitsAbove;             // LogOnePlus, ExpMinusOne: |x| < 2^operandBitsAbove
         public long tenPower;                     // LogOnePlus, base 10: k > 0 when x = 10^k, else 0
 
@@ -2112,7 +2115,7 @@ internal static class MultiPrecisionElementary
         return x.negative ? -v : v;
     }
 
-    /// <summary>expMinusOneValue returns |b^x - 1| (b is e, or 10 when logBase is 10) for the
+    /// <summary>expMinusOneValue returns |b^x - 1| (b is e, 2 or 10, by logBase) for the
     /// decimal x = (-1)^neg * c * 10^e, to within a relative 2^-(64n-30), or reports the
     /// outcomes that are not a value. The subtraction loses as many bits as |b^x - 1| is
     /// below b^x, and |x| is at least 2^-(64n-50) here, so the exponential runs at up to n +
@@ -2125,6 +2128,11 @@ internal static class MultiPrecisionElementary
         {
             MultiWordFloat ln10 = ln10Float(ref a, n);
             t = multiplyFloats(ref a, n, t, ln10);
+        }
+        else if (v.logBase == 2)
+        {
+            MultiWordFloat ln2 = ln2Float(ref a, n);
+            t = multiplyFloats(ref a, n, t, ln2);
         }
         long top = binaryExponentAbove(t);
         if (top > 15)
@@ -2147,7 +2155,7 @@ internal static class MultiPrecisionElementary
         if (top < -(64L * n - 31))
         {
             // e^t - 1 = t (1 + t/2 + ...): t is within a relative 2^-(64n-31) of it (only
-            // 10^x - 1 comes here; a tiny e^x - 1 is reported as x and a bit).
+            // 2^x - 1 and 10^x - 1 come here; a tiny e^x - 1 is reported as x and a bit).
             t.negative = false;
             return t;
         }
@@ -2159,6 +2167,11 @@ internal static class MultiPrecisionElementary
             {
                 MultiWordFloat ln10 = ln10Float(ref a, m);
                 t = multiplyFloats(ref a, m, t, ln10);
+            }
+            else if (v.logBase == 2)
+            {
+                MultiWordFloat ln2 = ln2Float(ref a, m);
+                t = multiplyFloats(ref a, m, t, ln2);
             }
         }
         MultiWordFloat bx = exponential(ref a, m, t, out ev);
@@ -2227,7 +2240,15 @@ internal static class MultiPrecisionElementary
                 t = multiplyFloats(ref a, n, x, ln10);
                 break;
             }
+            case EvaluationKind.Exp2:
+            {
+                MultiWordFloat x = floatFromDecimal(ref a, n, v.negative, v.baseCoefficient, v.baseExponent);
+                MultiWordFloat ln2 = ln2Float(ref a, n);
+                t = multiplyFloats(ref a, n, x, ln2);
+                break;
+            }
             case EvaluationKind.Log:
+            case EvaluationKind.Log2:
             case EvaluationKind.Log10:
             {
                 MultiWordFloat r = naturalLog(ref a, n, v.baseCoefficient, v.baseExponent);
@@ -2235,6 +2256,11 @@ internal static class MultiPrecisionElementary
                 {
                     MultiWordFloat ln10 = ln10Float(ref a, n);
                     r = divideFloats(ref a, n, r, ln10);
+                }
+                else if (v.kind == EvaluationKind.Log2)
+                {
+                    MultiWordFloat ln2 = ln2Float(ref a, n);
+                    r = divideFloats(ref a, n, r, ln2);
                 }
                 r.negative = false;
                 return r;
@@ -2662,6 +2688,56 @@ internal static class MultiPrecisionElementary
         return evaluateWithRisingPrecision(isBelowOne(c, e), NO_NEAR, in v);
     }
 
+    /// <summary>multiPrecisionExp2_128 returns 2^x, for a finite x that is not a whole number,
+    /// with |x| &lt; 10^6 (Go's expBaseDec with base 2, whose whole numbers are pown). 2^(p/q)
+    /// for q > 1 is irrational.</summary>
+    internal static UnroundedResult multiPrecisionExp2_128(UnpackedDecimal x)
+    {
+        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        Evaluation v = new Evaluation(EvaluationKind.Exp2);
+        v.baseCoefficient = c;
+        v.baseExponent = e;
+        v.negative = x.negative;
+        return evaluateWithRisingPrecision(false, NO_NEAR, in v);
+    }
+
+    /// <summary>powerOfTwoExponent reports whether c * 10^e, c without trailing zeros, is 2^k,
+    /// and sets k.</summary>
+    private static bool powerOfTwoExponent(UInt128 c, long e, out long k)
+    {
+        k = 0;
+        if (e == 0 && c != 0 && (c & (c - 1)) == 0)
+        {
+            k = bitLengthUnsigned128(c) - 1;
+            return true;
+        }
+        if (e < 0 && -e <= 55) // 2^e = 5^-e * 10^e
+        {
+            UInt128 p = powerUnsigned128(5, (ulong)(-e), out bool ok);
+            if (ok && p == c)
+            {
+                k = e;
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /// <summary>multiPrecisionLog2_128 is Go's log2Dec, for a finite x above zero. Only a
+    /// power of two, 2^k, has a rational log2, k.</summary>
+    internal static UnroundedResult multiPrecisionLog2_128(UnpackedDecimal x)
+    {
+        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        if (powerOfTwoExponent(c, e, out long k))
+        {
+            return exactResult(k < 0, unsignedAbs(k), 0, 0);
+        }
+        Evaluation v = new Evaluation(EvaluationKind.Log2);
+        v.baseCoefficient = c;
+        v.baseExponent = e;
+        return evaluateWithRisingPrecision(isBelowOne(c, e), NO_NEAR, in v);
+    }
+
     /// <summary>multiPrecisionLogOnePlus128 returns ln(1 + x), log2(1 + x) or log10(1 + x)
     /// (base 0, 2 or 10), for a finite x above -1 and not zero. Not in Go. Only 1 + x = 2^k
     /// or 10^k gives a rational result, k; and 1 + x is then a short decimal.</summary>
@@ -2714,12 +2790,29 @@ internal static class MultiPrecisionElementary
         return evaluateWithRisingPrecision(x.negative, near, in v);
     }
 
-    /// <summary>multiPrecisionExpMinusOne128 returns e^x - 1, or 10^x - 1 when base10, for a
-    /// finite x other than zero with |x| &lt; 10^6. Not in Go. Only 10^k - 1 for an integer
-    /// k is rational.</summary>
-    internal static UnroundedResult multiPrecisionExpMinusOne128(UnpackedDecimal x, bool base10)
+    /// <summary>multiPrecisionExpMinusOne128 returns e^x - 1, 2^x - 1 or 10^x - 1 (base 0, 2
+    /// or 10), for a finite x other than zero with |x| &lt; 10^6 (Go's expm1Dec). Only 2^k - 1
+    /// and 10^k - 1 for an integer k are rational.</summary>
+    internal static UnroundedResult multiPrecisionExpMinusOne128(UnpackedDecimal x, long logBase)
     {
+        bool base10 = logBase == 10;
         UInt128 c = stripOperandTrailingZeros(x, out long e);
+        if (logBase == 2 && e >= 0)
+        {
+            // 2^k - 1, k = +-c * 10^e below 10^6 in size: exact when short enough. For k > 0 it
+            // is 2^k - 1, odd; for k < 0 it is -(1 - 2^k) = -(10^-k - 5^-k) * 10^k, ending in a 5.
+            long k = (long)(ulong)c * (long)p10lo((int)e);
+            if (!x.negative && k <= 127)
+            {
+                UInt128 p = UInt128.One << (int)k;
+                return exactResult(false, p - UInt128.One, 0, 0);
+            }
+            if (x.negative && k <= 38)
+            {
+                UInt128 five = powerUnsigned128(5, (ulong)k, out _);
+                return exactResult(true, powerOfTen128(k) - five, -k, 0);
+            }
+        }
         if (base10 && e >= 0)
         {
             long k = (long)(ulong)c * (long)p10lo((int)e); // 0 < |k| < 10^6
@@ -2743,7 +2836,7 @@ internal static class MultiPrecisionElementary
         // The number a result just above or below is: x for a tiny x (base e), else 1 (b^x - 1
         // for a large negative x is -1 and a little).
         UnpackedDecimal near = NO_NEAR;
-        if (!base10 && isBelowOne(c, e))
+        if (logBase == 0 && isBelowOne(c, e))
         {
             near = unpacked(UnpackedKind.Finite, false, c, e);
         }
@@ -2751,7 +2844,7 @@ internal static class MultiPrecisionElementary
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.negative = x.negative;
-        v.logBase = base10 ? 10 : 0;
+        v.logBase = logBase;
         v.operandBitsAbove = operandBitsAbove(c, e);
         return evaluateWithRisingPrecision(x.negative, near, in v);
     }
@@ -2826,6 +2919,14 @@ internal static class MultiPrecisionElementary
             }
         }
         return v;
+    }
+
+    /// <summary>multiPrecisionPreferredPowerExponent returns floor(y * q), the preferred
+    /// exponent of an exact pow(x, y) or powr(x, y) for q = Q(x) (IEEE 754-2019 9.2.2), for a
+    /// finite y; beyond +-2^24 it is +-2^24 or so, past every exponent.</summary>
+    internal static long multiPrecisionPreferredPowerExponent(UnpackedDecimal y, long q)
+    {
+        return preferredPowerExponent(y, q);
     }
 
     /// <summary>multiPrecisionPow128 is Go's powDec, from the point where x is finite and

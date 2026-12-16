@@ -144,6 +144,24 @@ public static class RoundingExtensions
     }
 
     /// <summary>
+    /// <c>1/sqrt(x)</c> (IEEE 754 <c>rSqrt</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 RSqrt(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128RSqrt.d128_rsqrt_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>sqrt(x^2 + y^2)</c> (IEEE 754 <c>hypot</c>), rounded in this direction. Correctly
+    /// rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Hypot(this Rounding r, Decimal128 x, Decimal128 y)
+    {
+        return new Decimal128(D128Hypot.d128_hypot_rnd(x.core, y.core, r.Core()));
+    }
+
+    /// <summary>
     /// <c>a * b + c</c> (fused multiply-add) with a single rounding in this direction.
     /// </summary>
     public static Decimal128 FusedMultiplyAdd(this Rounding r, Decimal128 a, Decimal128 b, Decimal128 addend)
@@ -176,6 +194,14 @@ public static class RoundingExtensions
     }
 
     /// <summary>
+    /// <c>2^x</c>, rounded in this direction. Correctly rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Exp2(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Exp.d128_exp2_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
     /// <c>ln x</c>, rounded in this direction. Correctly rounded in every rounding direction.
     /// </summary>
     public static Decimal128 Ln(this Rounding r, Decimal128 x)
@@ -189,6 +215,14 @@ public static class RoundingExtensions
     public static Decimal128 Log10(this Rounding r, Decimal128 x)
     {
         return new Decimal128(D128Log.d128_log10_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>log2 x</c>, rounded in this direction. Correctly rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Log2(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Log.d128_log2_rnd(x.core, r.Core()));
     }
 
     /// <summary>
@@ -234,12 +268,29 @@ public static class RoundingExtensions
     }
 
     /// <summary>
+    /// <c>2^x - 1</c>, rounded in this direction. Correctly rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Exp2M1(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128LogP1ExpM1.d128_exp2m1_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
     /// <c>x^exponent</c> for a decimal power <c>exponent</c> (IEEE 754 <c>pow</c>), rounded in this
     /// direction. Correctly rounded in every rounding direction.
     /// </summary>
     public static Decimal128 Pow(this Rounding r, Decimal128 x, Decimal128 y)
     {
         return new Decimal128(D128Pow.d128_pow_rnd(x.core, y.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>x^y</c> as <c>exp(y log(x))</c> (IEEE 754 <c>powr</c>), rounded in this direction.
+    /// Correctly rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Powr(this Rounding r, Decimal128 x, Decimal128 y)
+    {
+        return new Decimal128(D128Powr.d128_powr_rnd(x.core, y.core, r.Core()));
     }
 
     /// <summary>

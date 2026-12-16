@@ -1,11 +1,11 @@
 // IEEE 754-2019 Section 9.2 lnp1 = ln(1 + x), log2p1 = log2(1 + x), log10p1 = log10(1 + x),
-// expm1 = e^x - 1 and exp10m1 = 10^x - 1. A finite non-zero x is computed in fixed point
+// expm1 = e^x - 1, exp2m1 = 2^x - 1 and exp10m1 = 10^x - 1. A finite non-zero x is computed in fixed point
 // first (FixedPointElementary.cs, decimal128-c-libbid's method), which decides nearly every
 // result; the rest are computed in multiple precision to as many digits as the rounding
 // needs (MultiPrecisionElementary.cs, Go's math/decimal method). Either way the result is
 // rounded once: correctly rounded in every rounding direction.
 // The exact results are log2(1 + x) = k for 1 + x = 2^k, log10(1 + x) = k for 1 + x =
-// 10^k, and 10^k - 1 for an integer k.
+// 10^k, and 2^k - 1 and 10^k - 1 for an integer k when 34 digits hold them.
 
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Finalize;
@@ -21,6 +21,7 @@ internal static class D128LogP1ExpM1
 {
     private static readonly d128 D128_LOGP1_ONE = d128.d128_fromInt64(1);
     private static readonly d128 D128_EXP10M1_OVERFLOW = d128.d128_fromInt64(6200);
+    private static readonly d128 D128_EXP2M1_OVERFLOW = d128.d128_fromInt64(21000);
     private static readonly d128 D128_MINUS_ONE_MILLION = d128.d128_fromInt64(-1_000_000);
 
     private const int LOGP1_BASE_E = 0;
@@ -104,7 +105,7 @@ internal static class D128LogP1ExpM1
         return logP1Dispatch(x, LOGP1_BASE_10, rounding, ctxnull);
     }
 
-    // --- expm1 / exp10m1 ladders ---
+    // --- expm1 / exp2m1 / exp10m1 ladders ---
 
     public static d128 d128_expm1_tte(d128 x)
     {
@@ -132,6 +133,36 @@ internal static class D128LogP1ExpM1
         {
             if (d128.d128_isZER(x)) { return x; }                    // expm1(±0) = ±0
             return expM1FNZ(x, rounding, ctxnull);
+        }
+        return expM1NonFinite(x, ctxnull);
+    }
+
+    public static d128 d128_exp2m1_tte(d128 x)
+    {
+        return d128_exp2m1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
+    }
+    public static d128 d128_exp2m1_rnd(d128 x, Round rnd)
+    {
+        return d128_exp2m1_rnd_ctxnull(x, rnd, null);
+    }
+    public static d128 d128_exp2m1_ctx(d128 x, context ctx)
+    {
+        return d128_exp2m1_rnd_ctxnull(x, ctx.round, ctx);
+    }
+    public static d128 d128_exp2m1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    {
+        if (rounding == Round.ROUND_05_UP)
+        {
+            // Cold route: toward zero, then fix the last digit (Round05Up.cs).
+            context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
+            d128 t = d128_exp2m1_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
+            return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
+        }
+        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        if (d128.d128_isFIN(x))
+        {
+            if (d128.d128_isZER(x)) { return x; }                    // exp2m1(±0) = ±0
+            return exp2M1FNZ(x, rounding, ctxnull);
         }
         return expM1NonFinite(x, ctxnull);
     }
@@ -221,14 +252,14 @@ internal static class D128LogP1ExpM1
         {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull);
         }
-        if (fixedPointExpMinusOne(x, false, rounding, ctxnull, out d128 r))
+        if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_E, rounding, ctxnull, out d128 r))
         {
             return r;
         }
         // x <= -10^6 is -1 and a little: the multiple-precision path says so without the
         // exponential.
         d128 t = (d128.d128_sciExp(x) >= 6) ? D128_MINUS_ONE_MILLION : x;
-        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), false), rounding, ctxnull);
+        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_E), rounding, ctxnull);
     }
 
     // 10^x - 1 for a finite non-zero x.
@@ -238,12 +269,28 @@ internal static class D128LogP1ExpM1
         {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 6200
         }
-        if (fixedPointExpMinusOne(x, true, rounding, ctxnull, out d128 r))
+        if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_10, rounding, ctxnull, out d128 r))
         {
             return r;
         }
         // x <= -10^6 is -1 and a little, as for x = -10^6.
         d128 t = (d128.d128_sciExp(x) >= 6) ? D128_MINUS_ONE_MILLION : x;
-        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), true), rounding, ctxnull);
+        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_10), rounding, ctxnull);
+    }
+
+    // 2^x - 1 for a finite non-zero x.
+    private static d128 exp2M1FNZ(d128 x, Round rounding, context? ctxnull)
+    {
+        if (!d128.d128_signFlag(x) && (cmpMagFnzFnz(x, D128_EXP2M1_OVERFLOW) > 0))
+        {
+            return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 21000: 2^x > 10^6321
+        }
+        if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_2, rounding, ctxnull, out d128 r))
+        {
+            return r;
+        }
+        // x <= -10^6 is -1 and a little, as for x = -10^6.
+        d128 t = (d128.d128_sciExp(x) >= 6) ? D128_MINUS_ONE_MILLION : x;
+        return roundUnroundedResult_ctxnull(multiPrecisionExpMinusOne128(unpackedFromD128(t), LOGP1_BASE_2), rounding, ctxnull);
     }
 }

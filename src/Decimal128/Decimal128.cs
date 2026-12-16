@@ -605,6 +605,16 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// </summary>
     public Decimal128 Sqrt() => new Decimal128(D128Sqrt.d128_sqrt_tte(core));
     /// <summary>
+    /// The reciprocal of the square root (<c>1/sqrt(x)</c>), rounded ties-to-even (IEEE 754
+    /// <c>rSqrt</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 RSqrt() => new Decimal128(D128RSqrt.d128_rsqrt_tte(core));
+    /// <summary>
+    /// <c>sqrt(this^2 + y^2)</c> without intermediate overflow or underflow, rounded ties-to-even
+    /// (IEEE 754 <c>hypot</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Hypot(Decimal128 y) => new Decimal128(D128Hypot.d128_hypot_tte(core, y.core));
+    /// <summary>
     /// This value squared (<c>this * this</c>), rounded ties-to-even.
     /// </summary>
     public Decimal128 Square() => new Decimal128(D128ArithMul.d128_square_tte(core));
@@ -623,6 +633,11 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// </summary>
     public Decimal128 Exp10() => new Decimal128(D128Exp.d128_exp10_tte(core));
     /// <summary>
+    /// 2 raised to this value (<c>2^x</c>), rounded ties-to-even (IEEE 754 <c>exp2</c>). Correctly
+    /// rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Exp2() => new Decimal128(D128Exp.d128_exp2_tte(core));
+    /// <summary>
     /// The natural logarithm (<c>ln x</c>), rounded ties-to-even. Correctly rounded in every
     /// rounding direction.
     /// </summary>
@@ -632,6 +647,11 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// rounding direction.
     /// </summary>
     public Decimal128 Log10() => new Decimal128(D128Log.d128_log10_tte(core));
+    /// <summary>
+    /// The base-2 logarithm (<c>log2 x</c>), rounded ties-to-even (IEEE 754 <c>log2</c>). Correctly
+    /// rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Log2() => new Decimal128(D128Log.d128_log2_tte(core));
     /// <summary>
     /// The natural logarithm of one plus this value (<c>ln(1 + x)</c>), accurate for x near 0 where
     /// computing <c>Ln</c> of <c>1 + x</c> would lose digits, rounded ties-to-even (IEEE 754
@@ -660,11 +680,23 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// </summary>
     public Decimal128 Exp10M1() => new Decimal128(D128LogP1ExpM1.d128_exp10m1_tte(core));
     /// <summary>
+    /// 2 raised to this value, minus one (<c>2^x - 1</c>), rounded ties-to-even (IEEE 754
+    /// <c>exp2m1</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Exp2M1() => new Decimal128(D128LogP1ExpM1.d128_exp2m1_tte(core));
+    /// <summary>
     /// This value raised to the decimal power <c>exponent</c> (<c>this^exponent</c>), rounded
     /// ties-to-even (IEEE 754 <c>pow</c>). A negative base with a non-integer exponent yields NaN
     /// (<c>InvalidOperation</c>). Correctly rounded in every rounding direction.
     /// </summary>
     public Decimal128 Pow(Decimal128 exponent) => new Decimal128(D128Pow.d128_pow_tte(core, exponent.core));
+    /// <summary>
+    /// This value raised to the decimal power <c>exponent</c> as <c>exp(exponent * log(this))</c>,
+    /// rounded ties-to-even (IEEE 754 <c>powr</c>). A negative base, <c>powr(0, 0)</c>,
+    /// <c>powr(inf, 0)</c> and <c>powr(1, inf)</c> yield NaN (<c>InvalidOperation</c>). Correctly
+    /// rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Powr(Decimal128 exponent) => new Decimal128(D128Powr.d128_powr_tte(core, exponent.core));
     /// <summary>
     /// This value raised to the integer power <c>n</c> (<c>this^n</c>), rounded ties-to-even (IEEE
     /// 754 <c>pown</c>). Correctly rounded in every rounding direction.

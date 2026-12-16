@@ -69,7 +69,7 @@ internal static class U256Sqrt
     // `x >= floor(sqrtR)`), then it descends until it stops decreasing. A
     // bidirectional +/-1 pin makes the exact-floor guarantee independent of any
     // seed/rounding edge case.
-    private static U256 isqrtFloor(U256 r)
+    internal static U256 isqrtFloor(U256 r)
     {
         U256 one = U256.one();
         U256 seed = u256FromU128(u128FromDouble(Math.Sqrt(u256ToFloorDouble(r))));
