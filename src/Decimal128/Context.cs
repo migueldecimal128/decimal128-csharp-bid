@@ -259,6 +259,132 @@ public class Context
     }
 
     /// <summary>
+    /// <c>sin x</c> (IEEE 754 <c>sin</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 Sin(Decimal128 x)
+    {
+        return new Decimal128(D128Trig.d128_sin_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>cos x</c> (IEEE 754 <c>cos</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 Cos(Decimal128 x)
+    {
+        return new Decimal128(D128Trig.d128_cos_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>tan x</c> (IEEE 754 <c>tan</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 Tan(Decimal128 x)
+    {
+        return new Decimal128(D128Trig.d128_tan_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>sin(pi x)</c> (IEEE 754 <c>sinPi</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 SinPi(Decimal128 x)
+    {
+        return new Decimal128(D128TrigPi.d128_sinPi_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>cos(pi x)</c> (IEEE 754 <c>cosPi</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 CosPi(Decimal128 x)
+    {
+        return new Decimal128(D128TrigPi.d128_cosPi_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>tan(pi x)</c> (IEEE 754 <c>tanPi</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 TanPi(Decimal128 x)
+    {
+        return new Decimal128(D128TrigPi.d128_tanPi_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>asin x</c> (IEEE 754 <c>asin</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 Asin(Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_asin_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>acos x</c> (IEEE 754 <c>acos</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 Acos(Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_acos_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>atan x</c> (IEEE 754 <c>atan</c>), flag-tracked. Correctly rounded in every rounding
+    /// direction.
+    /// </summary>
+    public Decimal128 Atan(Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atan_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>asin(x) / pi</c> (IEEE 754 <c>asinPi</c>), flag-tracked. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public Decimal128 AsinPi(Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_asinPi_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>acos(x) / pi</c> (IEEE 754 <c>acosPi</c>), flag-tracked. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public Decimal128 AcosPi(Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_acosPi_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>atan(x) / pi</c> (IEEE 754 <c>atanPi</c>), flag-tracked. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public Decimal128 AtanPi(Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atanPi_ctx(x.core, core));
+    }
+
+    /// <summary>
+    /// <c>atan2(y, x)</c> (IEEE 754 <c>atan2</c>), the angle of the point (x, y) in radians,
+    /// flag-tracked. Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Atan2(Decimal128 y, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atan2_ctx(y.core, x.core, core));
+    }
+
+    /// <summary>
+    /// <c>atan2(y, x) / pi</c> (IEEE 754 <c>atan2Pi</c>), the angle of the point (x, y) in
+    /// half-revolutions, flag-tracked. Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Atan2Pi(Decimal128 y, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atan2Pi_ctx(y.core, x.core, core));
+    }
+
+    /// <summary>
     /// <c>e^x</c>, flag-tracked through this context. Correctly rounded in every rounding
     /// direction.
     /// </summary>

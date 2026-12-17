@@ -132,6 +132,24 @@ internal static class FixedPointExpLog
         return new FixedThreeWords(r3, tl, th);
     }
 
+    /// <summary>The high 192 bits of a * a (the C's f3_sqr).</summary>
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static FixedThreeWords fixedSquare(FixedThreeWords a)
+    {
+        // The products of two different words, doubled, and the squares of the words.
+        ulong th = mul64(a.w0, a.w1, out ulong c1);
+        th = multiplyAdd(a.w0, a.w2, th, 0, out ulong c2);
+        ulong c4 = multiplyAdd(a.w1, a.w2, th, 0, out ulong c3);
+        ulong s0h = mul64(a.w0, a.w0, out _);
+        ulong s1h = mul64(a.w1, a.w1, out ulong s1l);
+        ulong s2h = mul64(a.w2, a.w2, out ulong s2l);
+        add64(c1 << 1, s0h, 0, out ulong c);
+        add64((c2 << 1) | (c1 >> 63), s1l, c, out c);
+        ulong r0 = add64((c3 << 1) | (c2 >> 63), s1h, c, out c);
+        ulong r1 = add64((c4 << 1) | (c3 >> 63), s2l, c, out c);
+        return new FixedThreeWords(r0, r1, s2h + (c4 >> 63) + c);
+    }
+
     /// <summary>The high 128 bits of a * b.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static UInt128 multiplyHigh128(UInt128 a, UInt128 b)

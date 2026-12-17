@@ -372,4 +372,130 @@ public static class RoundingExtensions
     {
         return new Decimal128(D128Hyperbolic.d128_atanh_rnd(x.core, r.Core()));
     }
+
+    /// <summary>
+    /// <c>sin x</c> (IEEE 754 <c>sin</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Sin(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Trig.d128_sin_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>cos x</c> (IEEE 754 <c>cos</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Cos(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Trig.d128_cos_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>tan x</c> (IEEE 754 <c>tan</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Tan(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Trig.d128_tan_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>sin(pi x)</c> (IEEE 754 <c>sinPi</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 SinPi(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128TrigPi.d128_sinPi_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>cos(pi x)</c> (IEEE 754 <c>cosPi</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 CosPi(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128TrigPi.d128_cosPi_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>tan(pi x)</c> (IEEE 754 <c>tanPi</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 TanPi(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128TrigPi.d128_tanPi_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>asin x</c> (IEEE 754 <c>asin</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Asin(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_asin_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>acos x</c> (IEEE 754 <c>acos</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Acos(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_acos_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>atan x</c> (IEEE 754 <c>atan</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Atan(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atan_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>asin(x) / pi</c> (IEEE 754 <c>asinPi</c>), rounded in this direction. Correctly rounded
+    /// in every rounding direction.
+    /// </summary>
+    public static Decimal128 AsinPi(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_asinPi_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>acos(x) / pi</c> (IEEE 754 <c>acosPi</c>), rounded in this direction. Correctly rounded
+    /// in every rounding direction.
+    /// </summary>
+    public static Decimal128 AcosPi(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_acosPi_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>atan(x) / pi</c> (IEEE 754 <c>atanPi</c>), rounded in this direction. Correctly rounded
+    /// in every rounding direction.
+    /// </summary>
+    public static Decimal128 AtanPi(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atanPi_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>atan2(y, x)</c> (IEEE 754 <c>atan2</c>), the angle of the point (x, y) in radians,
+    /// rounded in this direction. Correctly rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Atan2(this Rounding r, Decimal128 y, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atan2_rnd(y.core, x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>atan2(y, x) / pi</c> (IEEE 754 <c>atan2Pi</c>), the angle of the point (x, y) in
+    /// half-revolutions, rounded in this direction. Correctly rounded in every rounding direction.
+    /// </summary>
+    public static Decimal128 Atan2Pi(this Rounding r, Decimal128 y, Decimal128 x)
+    {
+        return new Decimal128(D128InverseTrig.d128_atan2Pi_rnd(y.core, x.core, r.Core()));
+    }
 }

@@ -1,7 +1,8 @@
 // The wide-precision kernel: binary floating point of 6, then 12, 64-bit words, for the results
-// the fixed-point paths cannot decide. Slow, simple and right: exp, ln, the rounding test and the
-// hyperbolic functions; the trig functions follow with their own step. Each operation is right to
-// a few last bits; WIDE_SAFE leaves 80 bits for all of them.
+// the fixed-point paths cannot decide. Slow, simple and right: exp, ln, the rounding test, the
+// hyperbolic functions, the trig functions and the inverse trig functions (angle), to which the
+// half-revolution forms are added. Each operation is right to a few last bits; WIDE_SAFE leaves
+// 80 bits for all of them.
 //
 // Ported from decimal128-c (core/src/WidePrecisionKernel.c, core/src/WidePrecisionKernelBody.h
 // and core/include/WidePrecisionKernel.h), which ported it from decimal128-c-libbid 648b420
@@ -12,6 +13,7 @@
 // functions' names, and WidePrecisionKernel takes 6 words, then 12.
 
 using static Decimal128.Internal.Finalize;
+using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.WidePrecisionTables;
@@ -28,6 +30,30 @@ internal enum WideHyperbolic
     WIDE_ATANH
 }
 
+/// <summary>The half-revolution kernels: sin, cos, tan and cot of pi g, for g in (0, 1/4] after
+/// the exact reduction of D128TrigPi.cs.</summary>
+internal enum WideTrigPi
+{
+    WIDE_SIN_PI,
+    WIDE_COS_PI,
+    WIDE_TAN_PI,
+    WIDE_COT_PI
+}
+
+internal enum WideTrig
+{
+    WIDE_SIN,
+    WIDE_COS,
+    WIDE_TAN
+}
+
+internal enum WideArc
+{
+    WIDE_ATAN2,
+    WIDE_ASIN,
+    WIDE_ACOS
+}
+
 internal static class WidePrecisionKernel
 {
     /// <summary>fn of x = (-1)^neg c 10^q, correctly rounded, with every flag. |x| below 10^5
@@ -41,6 +67,61 @@ internal static class WidePrecisionKernel
             return r;
         }
         if (WidePrecisionKernel<WideWords12>.hyperbolic(fn, neg, c, q, rounding, ctxnull, out r))
+        {
+            return r;
+        }
+        verify("12 words round every result", false);
+        return d128.D128_QNAN0;
+    }
+
+    /// <summary>fn of pi g, g = n 10^-k / 2^a (n nonzero, k at least 1, a 0 or 1) in (0, 1/4],
+    /// with the sign neg, correctly rounded, with every flag. Never an exact result
+    /// (D128TrigPi.cs takes those), and for cos, g at least 10^-18 (D128TrigPi.cs nudges 1 below
+    /// that).</summary>
+    internal static d128 widePrecisionTrigPi(WideTrigPi fn, bool neg, UInt128 n, int k, int a, Round rounding,
+                                             context? ctxnull)
+    {
+        if (WidePrecisionKernel<WideWords6>.trigPi(fn, neg, n, k, a, rounding, ctxnull, out d128 r))
+        {
+            return r;
+        }
+        if (WidePrecisionKernel<WideWords12>.trigPi(fn, neg, n, k, a, rounding, ctxnull, out r))
+        {
+            return r;
+        }
+        verify("12 words round every result", false);
+        return d128.D128_QNAN0;
+    }
+
+    /// <summary>sin, cos or tan of x = (-1)^xneg c 10^q, c nonzero and |x| at least 10^-21,
+    /// correctly rounded, with every flag.</summary>
+    internal static d128 widePrecisionTrig(WideTrig fn, bool xneg, UInt128 c, int q, Round rounding, context? ctxnull)
+    {
+        if (WidePrecisionKernel<WideWords6>.trig(fn, xneg, c, q, rounding, ctxnull, out d128 r))
+        {
+            return r;
+        }
+        if (WidePrecisionKernel<WideWords12>.trig(fn, xneg, c, q, rounding, ctxnull, out r))
+        {
+            return r;
+        }
+        verify("12 words round every result", false);
+        return d128.D128_QNAN0;
+    }
+
+    /// <summary>The angle of the point (x, y), x = (-1)^left xc 10^xq and y = yc 10^yq, in
+    /// radians, or in half-revolutions if pi, with the sign neg, correctly rounded, with every
+    /// flag: atan2 (atan is atan2(y, 1)); for asin, y = c 10^q is the argument and x the root of 1
+    /// - y^2; for acos, x is |argument| and y the root of 1 - x^2. Not both of x and y are 0; asin
+    /// and acos of an argument below 1 in magnitude; never an exact result.</summary>
+    internal static d128 widePrecisionAngle(WideArc fn, bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc,
+                                            int xq, Round rounding, context? ctxnull)
+    {
+        if (WidePrecisionKernel<WideWords6>.angle(fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull, out d128 r))
+        {
+            return r;
+        }
+        if (WidePrecisionKernel<WideWords12>.angle(fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull, out r))
         {
             return r;
         }
@@ -215,5 +296,174 @@ internal abstract class WidePrecisionKernel<TWords> : WidePrecisionArithmetic<TW
         }
         v.neg = neg;
         return round(v, safe, rounding, ctxnull, out result);
+    }
+
+    /// <summary>sin a, for 0 &lt;= a &lt;= pi/2</summary>
+    private static WideFloat<TWords> sin(WideFloat<TWords> a)
+    {
+        WideFloat<TWords> q = mul(a, a), s = of(1);
+        for (int n = 12 * BN + 12; n >= 1; n--)
+        {
+            s = sub(of(1), divw(mul(q, s), (ulong)(2 * n * (2 * n + 1))));
+        }
+        return mul(a, s);
+    }
+
+    /// <summary>fn of pi g, g = n 10^-k / 2^a in (0, 1/4]: sin pi g, and cos pi g as sin pi (1/2
+    /// - g).</summary>
+    internal static bool trigPi(WideTrigPi fn, bool neg, UInt128 n, int k, int a, Round rounding, context? ctxnull,
+                                out d128 result)
+    {
+        WideFloat<TWords> g = scale(pow10(of128(n), -k), -a), pi = load(WIDE_PI, 2);
+        WideFloat<TWords> sn = sin(mul(pi, g)), v = sn;
+        if (fn != WideTrigPi.WIDE_SIN_PI)
+        {
+            WideFloat<TWords> cs = sin(mul(pi, sub(scale(of(1), -1), g)));
+            v = (fn == WideTrigPi.WIDE_COS_PI) ? cs : (fn == WideTrigPi.WIDE_TAN_PI) ? div(sn, cs) : div(cs, sn);
+        }
+        v.neg = neg;
+        return round(v, WIDE_SAFE, rounding, ctxnull, out result);
+    }
+
+    /// <summary>x / pi, plus 1/2 if asked, is k + f. Returns f's distance to the nearest integer,
+    /// whether k is odd, whether f is above 1/2, and 1/2 less that distance. |x| = c 10^q at least
+    /// 10^-21. The 7 words beyond BN cover 126 bits that a distance can lose, 70 for a small x, and
+    /// c's 113.</summary>
+    private static WideFloat<TWords> turns(UInt128 c, int q, bool plusHalf, out bool odd, out bool above,
+                                           out WideFloat<TWords> toHalf)
+    {
+        Span<ulong> w = stackalloc ulong[WIDE_INV_PI_WORDS + 2];
+        Span<ulong> cw = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
+        int n = BN + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
+        wordsMultiply(w, WIDE_INV_PI.Slice(WIDE_INV_PI_WORDS - n), n, cw, 2);
+        for (; q < 0; q += 19)
+        {
+            ulong t = p10lo((q > -19) ? -q : 19), r = 0;
+            for (int i = n + 1; i >= 0; i--)
+            {
+                w[i] = MultiPrecisionElementary.divide128By64(r, w[i], t, out r);
+            }
+            if (q > -19)
+            {
+                break;
+            }
+        }
+        for (; q > 0; q -= 19) // only the lowest word of the integer is kept
+        {
+            ulong t = p10lo((q < 19) ? q : 19), carry = 0;
+            for (int i = 0; i <= n; i++)
+            {
+                ulong hi = mul64(w[i], t, out ulong lo);
+                w[i] = add64(lo, carry, 0, out ulong cy);
+                carry = hi + cy;
+            }
+        }
+        if (plusHalf)
+        {
+            w[n - 1] = add64(w[n - 1], 1UL << 63, 0, out ulong cy);
+            w[n] += cy;
+        }
+        odd = (w[n] & 1) != 0;
+        above = (w[n - 1] >> 63) != 0;
+        if (above)
+        {
+            wordsNegate(w, n);
+        }
+        WideFloat<TWords> d = norm(w, n, 0, false);
+        wordsNegate(w, n);
+        w[n - 1] ^= 1UL << 63;
+        toHalf = norm(w, n, 0, false);
+        return d;
+    }
+
+    /// <summary>sin, cos or tan of x = (-1)^xneg c 10^q: decimal128-c-libbid's trig.</summary>
+    internal static bool trig(WideTrig fn, bool xneg, UInt128 c, int q, Round rounding, context? ctxnull,
+                              out d128 result)
+    {
+        WideFloat<TWords> pi = load(WIDE_PI, 2);
+        WideFloat<TWords> v = sin(mul(pi, turns(c, q, fn == WideTrig.WIDE_COS, out bool odd, out bool above,
+                                                out WideFloat<TWords> toHalf)));
+        if (fn == WideTrig.WIDE_TAN)
+        {
+            v = div(v, sin(mul(pi, toHalf)));
+        }
+        v.neg = (fn == WideTrig.WIDE_SIN) ? (xneg != odd) : (fn == WideTrig.WIDE_COS) ? odd : (xneg != above);
+        return round(v, WIDE_SAFE, rounding, ctxnull, out result);
+    }
+
+    /// <summary>atan t, for 0 &lt;= t &lt;= 1: y + atan((t cos y - sin y) / (cos y + t sin y)), y =
+    /// atan t in double. A t below 2^-64 BN is its own arctangent to more than BN words (atan t = t
+    /// - t^3/3 + ...).</summary>
+    private static WideFloat<TWords> atan(WideFloat<TWords> t)
+    {
+        if (isZero(t) || (t.e < -64 * BN))
+        {
+            return t;
+        }
+        WideFloat<TWords> y = ofDouble(Math.Atan(toDouble(t)));
+        if (!isZero(y))
+        {
+            WideFloat<TWords> sn = sin(y), cs = sin(sub(load(WIDE_PI, 1), y));
+            t = div(sub(mul(t, cs), sn), add(cs, mul(t, sn)));
+        }
+        if (isZero(t))
+        {
+            return y;
+        }
+        WideFloat<TWords> q = mul(t, t), s = of(0); // t is below 2^-45
+        for (int n = 64 * BN / (-2 * t.e) + 2; n >= 0; n--)
+        {
+            s = sub(divw(of(1), (ulong)(2 * n + 1)), mul(q, s));
+        }
+        return add(y, mul(t, s));
+    }
+
+    /// <summary>The angle of the point (xc 10^xq, yc 10^yq), or of (-xc 10^xq, yc 10^yq) if left,
+    /// in radians, or divided by pi if pi. Not both are 0. For asin and acos, where one of them is
+    /// at most 1 (the other's c and q are not used), the other is the root of 1 less its square,
+    /// which is exact for an argument near 1.</summary>
+    internal static bool angle(WideArc fn, bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc, int xq,
+                               Round rounding, context? ctxnull, out d128 result)
+    {
+        WideFloat<TWords> y = pow10(of128(yc), yq), x = pow10(of128(xc), xq), one = of(1);
+        if (fn != WideArc.WIDE_ATAN2)
+        {
+            WideFloat<TWords> a = (fn == WideArc.WIDE_ASIN) ? y : x;
+            UInt128 c = (fn == WideArc.WIDE_ASIN) ? yc : xc;
+            int q = (fn == WideArc.WIDE_ASIN) ? yq : xq;
+            WideFloat<TWords> less = sub(one, a);
+            if ((q <= 0) && (q >= -34))
+            {
+                less = pow10(of128(fixedTen(-q) - c), q); // exact, near 1
+            }
+            WideFloat<TWords> root = sqrt(mul(less, add(one, a)));
+            if (fn == WideArc.WIDE_ASIN)
+            {
+                x = root;
+            }
+            else
+            {
+                y = root;
+            }
+        }
+        WideFloat<TWords> d = sub(x, y), v, half = load(WIDE_PI, 1);
+        if (d.neg)
+        {
+            v = sub(half, atan(div(x, y)));
+        }
+        else
+        {
+            v = atan(div(y, x));
+        }
+        if (left)
+        {
+            v = sub(load(WIDE_PI, 2), v);
+        }
+        if (pi)
+        {
+            v = div(v, load(WIDE_PI, 2));
+        }
+        v.neg = neg;
+        return round(v, WIDE_SAFE, rounding, ctxnull, out result);
     }
 }
