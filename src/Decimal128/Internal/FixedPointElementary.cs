@@ -48,9 +48,9 @@ internal static class FixedPointElementary
     /// <summary>m / 2^sh (m has n words, at most 9, sh at least 192) as its 34 digits z *
     /// 10^(guess - 33), guess being the power of ten of the first digit, tried and corrected
     /// up to three times, and whether the fraction after z is above a half. False when the
-    /// fraction is within 2^-window of 0 or of a half, so that the error might change the
-    /// rounding (the C's fixedDecimal).</summary>
-    private static bool fixedDecimal(ReadOnlySpan<ulong> m, int n, int sh, ref int guess, int window,
+    /// fraction is within 2^-window (window at most 256) of 0 or of a half, so that an error
+    /// below that might change the rounding (the C's fixedDecimal).</summary>
+    internal static bool fixedDecimal(ReadOnlySpan<ulong> m, int n, int sh, ref int guess, int window,
                                      out UInt128 zOut, out bool aboveHalf)
     {
         zOut = UInt128.Zero;
@@ -109,16 +109,17 @@ internal static class FixedPointElementary
 
     /// <summary>z * 10^e10 and a fraction after it that is neither 0 nor a half,
     /// rounded.</summary>
-    private static d128 roundFixed(bool neg, UInt128 z, bool aboveHalf, int e10, Round rounding, context? ctxnull)
+    internal static d128 roundFixed(bool neg, UInt128 z, bool aboveHalf, int e10, Round rounding, context? ctxnull)
     {
         return finalize_128_ctxnull(neg, e10, new U128(z), aboveHalf ? Residue.GT_HALF : Residue.LT_HALF, rounding,
                                     ctxnull);
     }
 
-    /// <summary>A result very slightly above (or, when !above, below) c * 10^q in magnitude,
-    /// by less than a tenth of a unit in the 34th digit: d128bid_nudge (decimal128-c-libbid
-    /// src/bid_wide.c).</summary>
-    private static d128 fixedNudge(bool neg, UInt128 c, int q, bool above, Round rounding, context? ctxnull)
+    /// <summary>A result very slightly above (or, when !above, below) c * 10^q in magnitude, c
+    /// nonzero, by less than a tenth of a unit in the 34th digit, rounded (inexact): for an
+    /// f(x) that differs from x, or from 1, by far less than that. d128bid_nudge
+    /// (decimal128-c-libbid src/bid_wide.c).</summary>
+    internal static d128 fixedNudge(bool neg, UInt128 c, int q, bool above, Round rounding, context? ctxnull)
     {
         int pad = 34 - digitLen_u128((ulong)c, (ulong)(c >> 64));
         c *= fixedTen(pad); // c * 10^pad < 10^34, so it does not overflow

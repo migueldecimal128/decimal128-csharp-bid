@@ -715,6 +715,39 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// </summary>
     public Decimal128 Compound(int n) => new Decimal128(D128Compound.d128_compound_tte(core, n));
     /// <summary>
+    /// The hyperbolic sine of this value (<c>sinh x</c>), rounded ties-to-even (IEEE 754
+    /// <c>sinh</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Sinh() => new Decimal128(D128Hyperbolic.d128_sinh_tte(core));
+    /// <summary>
+    /// The hyperbolic cosine of this value (<c>cosh x</c>), rounded ties-to-even (IEEE 754
+    /// <c>cosh</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Cosh() => new Decimal128(D128Hyperbolic.d128_cosh_tte(core));
+    /// <summary>
+    /// The hyperbolic tangent of this value (<c>tanh x</c>), rounded ties-to-even (IEEE 754
+    /// <c>tanh</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Tanh() => new Decimal128(D128Hyperbolic.d128_tanh_tte(core));
+    /// <summary>
+    /// The inverse hyperbolic sine of this value (<c>asinh x</c>), rounded ties-to-even (IEEE 754
+    /// <c>asinh</c>). Correctly rounded in every rounding direction.
+    /// </summary>
+    public Decimal128 Asinh() => new Decimal128(D128Hyperbolic.d128_asinh_tte(core));
+    /// <summary>
+    /// The inverse hyperbolic cosine of this value (<c>acosh x</c>), rounded ties-to-even (IEEE 754
+    /// <c>acosh</c>). An argument below 1 yields NaN (<c>InvalidOperation</c>). Correctly rounded
+    /// in every rounding direction.
+    /// </summary>
+    public Decimal128 Acosh() => new Decimal128(D128Hyperbolic.d128_acosh_tte(core));
+    /// <summary>
+    /// The inverse hyperbolic tangent of this value (<c>atanh x</c>), rounded ties-to-even (IEEE
+    /// 754 <c>atanh</c>). An argument of magnitude above 1 yields NaN (<c>InvalidOperation</c>);
+    /// <c>atanh(+-1)</c> is <c>+-inf</c> (<c>DivisionByZero</c>). Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public Decimal128 Atanh() => new Decimal128(D128Hyperbolic.d128_atanh_tte(core));
+    /// <summary>
     /// The truncating remainder of <c>this / other</c> -- quotient truncated toward zero (fmod
     /// / C <c>%</c> semantics).
     /// </summary>

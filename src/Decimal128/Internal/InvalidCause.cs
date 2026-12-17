@@ -27,5 +27,6 @@ internal enum InvalidCause : int
     CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT,
     CAUSE_ROOTN_BAD_ARGS,
     CAUSE_COMPOUND_X_LT_NEG_ONE,
+    CAUSE_OUTSIDE_DOMAIN, // e.g. acosh(0.5), atanh(2)
     CAUSE_OTHER
 }

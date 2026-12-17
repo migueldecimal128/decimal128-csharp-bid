@@ -318,4 +318,58 @@ public static class RoundingExtensions
     {
         return new Decimal128(D128Compound.d128_compound_rnd(x.core, n, r.Core()));
     }
+
+    /// <summary>
+    /// <c>sinh x</c> (IEEE 754 <c>sinh</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Sinh(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Hyperbolic.d128_sinh_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>cosh x</c> (IEEE 754 <c>cosh</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Cosh(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Hyperbolic.d128_cosh_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>tanh x</c> (IEEE 754 <c>tanh</c>), rounded in this direction. Correctly rounded in every
+    /// rounding direction.
+    /// </summary>
+    public static Decimal128 Tanh(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Hyperbolic.d128_tanh_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>asinh x</c> (IEEE 754 <c>asinh</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 Asinh(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Hyperbolic.d128_asinh_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>acosh x</c> (IEEE 754 <c>acosh</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 Acosh(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Hyperbolic.d128_acosh_rnd(x.core, r.Core()));
+    }
+
+    /// <summary>
+    /// <c>atanh x</c> (IEEE 754 <c>atanh</c>), rounded in this direction. Correctly rounded in
+    /// every rounding direction.
+    /// </summary>
+    public static Decimal128 Atanh(this Rounding r, Decimal128 x)
+    {
+        return new Decimal128(D128Hyperbolic.d128_atanh_rnd(x.core, r.Core()));
+    }
 }
