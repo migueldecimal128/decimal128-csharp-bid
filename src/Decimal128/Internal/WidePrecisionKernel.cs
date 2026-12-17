@@ -155,7 +155,7 @@ internal abstract class WidePrecisionKernel<TWords> : WidePrecisionArithmetic<TW
         }
         for (int i = 0; i < 12; i++)
         {
-            s = mul(s, s);
+            s = sqr(s);
         }
         return scale(s, k);
     }
@@ -286,7 +286,7 @@ internal abstract class WidePrecisionKernel<TWords> : WidePrecisionArithmetic<TW
             else
             {
                 WideFloat<TWords> sq = (fn == WideHyperbolic.WIDE_ACOSH) ? mul(less, add(x, one))
-                                                                         : add(mul(x, x), one);
+                                                                         : add(sqr(x), one);
                 v = ln(add(x, sqrt(sq)));
             }
             if (v.e < 0)
@@ -301,7 +301,7 @@ internal abstract class WidePrecisionKernel<TWords> : WidePrecisionArithmetic<TW
     /// <summary>sin a, for 0 &lt;= a &lt;= pi/2</summary>
     private static WideFloat<TWords> sin(WideFloat<TWords> a)
     {
-        WideFloat<TWords> q = mul(a, a), s = of(1);
+        WideFloat<TWords> q = sqr(a), s = of(1);
         for (int n = 12 * BN + 12; n >= 1; n--)
         {
             s = sub(of(1), divw(mul(q, s), (ulong)(2 * n * (2 * n + 1))));
@@ -410,7 +410,7 @@ internal abstract class WidePrecisionKernel<TWords> : WidePrecisionArithmetic<TW
         {
             return y;
         }
-        WideFloat<TWords> q = mul(t, t), s = of(0); // t is below 2^-45
+        WideFloat<TWords> q = sqr(t), s = of(0); // t is below 2^-45
         for (int n = 64 * BN / (-2 * t.e) + 2; n >= 0; n--)
         {
             s = sub(divw(of(1), (ulong)(2 * n + 1)), mul(q, s));

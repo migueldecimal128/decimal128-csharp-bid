@@ -161,6 +161,15 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(p, 2 * BN, a.e + b.e, a.neg != b.neg);
     }
 
+    /// <summary>a^2, the same as mul(a, a): the exact square, normalized.</summary>
+    internal static WideFloat<TWords> sqr(WideFloat<TWords> a)
+    {
+        WideProduct product = default;
+        Span<ulong> p = ((Span<ulong>)product).Slice(0, 2 * BN);
+        wordsSquare(p, words(ref a), BN);
+        return norm(p, 2 * BN, 2 * a.e, false);
+    }
+
     internal static WideFloat<TWords> mulw(WideFloat<TWords> a, ulong m)
     {
         WideBuffer buffer = default;
@@ -313,7 +322,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
             {
                 r = mul(r, p);
             }
-            p = mul(p, p);
+            p = sqr(p);
         }
         return (j < 0) ? div(a, r) : mul(a, r);
     }
@@ -330,7 +339,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         WideFloat<TWords> r = ofDouble(1 / Math.Sqrt(toDouble(a)));
         for (int bits = 50; bits < 64 * BN; bits *= 2)
         {
-            WideFloat<TWords> t = sub(of(1), mul(a, mul(r, r)));
+            WideFloat<TWords> t = sub(of(1), mul(a, sqr(r)));
             r = add(r, scale(mul(r, t), -1));
         }
         return scale(mul(a, r), half);

@@ -477,7 +477,7 @@ internal static class FixedPointTrig
         // The series in x itself, each 4-word step within 2^-252 of it: R above 244, so the window
         // can be 130, as for the hyperbolic functions near 0. It must be that wide for a short x,
         // whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
-        Wf x = W.pow10(W.of128(c), q), x2 = W.mul(x, x), v;
+        Wf x = W.pow10(W.of128(c), q), x2 = W.sqr(x), v;
         switch (fn)
         {
             case WideTrig.WIDE_SIN:
@@ -747,7 +747,7 @@ internal static class FixedPointTrig
         // be exact in 34 digits (asin 6E-16 = 6E-16 + 3.6E-47 + ...). t below 10^-3: 13 terms leave out
         // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the window
         // 130.
-        Wf t = W.div(W.pow10(W.of128(yc), q), W.of128(xc)), t2 = W.mul(t, t), one = W.of(1), s;
+        Wf t = W.div(W.pow10(W.of128(yc), q), W.of128(xc)), t2 = W.sqr(t), one = W.of(1), s;
         if (asin) // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
         {
             s = one;

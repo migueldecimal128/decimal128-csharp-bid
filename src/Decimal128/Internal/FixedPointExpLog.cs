@@ -183,6 +183,38 @@ internal static class FixedPointExpLog
         }
     }
 
+    /// <summary>r[0 .. 2n] = a * a, as wordsMultiply(r, a, n, a, n) gives it: the products of
+    /// two different words once, doubled, then the squares of the words (the C's
+    /// words_sqr).</summary>
+    internal static void wordsSquare(Span<ulong> r, ReadOnlySpan<ulong> a, int n)
+    {
+        r.Slice(0, 2 * n).Clear();
+        for (int i = 0; i < n; i++)
+        {
+            ulong c = 0;
+            ulong ai = a[i];
+            for (int j = i + 1; j < n; j++)
+            {
+                c = multiplyAdd(ai, a[j], r[i + j], c, out ulong l);
+                r[i + j] = l;
+            }
+            r[i + n] = c;
+        }
+        ulong top = 0, cy = 0;
+        for (int i = 0; i < 2 * n; i++)
+        {
+            ulong w = r[i];
+            r[i] = (w << 1) | top;
+            top = w >> 63;
+        }
+        for (int i = 0; i < n; i++)
+        {
+            ulong sh = mul64(a[i], a[i], out ulong sl);
+            r[2 * i] = add64(r[2 * i], sl, cy, out cy);
+            r[2 * i + 1] = add64(r[2 * i + 1], sh, cy, out cy);
+        }
+    }
+
     /// <summary>r[0 .. n] = a[0 .. na] >> s</summary>
     internal static void wordsShiftRight(Span<ulong> r, int n, ReadOnlySpan<ulong> a, int na, int s)
     {
@@ -349,7 +381,7 @@ internal static class FixedPointExpLog
         {
             p = fixedAdd(fixedLoad(FIXED_FACT, n), fixedMultiply(p, s), out _);
         }
-        FixedThreeWords e = fixedAdd(s, fixedMultiply(fixedMultiply(s, s), p), out _);
+        FixedThreeWords e = fixedAdd(s, fixedMultiply(fixedSquare(s), p), out _);
         // Last bits of error, all told: e below 2.7, m below 4.5 (2^-192); a below 1.9, and
         // y below 6 (2^-188). Times 10^33, that is below 2^-75 of a unit in the last place.
         FixedThreeWords m = fixedLoad(EXP_T3, i3);
@@ -497,7 +529,7 @@ internal static class FixedPointExpLog
         {
             p = fixedSubtract(fixedLoad(FIXED_INV, n), fixedMultiply(p, z));
         }
-        FixedThreeWords l = fixedSubtract(z, fixedMultiply(fixedMultiply(z, z), p));
+        FixedThreeWords l = fixedSubtract(z, fixedMultiply(fixedSquare(z), p));
         addFraction(s, l.w0, l.w1, l.w2);
     }
 

@@ -184,7 +184,7 @@ internal static class FixedPointHyperbolic
     /// 1 + 8E-32 + 6.7E-64.</summary>
     private static bool nearZero(WideHyperbolic fn, bool neg, Wf x, Round rounding, context? ctxnull, out d128 result)
     {
-        Wf x2 = W.mul(x, x), v;
+        Wf x2 = W.sqr(x), v;
         switch (fn)
         {
             case WideHyperbolic.WIDE_SINH:
@@ -292,7 +292,7 @@ internal static class FixedPointHyperbolic
         }
         if (fn == WideHyperbolic.WIDE_ASINH)
         {
-            lnOfValue(W.add(x, W.sqrt(W.add(W.mul(x, x), one))), s); // ln(|x| + sqrt(x^2 + 1))
+            lnOfValue(W.add(x, W.sqrt(W.add(W.sqr(x), one))), s); // ln(|x| + sqrt(x^2 + 1))
             return roundLog(s, false, neg, rounding, ctxnull, out result);
         }
         // |x - 1|, exactly when q is from -34 to 0

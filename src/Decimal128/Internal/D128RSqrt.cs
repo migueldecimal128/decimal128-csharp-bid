@@ -136,7 +136,7 @@ internal static class D128RSqrt
         Span<ulong> sq = stackalloc ulong[8];
         Span<ulong> rem = stackalloc ulong[4];
         ulong b = 0;
-        wordsMultiply(sq, s, 4, s, 4);
+        wordsSquare(sq, s, 4);
         for (int i = 0; i < 4; i++)
         {
             rem[i] = sub64(r[i], sq[i], b, out b);
