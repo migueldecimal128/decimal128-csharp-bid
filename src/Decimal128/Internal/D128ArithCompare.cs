@@ -80,15 +80,63 @@ internal static class D128ArithCompare
     // Signaling NaNs do not signal under `Quiet` (flags discarded).
     public static int comparePartialQuiet754(d128 x, d128 y)
     {
+        if (bothOneWord(x, y))
+        {
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        if (bothFinite(x, y))
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite pair calls this core again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
         {
-            return compareFinFin(x, y);
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
+            {
+                return comparePartialQuiet754(x, y);
+            }
+            return compareSpecialsQuiet(x, y);
         }
+        return compareFinFin(x, y);
+    }
+
+    // IEEE 754 signaling compare core. Same as `comparePartialQuiet754` but signals
+    // invalid on any NaN (quiet or signaling). Under `Quiet`, signaling is a no-op.
+    public static int comparePartialSignaling754(d128 x, d128 y)
+    {
+        if (bothOneWord(x, y))
+        {
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        int fast = compareFastAligned(x, y);
+        if (fast != CMP754_SLOW)
+        {
+            return fast;
+        }
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite pair calls this core again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        {
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
+            {
+                return comparePartialSignaling754(x, y);
+            }
+            return compareSpecialsSignaling(x, y);
+        }
+        return compareFinFin(x, y);
+    }
+
+    // The canonical specials, from the cores' entry gates: at least one operand is an
+    // infinity or a NaN. NaN operands are unordered.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int compareSpecialsQuiet(d128 x, d128 y)
+    {
         if (d128_isNAN(x) || d128_isNAN(y))
         {
             return CMP754_UNORDERED;
@@ -96,19 +144,9 @@ internal static class D128ArithCompare
         return compareNonFinite(x, y);
     }
 
-    // IEEE 754 signaling compare core. Same as `comparePartialQuiet754` but signals
-    // invalid on any NaN (quiet or signaling). Under `Quiet`, signaling is a no-op.
-    public static int comparePartialSignaling754(d128 x, d128 y)
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int compareSpecialsSignaling(d128 x, d128 y)
     {
-        int fast = compareFastAligned(x, y);
-        if (fast != CMP754_SLOW)
-        {
-            return fast;
-        }
-        if (bothFinite(x, y))
-        {
-            return compareFinFin(x, y);
-        }
         if (d128_isNAN(x) || d128_isNAN(y))
         {
             signalInvalidCompare_quiet();
@@ -117,7 +155,55 @@ internal static class D128ArithCompare
         return compareNonFinite(x, y);
     }
 
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int compareSpecialsQuiet_ctx(d128 x, d128 y, context ctx)
+    {
+        if (d128_isNAN(x) || d128_isNAN(y))
+        {
+            if (d128_isSNAN(x) || d128_isSNAN(y))
+            {
+                ctxSignalInvalidOperation_ctxnull(ctx, InvalidCause.CAUSE_SNAN_OPERAND, d128.D128_QNAN0);
+            }
+            return CMP754_UNORDERED;
+        }
+        return compareNonFinite(x, y);
+    }
+
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int compareSpecialsSignaling_ctx(d128 x, d128 y, context ctx)
+    {
+        if (d128_isNAN(x) || d128_isNAN(y))
+        {
+            InvalidCause cause = InvalidCause.CAUSE_NAN_OPERAND;
+            if (d128_isSNAN(x) || d128_isSNAN(y))
+            {
+                cause = InvalidCause.CAUSE_SNAN_OPERAND;
+            }
+            ctxSignalInvalidOperation_ctxnull(ctx, cause, d128.D128_QNAN0);
+            return CMP754_UNORDERED;
+        }
+        return compareNonFinite(x, y);
+    }
+
     // --- one-word operands ---
+
+    // x and y one-word (bothOneWord): a zero or differing signs decide by the signs
+    // alone, x's signed sense (-1, 0 or 1) against y's; otherwise compareOneWord.
+    // Returns -1, 0 or 1 (decimal128-c-bid's compareOneWordPair).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int compareOneWordPair(d128 x, d128 y)
+    {
+        ulong xCoefficient = (ulong)d128_coeffLo64(x), yCoefficient = (ulong)d128_coeffLo64(y);
+        int xNegative = (int)((ulong)d128_rawHi64(x) >> 63);
+        int yNegative = (int)((ulong)d128_rawHi64(y) >> 63);
+        if (xCoefficient == 0 || yCoefficient == 0 || xNegative != yNegative)
+        {
+            int xSense = xCoefficient == 0 ? 0 : 1 - 2 * xNegative;
+            int ySense = yCoefficient == 0 ? 0 : 1 - 2 * yNegative;
+            return (xSense > ySense ? 1 : 0) - (xSense < ySense ? 1 : 0);
+        }
+        return compareOneWord(x, y);
+    }
 
     // Whether x and y are both finite with one-word coefficients: Case A encodings whose
     // high words hold only the sign and the exponent. An infinity, a NaN or a Case B
@@ -560,48 +646,54 @@ internal static class D128ArithCompare
 
     public static int comparePartialQuiet754_ctx(d128 x, d128 y, context ctx)
     {
+        if (bothOneWord(x, y))
+        {
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        if (bothFinite(x, y))
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite pair calls this core again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
         {
-            return compareFinFin(x, y);
-        }
-        if (d128_isNAN(x) || d128_isNAN(y))
-        {
-            if (d128_isSNAN(x) || d128_isSNAN(y))
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
             {
-                ctxSignalInvalidOperation_ctxnull(ctx, InvalidCause.CAUSE_SNAN_OPERAND, d128.D128_QNAN0);
+                return comparePartialQuiet754_ctx(x, y, ctx);
             }
-            return CMP754_UNORDERED;
+            return compareSpecialsQuiet_ctx(x, y, ctx);
         }
-        return compareNonFinite(x, y);
+        return compareFinFin(x, y);
     }
 
     public static int comparePartialSignaling754_ctx(d128 x, d128 y, context ctx)
     {
+        if (bothOneWord(x, y))
+        {
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        if (bothFinite(x, y))
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite pair calls this core again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
         {
-            return compareFinFin(x, y);
-        }
-        if (d128_isNAN(x) || d128_isNAN(y))
-        {
-            InvalidCause cause = InvalidCause.CAUSE_NAN_OPERAND;
-            if (d128_isSNAN(x) || d128_isSNAN(y))
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
             {
-                cause = InvalidCause.CAUSE_SNAN_OPERAND;
+                return comparePartialSignaling754_ctx(x, y, ctx);
             }
-            ctxSignalInvalidOperation_ctxnull(ctx, cause, d128.D128_QNAN0);
-            return CMP754_UNORDERED;
+            return compareSpecialsSignaling_ctx(x, y, ctx);
         }
-        return compareNonFinite(x, y);
+        return compareFinFin(x, y);
     }
 
     public static int d128_comparePartial_ctx(d128 x, d128 y, context ctx)
