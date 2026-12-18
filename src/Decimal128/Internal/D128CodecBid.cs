@@ -23,8 +23,8 @@
 // non-canonical operands themselves at slow-path entry (d128_canonicalized).
 // Computational results are always canonical; the Section 5.5.1 copy operations pass
 // encodings through bit-string style (clause 5.5.2), so a non-canonical pattern can
-// round-trip unchanged. bid128Decode remains as the explicit classify-from-interchange
-// helper.
+// round-trip unchanged. bid128Decode is the identity too: the test vectors include
+// explicit non-canonical operands, which must reach the operations as they are.
 
 using System;
 using System.Runtime.CompilerServices;
@@ -65,22 +65,20 @@ internal static class D128CodecBid
     // G[0:4] = 11111           -- NaN; G[5] selects signaling vs quiet,
     // T is the payload
     //
-    // Non-canonical finite coefficients (those exceeding 10^34 - 1) are treated as
-    // zero per the IEEE specification. Non-canonical NaN payloads (>= 10^33) are
-    // zeroed by `D128.nan`.
+    // The words pass through unchanged, canonical or not (as in decimal128-c-bid
+    // 82928d6). The operations read a non-canonical operand per IEEE 754-2019 Section
+    // 3.5.2 (d128_canonicalized): an oversized coefficient as zero, a NaN payload of
+    // 10^33 or more as 0.
     public static d128 bid128Decode(long bidHi, long bidLo)
     {
-        // The in-memory format IS interchange BID, so this is exactly d128_canonicalized
-        // on the raw words -- ingress and the slow-path classifier are the same code.
-        return d128.d128_canonicalized(new d128(bidLo, bidHi));
+        return new d128(bidLo, bidHi);
     }
 
     // Decode a `D128` from a 128-bit BID-encoded value.
     public static d128 d128_from_bid128(U256 bid)
     {
         // Identity ingress: raw bits in, undecoded (the flip; work order Section 2). The
-        // operators classify. bid128Decode is the explicit canonicalizing alternative for
-        // callers that want classify-at-ingress.
+        // operators classify.
         return new d128(bid.dw0, bid.dw1);
     }
 

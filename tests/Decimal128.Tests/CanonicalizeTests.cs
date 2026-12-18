@@ -141,10 +141,11 @@ public class CanonicalizeTests
     }
 
     [Fact]
-    public void Canonicalized_MatchesIngressClassifier()
+    public void BidIngress_IsIdentity()
     {
-        // bid128Decode IS d128_canonicalized on the raw words — spot-check the
-        // seam stays welded (same object code path, but the contract matters).
+        // bid128Decode and d128_from_bid128 take the words as they are, canonical or
+        // not (the test vectors include explicit non-canonical operands); the
+        // operations read them as d128_canonicalized does.
         foreach (var (lo, hi) in new (long, long)[]
         {
             (0x1, 0x3040_0000_0000_0000L),                          // canonical 1
@@ -153,7 +154,8 @@ public class CanonicalizeTests
             (99, (0x1EL << 58) | 0x55L),                            // junk Inf
         })
         {
-            AssertBits(d128_canonicalized(new d128(lo, hi)), D128CodecBid.bid128Decode(hi, lo));
+            AssertBits(new d128(lo, hi), D128CodecBid.bid128Decode(hi, lo));
+            AssertBits(new d128(lo, hi), D128CodecBid.d128_from_bid128(U128.u128FromU64((ulong)lo, (ulong)hi)));
         }
     }
 }
