@@ -81,12 +81,21 @@ internal static class D128ArithSub
         return d128_subtract_slow_tte(x, y);
     }
 
-    // The ties-to-even subtract past its first path, in one frame: add's shared body
-    // addSub_slow_tte with y's sign flipped.
+    // The ties-to-even subtract past its first path: the word paths of add's shared body
+    // addSub_slow_tte with y's sign flipped, in a frameless leaf. Everything else goes on to
+    // d128_subtract_rest_tte.
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_subtract_slow_tte(d128 x, d128 y)
     {
         return D128ArithAdd.addSub_slow_tte(x, y, true);
+    }
+
+    // The ties-to-even subtract past its word paths, in one frame: add's shared body
+    // addSub_rest_tte with y's sign flipped.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    public static d128 d128_subtract_rest_tte(d128 x, d128 y)
+    {
+        return D128ArithAdd.addSub_rest_tte(x, y, true);
     }
 
     public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd)
