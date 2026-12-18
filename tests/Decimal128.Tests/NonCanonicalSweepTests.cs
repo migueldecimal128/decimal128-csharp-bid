@@ -172,7 +172,7 @@ public class NonCanonicalSweepTests
                 Assert.Equal(D128TotalOrder.d128_compareTotal(mc, d128_canonicalized(m2)), D128TotalOrder.d128_compareTotal(m, m2));
             }
             Assert.Equal(d128ToStringOf(mc), d128ToStringOf(m));
-            Assert.Equal(D128Print.d128ToString(mc, D128Print.FORMAT_EXPONENTIAL), D128Print.d128ToString(m, D128Print.FORMAT_EXPONENTIAL));
+            Assert.Equal(D128Print.d128_format(mc, D128Print.FORMAT_EXPONENTIAL), D128Print.d128_format(m, D128Print.FORMAT_EXPONENTIAL));
             Assert.Equal(D128ToIntegral.d128_toInt64TowardZero_ctxnull(mc, null), D128ToIntegral.d128_toInt64TowardZero_ctxnull(m, null));
             Assert.Equal(D128ToIntegral.d128_fitsInt64(mc), D128ToIntegral.d128_fitsInt64(m));
             Assert.Equal(d128_ieeeClass(mc), d128_ieeeClass(m));
@@ -181,7 +181,7 @@ public class NonCanonicalSweepTests
         }
     }
 
-    private static string d128ToStringOf(d128 x) => D128Print.d128ToString(x, D128Print.FORMAT_AUTO);
+    private static string d128ToStringOf(d128 x) => D128Print.d128_format(x, D128Print.FORMAT_AUTO);
 
     [Fact]
     public void UnaryOps_ClassifyLikeCanonicalize()
