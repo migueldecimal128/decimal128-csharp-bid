@@ -51,8 +51,17 @@ internal static class D128Hypot
             d128 t = d128_hypot_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
-        y = d128.d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(y))
+        {
+            x = d128.d128_canonicalized(x);
+            y = d128.d128_canonicalized(y);
+            if (d128.d128_isFinite(x) && d128.d128_isFinite(y))
+            {
+                return d128_hypot_rnd_ctxnull(x, y, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isFNZ(x) && d128.d128_isFNZ(y))
         {
             return hypotFnzFnz(x, y, rounding, ctxnull);

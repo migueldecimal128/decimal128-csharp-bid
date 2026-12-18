@@ -188,7 +188,16 @@ internal static class D128ToIntegral
         }
         // Classify at entry (work order §2): the qExp >= 0 arm below returns
         // the operand verbatim, so it must be the canonical encoding.
-        x = d128_canonicalized(x);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x))
+        {
+            x = d128_canonicalized(x);
+            if (d128_isFinite(x))
+            {
+                return roundToIntegral128_ctxnull(x, rounding, ctxnull, suppressInexact);
+            }
+        }
         if (d128_isNAN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
@@ -357,7 +366,16 @@ internal static class D128ToIntegral
             round05Up_mergeFlags_ctxnull(c05.flags, ctxnull);
             return r;
         }
-        x = d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x))
+        {
+            x = d128_canonicalized(x);
+            if (d128_isFinite(x))
+            {
+                return d128ConvertToInt64_ctxnull(x, rounding, suppressInexact, ctxnull);
+            }
+        }
         if (d128_isFIN(x))
         {
             long signMask = (long)d128_signMask(x);

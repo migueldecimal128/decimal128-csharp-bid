@@ -441,8 +441,17 @@ internal static class D128ArithDiv
         // Classify at entry (work order §2): the fast gate consumed only
         // provably-canonical operands, so the full ingress classification
         // happens here.
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        {
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
+            {
+                return d128_divide_slow_rnd_ctxnull(x, y, rounding, ctxnull);
+            }
+        }
         bool resultSign = d128_signFlag(x) != d128_signFlag(y);
         if (bothFinite(x, y))
         {
@@ -539,8 +548,17 @@ internal static class D128ArithDiv
 
     public static d128 d128_remainderTrunc_ctxnull(d128 x, d128 y, context? ctxnull)
     {
-        x = d128_canonicalized(x); // classify at entry (work order §2)
-        y = d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        {
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
+            {
+                return d128_remainderTrunc_ctxnull(x, y, ctxnull);
+            }
+        }
         if (bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
@@ -576,8 +594,17 @@ internal static class D128ArithDiv
 
     public static d128 d128_remainderNear_ctxnull(d128 x, d128 y, context? ctxnull)
     {
-        x = d128_canonicalized(x); // classify at entry (work order §2)
-        y = d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        {
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
+            {
+                return d128_remainderNear_ctxnull(x, y, ctxnull);
+            }
+        }
         if (bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
@@ -603,8 +630,17 @@ internal static class D128ArithDiv
 
     public static d128 d128_divideInteger_ctxnull(d128 x, d128 y, context? ctxnull)
     {
-        x = d128_canonicalized(x); // classify at entry (work order §2)
-        y = d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        {
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            if (d128_isFinite(x) && d128_isFinite(y))
+            {
+                return d128_divideInteger_ctxnull(x, y, ctxnull);
+            }
+        }
         if (bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))

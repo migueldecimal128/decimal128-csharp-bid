@@ -128,7 +128,16 @@ internal static class D128LogP1ExpM1
             d128 t = d128_expm1_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_expm1_rnd_ctxnull(x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             if (d128.d128_isZER(x)) { return x; }                    // expm1(±0) = ±0
@@ -158,7 +167,16 @@ internal static class D128LogP1ExpM1
             d128 t = d128_exp2m1_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_exp2m1_rnd_ctxnull(x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             if (d128.d128_isZER(x)) { return x; }                    // exp2m1(±0) = ±0
@@ -188,7 +206,16 @@ internal static class D128LogP1ExpM1
             d128 t = d128_exp10m1_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_exp10m1_rnd_ctxnull(x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             if (d128.d128_isZER(x)) { return x; }                    // exp10m1(±0) = ±0
@@ -202,7 +229,16 @@ internal static class D128LogP1ExpM1
     // Log family: -1 -> -inf with divideByZero; below -1 (and -inf) -> invalid; +inf -> +inf.
     private static d128 logP1Dispatch(d128 x, int b, Round rounding, context? ctxnull)
     {
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return logP1Dispatch(x, b, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             if (d128.d128_isZER(x)) { return x; }                    // ±0, sign and exponent kept

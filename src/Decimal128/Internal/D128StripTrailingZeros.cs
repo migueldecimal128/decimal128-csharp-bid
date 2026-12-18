@@ -39,7 +39,16 @@ internal static class D128StripTrailingZeros
     // Shared implementation. `ctx == nil` for Quiet, non-nil for ctx-aware.
     private static d128 stripTrailingZerosImpl(d128 x, int maxToStrip, context? ctxnull)
     {
-        x = d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x))
+        {
+            x = d128_canonicalized(x);
+            if (d128_isFinite(x))
+            {
+                return stripTrailingZerosImpl(x, maxToStrip, ctxnull);
+            }
+        }
         if (d128_isNAN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);

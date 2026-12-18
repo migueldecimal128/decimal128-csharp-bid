@@ -290,7 +290,16 @@ internal static class D128Pown
             d128 t = d128_pown_rnd_ctxnull(x, n, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128_isCanonicalFinite(x))
+        {
+            x = d128_canonicalized(x);
+            if (d128_isFinite(x))
+            {
+                return d128_pown_rnd_ctxnull(x, n, rounding, ctxnull);
+            }
+        }
         if (d128_isNAN(x))
         {
             // pown(x, 0) is 1 unless x is a signaling NaN (IEEE 754-2019 §9.2).

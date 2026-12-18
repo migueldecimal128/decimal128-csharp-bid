@@ -48,7 +48,16 @@ internal static class D128Sqrt
             d128 t = d128_sqrt_rnd_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_sqrt_rnd_ctxnull(x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             if (d128.d128_isZER(x))

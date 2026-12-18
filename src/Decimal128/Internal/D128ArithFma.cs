@@ -35,6 +35,20 @@ internal static class D128ArithFma
     // and `_ctx` forms are thin specializations.
     public static d128 d128_fma_rnd_ctxnull(d128 x, d128 y, d128 a, Round rounding, context? ctxnull)
     {
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again. The
+        // canonical specials go to fmaSpecials_ctxnull.
+        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y) || !d128_isCanonicalFinite(a))
+        {
+            x = d128_canonicalized(x);
+            y = d128_canonicalized(y);
+            a = d128_canonicalized(a);
+            if (d128_isFinite(x) && d128_isFinite(y) && d128_isFinite(a))
+            {
+                return d128_fma_rnd_ctxnull(x, y, a, rounding, ctxnull);
+            }
+            return fmaSpecials_ctxnull(x, y, a, ctxnull);
+        }
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
@@ -44,27 +58,16 @@ internal static class D128ArithFma
         }
         U256 prod = mul_256_128x128(d128_coeffLo64(x), d128_hi49(x), d128_coeffLo64(y), d128_hi49(y));
         bool prodSignFlag = d128_signFlag(x) != d128_signFlag(y);
-        // The product pair is gated on isSpecialTerm, not bare finiteness: the
-        // exponent-sum range check does not exclude specials on its own
-        // (Inf × 1E-6176 sums into range with an all-zero product), and Case B
-        // patterns are finite but carry their exponent elsewhere — the
-        // 11-prefix term excludes both. Case A oversized coefficients fall to
-        // the product-fits check (>= 10^34 forces a too-big product; the ×0
-        // leak-through packs zero at the naive quantum, which is valid Case A
-        // E and IS the treat-as-zero answer). isFIN(a) admits a non-canonical
-        // addend deliberately: it flows into add, whose gates classify it.
-        // qExp extraction sits behind the gate (naive extract; verify(isFIN)).
-        if ((d128_isSpecialTerm(d128_qExpAndSignBit(x)) |
-            d128_isSpecialTerm(d128_qExpAndSignBit(y))) == 0 && d128_isFIN(a))
+        // Fast path: the product fits in 112 bits with its exponent in range (the
+        // operands are canonical finite, the gate's). Then the product is exact as a
+        // d128 and product + a rounds exactly once.
+        int prodQExp = d128_qExp(x) + d128_qExp(y);
+        if ((prod.dw3 | prod.dw2) == 0 && ushr_64_64(prod.dw1, 48) == 0 &&
+            prodQExp >= -6176 && prodQExp <= 6111)
         {
-            int prodQExp = d128_qExp(x) + d128_qExp(y);
-            if ((prod.dw3 | prod.dw2) == 0 && ushr_64_64(prod.dw1, 48) == 0 &&
-                prodQExp >= -6176 && prodQExp <= 6111)
-            {
-                U128 lo = new U128(prod.lo);
-                d128 product = d128Pack(prodSignFlag, prodQExp, lo.dw0, lo.dw1);
-                return d128_add_rnd_ctxnull(product, a, rounding, ctxnull);
-            }
+            U128 lo = new U128(prod.lo);
+            d128 product = d128Pack(prodSignFlag, prodQExp, lo.dw0, lo.dw1);
+            return d128_add_rnd_ctxnull(product, a, rounding, ctxnull);
         }
         return fmaSlow_rnd_ctxnull(x, y, a, new U128(prod.hi), new U128(prod.lo), rounding, ctxnull);
     }
@@ -316,16 +319,11 @@ internal static class D128ArithFma
         return d128_fma_rnd_ctxnull(x, y, a, ctx.round, ctx);
     }
 
-    private static d128 fmaSlow_rnd_ctxnull(d128 x, d128 y, d128 a, U128 prodHi, U128 prodLo, Round rounding, context? ctxnull)
+    // The canonical specials, from d128_fma_rnd_ctxnull's gate: at least one operand
+    // is an infinity or a NaN.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static d128 fmaSpecials_ctxnull(d128 x, d128 y, d128 a, context? ctxnull)
     {
-        // Classify at entry (work order §2). The precomputed product came from
-        // the raw coefficient bits, so a treat-as-zero x or y invalidates it —
-        // but every such operand canonicalizes to a zero, and the zero rungs
-        // below consume it before the product is ever read (prodHi/prodLo are
-        // only used on the FNZ×FNZ routes).
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
-        a = d128_canonicalized(a);
         if (d128_isNAN(x) || d128_isNAN(y) || d128_isNAN(a))
         {
             return fmaNanOperand_ctxnull(x, y, a, ctxnull);
@@ -346,18 +344,21 @@ internal static class D128ArithFma
             }
             return a;
         }
-        if ((d128_isZER(x) && d128_isINF(y)) || (d128_isINF(x) && d128_isZER(y)))
+        // a is finite past this point, so x or y is an infinity.
+        verify("", d128_isINF(x) || d128_isINF(y));
+        if (d128_isZER(x) || d128_isZER(y))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MUL_ZERO_BY_INFINITY, d128.D128_QNAN0);
         }
+        return fmaInfProdCtx(d128_signFlag(x) != d128_signFlag(y), a);
+    }
+
+    // x * y + a for canonical finite operands, past the exact fast path.
+    private static d128 fmaSlow_rnd_ctxnull(d128 x, d128 y, d128 a, U128 prodHi, U128 prodLo, Round rounding, context? ctxnull)
+    {
         if (d128_isZER(x) || d128_isZER(y))
         {
             return fmaZeroProd_ctxnull(x, y, a, rounding, ctxnull);
-        }
-        if (d128_isINF(x) || d128_isINF(y))
-        {
-            bool prodSign = d128_signFlag(x) != d128_signFlag(y);
-            return fmaInfProdCtx(prodSign, a);
         }
 
         bool prodSign2 = d128_signFlag(x) != d128_signFlag(y);

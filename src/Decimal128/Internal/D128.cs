@@ -304,6 +304,15 @@ internal readonly struct d128
         return d128_isFNZ(x) && d128_sciExp(x) >= -6143;
     }
 
+    // Whether x is finite and canonical: Case A (not the 11 prefix of Case B and the
+    // specials) with a coefficient below 10^34. The D8 entry gate (decimal128-c-bid):
+    // a slow-path entry falls through on it, and any other operand goes to
+    // d128_canonicalized.
+    public static bool d128_isCanonicalFinite(d128 x)
+    {
+        return (ushr_64_64(x.bidHi64, 61) & 3) != 3 && isLt_pow10_34_bool_128(x.bidLo64, d128_hi49(x));
+    }
+
     // Whether x is a canonical encoding (IEEE 754-2019 Section 3.5.2).
     public static bool d128_isCanonical(d128 x)
     {
@@ -339,7 +348,7 @@ internal readonly struct d128
     // their junk trailing bits; NaNs keep sign/signaling and canonicalize the
     // payload (junk combination bits drop; oversized payload reads as 0, via
     // the factory). This is THE classifier: computational slow paths call it
-    // at entry, and BID ingress routes through it. The §5.5.1 copy operations
+    // behind the D8 gate (d128_isCanonicalFinite); BID ingress does not. The §5.5.1 copy operations
     // deliberately do NOT — they are bit-string operations and pass
     // non-canonical encodings through (clause 5.5.2 passthrough).
     public static d128 d128_canonicalized(d128 x)

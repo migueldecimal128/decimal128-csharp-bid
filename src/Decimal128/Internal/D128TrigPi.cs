@@ -61,7 +61,16 @@ internal static class D128TrigPi
             d128 t = trigPi(fn, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return trigPi(fn, x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isNAN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);

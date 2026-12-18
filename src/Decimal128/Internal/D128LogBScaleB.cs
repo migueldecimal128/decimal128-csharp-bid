@@ -35,7 +35,16 @@ internal static class D128LogBScaleB
     // | sNaN            | NaN, signals `invalidOperation`           |
     public static d128 d128_logB_ctxnull(d128 x, context? ctxnull)
     {
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_logB_ctxnull(x, ctxnull);
+            }
+        }
         if (d128.d128_isZER(x))
         {
             return ctxSignalDivByZero_ctxnull(ctxnull, true);
@@ -81,7 +90,16 @@ internal static class D128LogBScaleB
     // Infinities pass through unchanged; sNaNs signal `invalid_operation`.
     public static d128 d128_scaleB_ctxnull(d128 x, int pow10Delta, context? ctxnull)
     {
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_scaleB_ctxnull(x, pow10Delta, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             int pow10DeltaCapped = Math.Max(Math.Min(pow10Delta, 100_000), -100_000);
@@ -118,8 +136,17 @@ internal static class D128LogBScaleB
     {
         // Classify at entry (work order §2): sameQuantum compares encoded
         // exponents of the data the operands represent.
-        x = d128.d128_canonicalized(x);
-        other = d128.d128_canonicalized(other);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(other))
+        {
+            x = d128.d128_canonicalized(x);
+            other = d128.d128_canonicalized(other);
+            if (d128.d128_isFinite(x) && d128.d128_isFinite(other))
+            {
+                return d128_isSameQuantum(x, other);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             return d128.d128_isFIN(other) && d128.d128_qExp(x) == d128.d128_qExp(other);
@@ -135,7 +162,16 @@ internal static class D128LogBScaleB
     // invalidOperation and returns the minimum integer as a sentinel.
     public static int d128_quantumInt_ctxnull(d128 x, context? ctxnull)
     {
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_quantumInt_ctxnull(x, ctxnull);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             return d128.d128_qExp(x);
@@ -281,8 +317,17 @@ internal static class D128LogBScaleB
         }
         // Classify at entry (work order §2): the target quantum is y's encoded
         // exponent, and x's coefficient is read directly below.
-        x = d128.d128_canonicalized(x);
-        y = d128.d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(y))
+        {
+            x = d128.d128_canonicalized(x);
+            y = d128.d128_canonicalized(y);
+            if (d128.d128_isFinite(x) && d128.d128_isFinite(y))
+            {
+                return d128_quantize_general_rnd_ctxnull(x, y, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isNAN(x) || d128.d128_isNAN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);

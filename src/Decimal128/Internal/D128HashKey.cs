@@ -70,7 +70,16 @@ internal static class D128HashKey
         // The operand is canonicalized at entry, so a non-canonical finite encoding
         // (an oversized coefficient) has the key of zero, as it compares equal to zero
         // (IEEE 754-2019 Section 3.5.2), and the coefficient is then Case A.
-        x = d128.d128_canonicalized(x); // classify at entry (work order Section 2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_hashKey(x);
+            }
+        }
         if (!d128.d128_isFinite(x))
         {
             if (d128.d128_isNAN(x))

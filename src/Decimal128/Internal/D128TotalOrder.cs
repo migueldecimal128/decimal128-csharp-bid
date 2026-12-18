@@ -48,8 +48,17 @@ internal static class D128TotalOrder
         // Classify at entry (work order §2): §5.10 orders representations, not
         // encodings — non-canonical operands order as their canonical data
         // (Case B zeros by their quantum, oversized payloads as payload 0).
-        x = d128.d128_canonicalized(x);
-        y = d128.d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(y))
+        {
+            x = d128.d128_canonicalized(x);
+            y = d128.d128_canonicalized(y);
+            if (d128.d128_isFinite(x) && d128.d128_isFinite(y))
+            {
+                return d128_compareTotalMag(x, y);
+            }
+        }
         bool xNaN = d128.d128_isNAN(x);
         bool yNaN = d128.d128_isNAN(y);
         if (!xNaN && !yNaN)

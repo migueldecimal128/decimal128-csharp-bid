@@ -186,7 +186,16 @@ internal static class D128InverseTrig
             d128 t = arcTangent(pi, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return arcTangent(pi, x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isNAN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
@@ -222,7 +231,16 @@ internal static class D128InverseTrig
             d128 t = arcSineCosine(acos, pi, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return arcSineCosine(acos, pi, x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isNAN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
@@ -318,8 +336,17 @@ internal static class D128InverseTrig
             d128 t = arcTangent2(pi, y, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
-        y = d128.d128_canonicalized(y); // classify at entry (work order §2)
-        x = d128.d128_canonicalized(x);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(y) || !d128.d128_isCanonicalFinite(x))
+        {
+            y = d128.d128_canonicalized(y);
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(y) && d128.d128_isFinite(x))
+            {
+                return arcTangent2(pi, y, x, rounding, ctxnull);
+            }
+        }
         if (d128.d128_isNAN(y) || d128.d128_isNAN(x))
         {
             return ctxNanOperand2_ctxnull(ctxnull, y, x);

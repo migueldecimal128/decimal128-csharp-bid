@@ -50,7 +50,16 @@ internal static class D128Print
     public static int d128_formatInto(d128 x, int formatStyle, Span<byte> dst)
     {
         verify("d128_formatInto: dst needs FORMAT_INTO_ROOM bytes", (dst.Length >= FORMAT_INTO_ROOM));
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128_formatInto(x, formatStyle, dst);
+            }
+        }
         if (((formatStyle == FORMAT_AUTO) || (formatStyle == FORMAT_ENGINEERING)) && d128.d128_isFIN(x))
         {
             U128 c = d128.d128_u128(x);
@@ -217,7 +226,16 @@ internal static class D128Print
 
     public static string d128ToString(d128 x, int formatStyle)
     {
-        x = d128.d128_canonicalized(x); // classify at entry (work order §2)
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x))
+        {
+            x = d128.d128_canonicalized(x);
+            if (d128.d128_isFinite(x))
+            {
+                return d128ToString(x, formatStyle);
+            }
+        }
         if (d128.d128_isFIN(x))
         {
             return toFiniteString(d128.d128_signFlag(x), d128.d128_qExp(x), d128.d128_u128(x), formatStyle);

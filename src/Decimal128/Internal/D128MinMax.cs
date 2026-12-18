@@ -78,8 +78,17 @@ internal static class D128MinMax
         // Classify at entry (work order §2): min/max return an operand, so the
         // returned bits must be the canonical encoding; the zero-cohort quantum
         // tiebreak also reads qExp.
-        x = d128.d128_canonicalized(x);
-        y = d128.d128_canonicalized(y);
+        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
+        // operand is canonicalized, and a now-finite set calls this entry again.
+        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(y))
+        {
+            x = d128.d128_canonicalized(x);
+            y = d128.d128_canonicalized(y);
+            if (d128.d128_isFinite(x) && d128.d128_isFinite(y))
+            {
+                return minMaxImpl(x, y, op);
+            }
+        }
         if (!d128.d128_isNAN(x) && !d128.d128_isNAN(y))
         {
             return minMaxNonNaN(x, y, op);
