@@ -690,21 +690,39 @@ internal static class D128ArithDiv
             return divPow10Divisor_rnd_ctx(x, resultSign, qPreferred, m, rounding, ctxnull);
         }
 
-        // Quotient-first path for a CD-width divisor (digitLen(y) <= 4, so m <= 3; ET is
-        // drawn at CD width too): integer-divide the coefficients, then fill the fractional
-        // digits from the remainder only. The dividend stays 128 bits in the integer step,
-        // and an exact quotient (R0 == 0) terminates with no rounding and no strip. Wider
-        // divisors (WD/XD) keep the scaled-numerator divide below: there the extra integer
-        // divide is pure overhead (the result is rarely exact and the fractional divide is
-        // no cheaper). A sub-unit quotient (xCoeff < yCoeff) also falls through.
+        // CD-width divisor (digitLen(y) <= 4, so m <= 3; decimal128-c e18c608). Two
+        // sub-paths:
+        //   (a) integer-exact: xCoeff / yCoeff has remainder 0, so qI already sits at the
+        //       preferred exponent as the canonical cohort member -- return it directly, no
+        //       scale and no trailing-zero strip. This is the ET band: one 128/64 divide.
+        //   (b) inexact: the scaled dividend is exactly 34 + digitLen(y) <= 38 digits, so
+        //       it fits 128 bits, and the divisor fits 64 bits -- the whole correctly-rounded
+        //       result is a single 128/64 on the scaled numerator. This is the WD/XD
+        //       scaled-numerator path (below) narrowed to 128-bit width; it stays 128 bits
+        //       throughout rather than widening the dividend to 256 for a full-width divide.
         if (m <= 3)
         {
             U128 xCoeff = d128_u128(x);
-            quot128Rem64 qr = divRem_q128r64_128x64(xCoeff.dw0, xCoeff.dw1, yCoeff.dw0);
-            if (!isZero_bool_128(qr.quotDw0, qr.quotDw1))
+            quot128Rem64 qint = divRem_q128r64_128x64(xCoeff.dw0, xCoeff.dw1, yCoeff.dw0);
+            if (qint.remDw0 == 0 && !isZero_bool_128(qint.quotDw0, qint.quotDw1))
             {
-                return divQuotientFirstFinish_rnd_ctx(qr, yCoeff.dw0, resultSign, qPreferred, rounding, ctxnull);
+                return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qint.quotDw0, qint.quotDw1), Residue.EXACT, rounding, ctxnull);
             }
+            int digitLenDeltaCD = d128_digitLen(x) - (m + 1);
+            int numeratorScaleCD = 34 - digitLenDeltaCD;
+            verify("", numeratorScaleCD > 0);
+            U128 scaledNumCD = mulPow10_128_128(d128_coeffLo64(x), d128_hi49(x), numeratorScaleCD);
+            quot128Rem64 qr = divRem_q128r64_128x64(scaledNumCD.dw0, scaledNumCD.dw1, yCoeff.dw0);
+            Residue residueCD = residueFromRemainderDivisor_64(qr.remDw0, yCoeff.dw0);
+            int qZcd = qPreferred - numeratorScaleCD;
+            U128 coefficientCD = U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
+            if (residueCD == Residue.EXACT && qZcd < qPreferred)
+            {
+                stripped128StripCount ss = strip_s128sc_128(coefficientCD.dw0, coefficientCD.dw1, qPreferred - qZcd);
+                coefficientCD = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
+                qZcd += (int)ss.stripCount;
+            }
+            return finalize_128_ctxnull(resultSign, qZcd, coefficientCD, residueCD, rounding, ctxnull);
         }
 
         int digitLenDelta = d128_digitLen(x) - (m + 1);
@@ -921,40 +939,5 @@ internal static class D128ArithDiv
             return d128.decimalFNZ_128(sign, e, hr.dw0, hr.dw1);
         }
         return remResult(d128.d128_signFlag(x), e, r);
-    }
-
-    private static d128 divQuotientFirstFinish_rnd_ctx(quot128Rem64 qr, long yCoeffDw0, bool resultSign, int qPreferred, Round rounding, context? ctxnull)
-    {
-        // Exact: qI is already at the preferred exponent -- no strip, no fraction.
-        if (qr.remDw0 == 0)
-        {
-            return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1), Residue.EXACT, rounding, ctxnull);
-        }
-
-        int qILen = digitLen_int_128(qr.quotDw0, qr.quotDw1);
-        int fracScale = 34 - qILen;
-        if (fracScale == 0)
-        {
-            // qI fills all 34 digits (yCoeffDw0 is a single digit), so R0 < yCoeffDw0 <= 9 -- within the
-            // 64-bit residue classifier's range. The integer remainder is the whole residue.
-            Residue res = residueFromRemainderDivisor_64(qr.remDw0, yCoeffDw0);
-            return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1), res, rounding, ctxnull);
-        }
-
-        // Fractional digits from the remainder only: (R0 * 10^fracScale) / yCoeffDw0.
-        U256 scaledRemainder = mulPow10_256_128(qr.remDw0, 0, fracScale);
-        quot128Residue frac = u256DivResidue_128(scaledRemainder, U128Arith.fromLoHi_128_64x64(yCoeffDw0, 0));
-        U128 qIscaled = mulPow10_128_128(qr.quotDw0, qr.quotDw1, fracScale);
-        U128 coefficient = add_128_128x128(qIscaled.dw0, qIscaled.dw1, frac.quotDw0, frac.quotDw1);
-        int qZ = qPreferred - fracScale;
-        // A terminating fraction (remF == 0) is exact but fracScale digits below the preferred
-        // exponent with trailing zeros -- strip them back toward preferred (capped at fracScale).
-        if (frac.residue == Residue.EXACT)
-        {
-            stripped128StripCount ss = strip_s128sc_128(coefficient.dw0, coefficient.dw1, fracScale);
-            coefficient = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
-            qZ += (int)ss.stripCount;
-        }
-        return finalize_128_ctxnull(resultSign, qZ, coefficient, frac.residue, rounding, ctxnull);
     }
 }
