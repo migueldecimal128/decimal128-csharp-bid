@@ -237,14 +237,21 @@ internal static class D128ArithCompare
         return comparePartialSignaling754(x, y);
     }
 
-    // The quiet core for the entries without a context: inline, only the same sign and
-    // exponent with one-word coefficients; the rest out of line.
+    // The quiet core for the entries without a context: inline, the same sign and
+    // exponent with one-word coefficients, then any other pair of one-word coefficients
+    // (compareOneWord); every other pair goes to comparePartialQuiet754Slow. Taking the
+    // second one-word case inline keeps a call off it (in decimal128-c it cost POWER9
+    // taxi_trips and tax_preparation time).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int comparePartialQuiet754WithWordPath(d128 x, d128 y)
     {
         if (sameHighWordOneWord(x, y))
         {
             return compareSameHighWord(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        if (bothOneWord(x, y))
+        {
+            return compareOneWord(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         return comparePartialQuiet754Slow(x, y);
     }
@@ -256,6 +263,10 @@ internal static class D128ArithCompare
         if (sameHighWordOneWord(x, y))
         {
             return compareSameHighWord(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        if (bothOneWord(x, y))
+        {
+            return compareOneWord(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         return comparePartialSignaling754Slow(x, y);
     }
