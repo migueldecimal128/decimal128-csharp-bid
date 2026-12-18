@@ -184,56 +184,19 @@ internal static class D128ArithCompare
         return (order ^ -negative) + negative;
     }
 
-    // For one-word x and y, the order when a zero or the signs decide it: a zero against
-    // a zero is equal, a zero against a nonzero or a negative against a positive goes by
-    // the signs. False when both are nonzero with one sign.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool compareOneWordBySign(d128 x, d128 y, out int order)
-    {
-        ulong xCoefficient = (ulong)d128_coeffLo64(x), yCoefficient = (ulong)d128_coeffLo64(y);
-        int xNegative = (int)((ulong)d128_rawHi64(x) >> 63);
-        int yNegative = (int)((ulong)d128_rawHi64(y) >> 63);
-        if (xCoefficient != 0 && yCoefficient != 0 && xNegative == yNegative)
-        {
-            order = 0;
-            return false;
-        }
-        // x's signed sense: -1, 0 or 1; the same for y; their difference's sign orders them.
-        int xSense = xCoefficient == 0 ? 0 : 1 - 2 * xNegative;
-        int ySense = yCoefficient == 0 ? 0 : 1 - 2 * yNegative;
-        order = (xSense > ySense ? 1 : 0) - (xSense < ySense ? 1 : 0);
-        return true;
-    }
-
-    // The quiet compare past the inline test: one-word operands by the branch-free path,
-    // everything else by the general core. Out of line, like d128_add_slow_tte.
+    // The quiet compare past the inline tests: the pairs that are not both one-word, by
+    // the general core. Out of line, like d128_add_slow_tte.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int comparePartialQuiet754Slow(d128 x, d128 y)
     {
-        if (bothOneWord(x, y))
-        {
-            if (compareOneWordBySign(x, y, out int order))
-            {
-                return order + 1; // CMP754_LT, _EQ or _GT
-            }
-            return compareOneWord(x, y) + 1;
-        }
         return comparePartialQuiet754(x, y);
     }
 
-    // The signaling compare past the inline test (a finite one-word pair signals
-    // nothing).
+    // The signaling compare past the inline tests: the pairs that are not both
+    // one-word, by the general core.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int comparePartialSignaling754Slow(d128 x, d128 y)
     {
-        if (bothOneWord(x, y))
-        {
-            if (compareOneWordBySign(x, y, out int order))
-            {
-                return order + 1; // CMP754_LT, _EQ or _GT
-            }
-            return compareOneWord(x, y) + 1;
-        }
         return comparePartialSignaling754(x, y);
     }
 
