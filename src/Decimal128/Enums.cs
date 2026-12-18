@@ -94,7 +94,14 @@ public enum DecimalStyle : int
     /// <summary>
     /// Raw cohort form, <c>coefficient * 10^qExp</c> -- preserves exact internal state.
     /// </summary>
-    CoefficientExponent = 3
+    CoefficientExponent = 3,
+
+    /// <summary>
+    /// The text of Intel libbid's <c>bid128_to_string</c>: the raw cohort form with a sign always
+    /// (<c>+1500E+0</c>, <c>-50E-3</c>), and <c>+Inf</c>, <c>-Inf</c>, <c>+NaN</c>, <c>-NaN</c>,
+    /// <c>+SNaN</c>, <c>-SNaN</c> with no NaN payload.
+    /// </summary>
+    IntelLibbid = 4
 }
 
 /// <summary>

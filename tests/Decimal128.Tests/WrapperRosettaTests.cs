@@ -407,6 +407,8 @@ public class WrapperRosettaTests
                 return checkFormat(c, "eng");
             case "d128_toRawString":
                 return checkFormat(c, "raw");
+            case "d128_toIntelLibbidString":
+                return checkFormat(c, "IntelLibbid");
             // dectest to-string conversions: the operand is parsed in the case's
             // context (rounding to 34 digits, raising flags), then rendered.
             case "tosci":

@@ -42,6 +42,8 @@ public partial class Rosetta
                 return checkFormat(c, D128Print.FORMAT_ENGINEERING);
             case "d128_toRawString":
                 return checkFormat(c, D128Print.FORMAT_COEFFICIENT_QEXP);
+            case "d128_toIntelLibbidString":
+                return checkFormat(c, D128Print.FORMAT_INTEL_LIBBID);
             case "d128_isSigned":
                 return checkPredicate(c, d128.d128_signFlag);
             case "d128_isInf":

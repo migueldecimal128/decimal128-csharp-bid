@@ -279,7 +279,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     }
 
     // The FORMAT_* style a format string names (case-insensitive): empty, "g" or "auto";
-    // "e" or "exp"; "eng"; "r" or "raw". Anything else throws FormatException.
+    // "e" or "exp"; "eng"; "r" or "raw"; "IntelLibbid". Anything else throws FormatException.
     private static int formatStyle(ReadOnlySpan<char> format)
     {
         if (format.IsEmpty
@@ -301,6 +301,10 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
             || format.Equals("raw", StringComparison.OrdinalIgnoreCase))
         {
             return D128Print.FORMAT_COEFFICIENT_QEXP;
+        }
+        if (format.Equals("IntelLibbid", StringComparison.OrdinalIgnoreCase))
+        {
+            return D128Print.FORMAT_INTEL_LIBBID;
         }
         throw new FormatException($"The format string '{format.ToString()}' is not supported.");
     }

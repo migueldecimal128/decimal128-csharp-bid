@@ -604,7 +604,7 @@ internal static class MsDispatch
     private const string RNoDivInt = "no divide-integer API";
     private const string RNoReduce = "no reduce/stripTrailingZeros API";
     private const string RNoEng = "no engineering-notation format (MS has no exponent-multiple-of-3 spelling)";
-    private const string RNoFmtPortSpelling = "port-specific spelling (toExpString/toRawString), not a GDAS op";
+    private const string RNoFmtPortSpelling = "port-specific spelling (toExpString/toRawString/toIntelLibbidString), not a GDAS op";
     private const string RNoDec64 = "no decimal64 (bid64/dpd64) API";
     private const string RNoPred = "no signaling/quiet-NaN/class/canonical predicate";
     private const string RGdasArith = "GDAS arithmetic 0±x — port has no dispatch arm (Unsupported)";
@@ -622,8 +622,9 @@ internal static class MsDispatch
         ["d128_stripTrailingZeros"] = RNoReduce, ["reduce"] = RNoReduce,
         // formatting: to-scientific-string is now driven (see toSciArm). What stays excluded is
         // the engineering-notation family (no MS analog: .NET has no exponent-multiple-of-3
-        // format) and the port's own raw/exp spellings, which are not GDAS ops.
+        // format) and the port's own raw/exp/Intel libbid spellings, which are not GDAS ops.
         ["d128_toExpString"] = RNoFmtPortSpelling, ["d128_toRawString"] = RNoFmtPortSpelling,
+        ["d128_toIntelLibbidString"] = RNoFmtPortSpelling,
         ["d128_toEngString"] = RNoEng, ["toEng"] = RNoEng, ["toeng"] = RNoEng,
         // decNumber logical / shift / rotate integer ops (not IEEE decimal128)
         ["shift"] = RNoLogical, ["rotate"] = RNoLogical, ["and"] = RNoLogical, ["or"] = RNoLogical,

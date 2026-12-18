@@ -151,6 +151,11 @@ public class Decimal128WrapperTests
         Assert.Equal("1500", v.ToString("auto"));
         Assert.Equal("1.500E+3", v.ToString("e"));
         Assert.Equal("1500E+0", v.ToString("raw"));
+        Assert.Equal("+1500E+0", v.ToString("IntelLibbid"));
+        Assert.Equal("-50E-3", D("-0.050").ToString("IntelLibbid"));
+        Assert.Equal("-Inf", D("-Infinity").ToString("IntelLibbid"));
+        Assert.Equal("+NaN", D("NaN12").ToString("IntelLibbid"));
+        Assert.Equal("-SNaN", D("-sNaN").ToString("IntelLibbid"));
         // Engineering keeps a value within plain range as-is (it only forces an
         // exponent — a multiple of 3 — once out of plain range).
         Assert.Equal("1500", v.ToString("eng"));

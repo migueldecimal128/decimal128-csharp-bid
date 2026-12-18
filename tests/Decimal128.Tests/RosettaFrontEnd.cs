@@ -473,6 +473,7 @@ public partial class Rosetta
         ["d128_toExpString"] = 1,
         ["d128_toEngString"] = 1,
         ["d128_toRawString"] = 1,
+        ["d128_toIntelLibbidString"] = 1,
         ["d128_isSigned"] = 1,
         ["d128_isInf"] = 1,
         ["d128_isFinite"] = 1,
