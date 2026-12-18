@@ -10,6 +10,7 @@ using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U128DivRem;
 using static Decimal128.Internal.CalcBitLenDigitLen;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -151,10 +152,10 @@ internal static class D128CodecDpd
 
         if (dlen > 18)
         {
-            quot128Rem64 qr = divRem_q128r64_128x64(coeff.dw0, coeff.dw1, tenPow18U64);
-            binLo = qr.remDw0;
-            verify("", qr.quotDw1 == 0);
-            long binHi = qr.quotDw0;
+            // The coefficient is below 10^34, so its high word is below 10^18 and the quotient
+            // fits one word.
+            long binHi = (long)udiv128_pow10((ulong)coeff.dw1, (ulong)coeff.dw0, 18, out ulong rem18);
+            binLo = (long)rem18;
             if (ucmp_int_64x64(binHi, tenPow15U64) >= 0)
             {
                 long tt = udiv_64_64x64(binHi, tenPow15U64);

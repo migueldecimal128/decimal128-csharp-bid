@@ -18,6 +18,7 @@ using static Decimal128.Internal.U256DivMG;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -105,7 +106,11 @@ internal static class D128Sqrt
     // this holds exactly when its root reduces to <=34 significant digits.
     private static bool isMultipleOfPow10_4(U256 s)
     {
-        quot256Rem128 qr = u256DivRem128(s, U128Arith.fromLoHi_128_64x64(10000, 0));
-        return isZero_bool_128(qr.remDw0, qr.remDw1);
+        ulong rem = 0;
+        udiv128_pow10(rem, (ulong)s.dw3, 4, out rem);
+        udiv128_pow10(rem, (ulong)s.dw2, 4, out rem);
+        udiv128_pow10(rem, (ulong)s.dw1, 4, out rem);
+        udiv128_pow10(rem, (ulong)s.dw0, 4, out rem);
+        return rem == 0;
     }
 }

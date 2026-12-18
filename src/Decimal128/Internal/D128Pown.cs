@@ -24,6 +24,7 @@ using static Decimal128.Internal.D128ArithMul;
 using static Decimal128.Internal.D128ArithDiv;
 using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.Round05Up;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -196,9 +197,7 @@ internal static class D128Pown
         // digits is never exact.
         for (;;)
         {
-            ulong chi = (ulong)(c >> 64);
-            ulong high = chi / 10;
-            ulong low = divide128By64(chi % 10, (ulong)c, 10, out ulong remainder);
+            udiv128by64_pow10((ulong)(c >> 64), (ulong)c, 1, out ulong high, out ulong low, out ulong remainder);
             if (remainder != 0)
             {
                 break;

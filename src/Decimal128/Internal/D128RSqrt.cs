@@ -22,6 +22,7 @@ using static Decimal128.Internal.U256Sqrt;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -92,10 +93,10 @@ internal static class D128RSqrt
     // Whether w (n words) is a multiple of 10^k, k at most 19.
     private static bool multipleOfPow10(ReadOnlySpan<ulong> w, int n, int k)
     {
-        ulong d = p10lo(k), rem = 0;
+        ulong rem = 0;
         for (int i = n - 1; i >= 0; i--)
         {
-            MultiPrecisionElementary.divide128By64(rem, w[i], d, out rem);
+            udiv128_pow10(rem, w[i], k, out rem);
         }
         return rem == 0;
     }

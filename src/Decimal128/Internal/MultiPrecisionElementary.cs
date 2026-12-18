@@ -33,6 +33,7 @@ using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -763,6 +764,34 @@ internal static class MultiPrecisionElementary
         return z;
     }
 
+    /// <summary>divideFloatByPowerOfTen is divideFloatByWord(a, n, x, 10^k), k from 0 to 19,
+    /// with reciprocal multiplies in place of the divides: the same quotient words.</summary>
+    private static MultiWordFloat divideFloatByPowerOfTen(ref WordArena a, int n, MultiWordFloat x, int k)
+    {
+        if (x.wordCount == 0)
+        {
+            return zeroFloat();
+        }
+        int r = arenaTakeWords(ref a, n);
+        int m = arenaCurrentMark(ref a);
+        int kw = Math.Max(n - x.wordCount, 0) + 1;
+        int lq = x.wordCount + kw;
+        int q = arenaTakeWords(ref a, lq);
+        Span<ulong> st = a.words;
+        ulong rem = 0;
+        for (int i = x.wordCount - 1; i >= 0; i--)
+        {
+            st[q + i + kw] = udiv128_pow10(rem, st[x.words + i], k, out rem);
+        }
+        for (int i = kw - 1; i >= 0; i--)
+        {
+            st[q + i] = udiv128_pow10(rem, 0, k, out rem);
+        }
+        MultiWordFloat z = normalizeIntoWords(st, r, n, q, lq, x.binaryExponent - 64L * kw, x.negative);
+        arenaReleaseToMark(ref a, m);
+        return z;
+    }
+
     /// <summary>shiftWordsLeft (Go's shlWords) sets r, which is zero and long enough, to w
     /// (l words) * 2^s.</summary>
     private static void shiftWordsLeft(Span<ulong> st, int r, int w, int l, long s)
@@ -890,11 +919,12 @@ internal static class MultiPrecisionElementary
     }
 
     /// <summary>wordReciprocal (Go's reciprocal) returns floor((2^128-1)/d) - 2^64 for d with
-    /// its top bit set.</summary>
+    /// its top bit set: as in C, by Moller and Granlund's table seed and Newton steps, without
+    /// the 128/64 divide.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static ulong wordReciprocal(ulong d)
     {
-        return divide128By64(~d, ~0UL, d, out _);
+        return ReciprocalDivMg.vReciprocal_64_64_mgNewton(d);
     }
 
     /// <summary>divideByReciprocal (Go's divRecip) returns the quotient and remainder of
@@ -1420,7 +1450,7 @@ internal static class MultiPrecisionElementary
             if (e < 0)
             {
                 MultiWordFloat one = floatFromWord(ref a, n, 1);
-                MultiWordFloat q = divideFloatByWord(ref a, n, one, p10lo((int)u));
+                MultiWordFloat q = divideFloatByPowerOfTen(ref a, n, one, (int)u);
                 return arenaReleaseKeeping(ref a, m0, q);
             }
             return floatFromWord(ref a, n, p10lo((int)u));
@@ -1522,7 +1552,7 @@ internal static class MultiPrecisionElementary
         }
         else if (e < 0 && -e < 20)
         {
-            v = divideFloatByWord(ref a, n, v, p10lo((int)-e));
+            v = divideFloatByPowerOfTen(ref a, n, v, (int)-e);
         }
         else if (e > 0 && e <= MAX_EXACT_POWER_OF_TEN)
         {
@@ -2611,7 +2641,8 @@ internal static class MultiPrecisionElementary
         while (k > 0)
         {
             long j = Math.Min(k, 19);
-            a = divideUnsigned128ByWord(a, p10lo((int)j), out ulong r);
+            udiv128by64_pow10((ulong)(a >> 64), (ulong)a, (int)j, out ulong hi, out ulong lo, out ulong r);
+            a = new UInt128(hi, lo);
             exact = exact && r == 0;
             k -= j;
         }

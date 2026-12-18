@@ -28,6 +28,7 @@ using static Decimal128.Internal.FixedPointTrigTables;
 using static Decimal128.Internal.WidePrecisionTables;
 using W = Decimal128.Internal.WidePrecisionArithmetic<Decimal128.Internal.WideWords4>;
 using Wf = Decimal128.Internal.WideFloat<Decimal128.Internal.WideWords4>;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -208,7 +209,7 @@ internal static class FixedPointTrig
             }
             // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
             // tan a little above
-            Wf v = W.divw(W.scale(W.mul(W.load(WIDE_PI, 2), W.of128(n)), -a), 100);
+            Wf v = W.divPow10w(W.scale(W.mul(W.load(WIDE_PI, 2), W.of128(n)), -a), 2);
             return roundValue(v, 2 - k, 130, neg, rounding, ctxnull, out result);
         }
         Span<ulong> o = stackalloc ulong[7];
@@ -302,16 +303,15 @@ internal static class FixedPointTrig
     internal static UInt128 fixedFractionOfTen(UInt128 c, int k, out bool odd)
     {
         ulong t = p10lo((k < 19) ? k : 19);
-        UInt128 q = unsignedDivideByWord(c, t);
-        ulong r = (ulong)c - (ulong)q * t; // below t, so its low word is all of it
+        UInt128 q = unsignedDividePow10(c, (k < 19) ? k : 19, out ulong r);
         if (k <= 19)
         {
             odd = ((ulong)q & 1) != 0;
             return r;
         }
-        ulong u = p10lo(k - 19), q2 = (ulong)q / u; // q is below 10^15
+        ulong q2 = udiv128_pow10(0, (ulong)q, k - 19, out ulong r2); // q is below 10^15
         odd = (q2 & 1) != 0;
-        return (UInt128)((ulong)q - q2 * u) * t + r;
+        return (UInt128)r2 * t + r;
     }
 
     // Ten-word numbers, least significant word first.

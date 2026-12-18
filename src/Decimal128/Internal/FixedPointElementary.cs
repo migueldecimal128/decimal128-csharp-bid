@@ -187,15 +187,12 @@ internal static class FixedPointElementary
         {
             // c / 10^-q, 19 digits at a time, while nothing is left over
             int step = (k < 19) ? k : 19;
-            ulong d = p10lo(step);
-            ulong high = (ulong)(c >> 64);
-            ulong hi = high / d;
-            ulong lo = MultiPrecisionElementary.divide128By64(high % d, (ulong)c, d, out ulong r);
+            UInt128 quotient = unsignedDividePow10(c, step, out ulong r);
             if (r != 0)
             {
                 return false;
             }
-            c = new UInt128(hi, lo);
+            c = quotient;
             k -= step;
         }
         w = (ulong)c;

@@ -18,6 +18,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -191,6 +192,21 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(q, BN + 2, a.e, a.neg);
     }
 
+    /// <summary>a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no
+    /// divide</summary>
+    internal static WideFloat<TWords> divPow10w(WideFloat<TWords> a, int k)
+    {
+        WideBuffer buffer = default;
+        Span<ulong> q = ((Span<ulong>)buffer).Slice(0, BN + 2);
+        Span<ulong> aw = words(ref a);
+        ulong r = 0;
+        for (int i = BN + 1; i >= 0; i--)
+        {
+            q[i] = udiv128_pow10(r, (i >= 2) ? aw[i - 2] : 0, k, out r);
+        }
+        return norm(q, BN + 2, a.e, a.neg);
+    }
+
     internal static WideFloat<TWords> negate(WideFloat<TWords> a)
     {
         a.neg = !a.neg;
@@ -310,8 +326,8 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         {
             for (; n > 0; n -= 19)
             {
-                ulong t = p10lo((n < 19) ? n : 19);
-                a = (j < 0) ? divw(a, t) : mulw(a, t);
+                int t = (n < 19) ? n : 19;
+                a = (j < 0) ? divPow10w(a, t) : mulw(a, p10lo(t));
             }
             return a;
         }

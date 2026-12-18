@@ -4,8 +4,8 @@
 // decimal128-c (core/include/FixedPointExpLog.h), which copied them from
 // decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
 // differs from there: it returns the digits, the exponent and whether the fraction is
-// above a half, which the caller rounds, instead of a BID value. unsignedDivideByWord
-// (decimal128-c's u128_div64) and fixedUnitOverTen (fixed_unitOverTen) are
+// above a half, which the caller rounds, instead of a BID value. unsignedDividePow10
+// (decimal128-c's u128_divPow10) and fixedUnitOverTen (fixed_unitOverTen) are
 // decimal128-c's. The tables are in ElementaryTables.cs.
 //
 // In C#: C's unsigned __int128 is UInt128, whose arithmetic wraps, as C's does. Word
@@ -15,6 +15,7 @@
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -270,13 +271,12 @@ internal static class FixedPointExpLog
         }
     }
 
-    /// <summary>floor(a / d), d nonzero (the C's u128_div64).</summary>
+    /// <summary>floor(a / 10^k), k from 0 to 19, with a mod 10^k in rem: reciprocal
+    /// multiplies, no divide (the C's u128_divPow10).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static UInt128 unsignedDivideByWord(UInt128 a, ulong d)
+    internal static UInt128 unsignedDividePow10(UInt128 a, int k, out ulong rem)
     {
-        ulong high = (ulong)(a >> 64);
-        ulong quotientHigh = high / d;
-        ulong quotientLow = MultiPrecisionElementary.divide128By64(high % d, (ulong)a, d, out _);
+        udiv128by64_pow10((ulong)(a >> 64), (ulong)a, k, out ulong quotientHigh, out ulong quotientLow, out rem);
         return wordsToUnsigned128(quotientHigh, quotientLow);
     }
 
@@ -287,10 +287,10 @@ internal static class FixedPointExpLog
         UInt128 a = UInt128.MaxValue;
         if (m > 19)
         {
-            a = unsignedDivideByWord(a, p10lo(19));
+            a = unsignedDividePow10(a, 19, out _);
             m -= 19;
         }
-        return unsignedDivideByWord(a, p10lo(m));
+        return unsignedDividePow10(a, m, out _);
     }
 
     /// <summary>log10(e), the C's 0.43429448190325182765: the same double.</summary>

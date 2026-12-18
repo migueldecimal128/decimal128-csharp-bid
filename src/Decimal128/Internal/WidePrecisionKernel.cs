@@ -17,6 +17,7 @@ using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.WidePrecisionTables;
+using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
@@ -338,10 +339,11 @@ internal abstract class WidePrecisionKernel<TWords> : WidePrecisionArithmetic<TW
         wordsMultiply(w, WIDE_INV_PI.Slice(WIDE_INV_PI_WORDS - n), n, cw, 2);
         for (; q < 0; q += 19)
         {
-            ulong t = p10lo((q > -19) ? -q : 19), r = 0;
+            int t = (q > -19) ? -q : 19;
+            ulong r = 0;
             for (int i = n + 1; i >= 0; i--)
             {
-                w[i] = MultiPrecisionElementary.divide128By64(r, w[i], t, out r);
+                w[i] = udiv128_pow10(r, w[i], t, out r);
             }
             if (q > -19)
             {

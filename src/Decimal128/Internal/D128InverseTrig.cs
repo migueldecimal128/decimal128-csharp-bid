@@ -70,8 +70,8 @@ internal static class D128InverseTrig
         int ny = 0;
         for (UInt128 t = yc; t != UInt128.Zero; ny++)
         {
-            UInt128 tq = unsignedDivideByWord(t, 10);
-            digits[ny] = (uint)((ulong)t - (ulong)tq * 10);
+            UInt128 tq = unsignedDividePow10(t, 1, out ulong digit);
+            digits[ny] = (uint)digit;
             t = tq;
         }
         UInt128 z = UInt128.Zero, r = UInt128.Zero, limit = fixedTen(35);
