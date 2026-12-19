@@ -440,15 +440,15 @@ public partial class Rosetta
         return (Outcome.Fail, $"got {got} want {c.Result}");
     }
 
-    // d128_format's text, after checking that d128_formatInto writes the same bytes
+    // d128_format's text, after checking that d128_formatInto writes the same chars
     // (FormatIntoWorkOrder.md §2.3); on a mismatch the text is prefixed with
     // "INTO-MISMATCH:", which fails the case.
     private static string formatAndInto(d128 x, int style)
     {
         string text = D128Print.d128_format(x, style);
-        Span<byte> buf = stackalloc byte[D128Print.FORMAT_INTO_ROOM];
+        Span<char> buf = stackalloc char[D128Print.FORMAT_INTO_ROOM];
         int n = D128Print.d128_formatInto(x, style, buf);
-        if (System.Text.Encoding.ASCII.GetString(buf.Slice(0, n)) != text)
+        if (!buf.Slice(0, n).SequenceEqual(text))
         {
             return "INTO-MISMATCH:" + text;
         }

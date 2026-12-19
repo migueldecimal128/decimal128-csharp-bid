@@ -1,29 +1,28 @@
-// decimal128 to-string formatting, ported from decimal128-c's D128Print.c (641c9eb,
-// 99afec4, f800c1c, 9923b04, 89507c5) in decimal128-c-bid's BID form. Its style codes
-// are the canonical package-boundary values, consistent with the Int-only Core
-// boundary: FORMAT_AUTO, the GDAS to-scientific form (plain when the exponent is <= 0
-// and the adjusted exponent is >= -6, scientific otherwise); FORMAT_EXPONENTIAL;
-// FORMAT_ENGINEERING; FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp; and
-// FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string.
+// decimal128 to-string formatting, from decimal128-c's D128Print.c in
+// decimal128-c-bid's BID form, rendered as UTF-16. Its style codes are the canonical
+// package-boundary values, consistent with the Int-only Core boundary: FORMAT_AUTO,
+// the GDAS to-scientific form (plain when the exponent is <= 0 and the adjusted
+// exponent is >= -6, scientific otherwise); FORMAT_EXPONENTIAL; FORMAT_ENGINEERING;
+// FORMAT_COEFFICIENT_QEXP, the raw coefficient and qExp; and FORMAT_INTEL_LIBBID, the
+// text of Intel libbid's bid128_to_string.
 //
-// `d128_formatInto` is decimal128-c's d128_format: it writes the text as ASCII bytes
-// into a caller's span of at least FORMAT_INTO_ROOM bytes. `d128_format` returns the
-// same text as a string, rendered by d128_formatInto into a stack buffer. Every digit
-// comes from the four-digit table (QuadTab).
+// A .NET string is always UTF-16, so the text is rendered as characters, not ASCII
+// bytes: `d128_formatInto` writes it into a caller's span of at least FORMAT_INTO_ROOM
+// chars, and `d128_format` copies it from a stack buffer into the string. Digits come
+// two at a time from DIGIT_PAIRS (100 entries of two characters), four per 8-byte
+// store. The small integers 0..15 and -0..-15 return cached strings.
 
 using System;
-using System.Buffers.Binary;
 using System.Runtime.CompilerServices;
-using System.Text;
+using System.Numerics;
+using System.Runtime.InteropServices;
+using System.Runtime.Intrinsics;
 using static Decimal128.Internal.d128;
 using static Decimal128.Internal.Verify;
-using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.CalcBitLenDigitLen;
-using static Decimal128.Internal.D128Constants;
-using static Decimal128.Internal.IntegerParsePrint;
 using static Decimal128.Internal.PrimitiveTables;
-using static Decimal128.Internal.QuadTab;
+using static Decimal128.Internal.DigitPairs;
 
 namespace Decimal128.Internal;
 
@@ -36,18 +35,17 @@ internal static class D128Print
     public const int FORMAT_COEFFICIENT_QEXP = 3; // raw coefficient × 10^qExp
     public const int FORMAT_INTEL_LIBBID = 4;     // bid128_to_string's text: +123E-2, +Inf, +NaN, +SNaN
 
-    // The room `d128_formatInto` needs in `dst`: every rendering is at most 42 bytes, and
-    // the word stores may run past the text, at most to byte 31 on the fast paths and,
-    // for the exponent digits, 3 bytes past the text.
+    // The room `d128_formatInto` needs in `dst`, in chars: every rendering is at most 42
+    // chars, and the digit stores write only inside the text.
     public const int FORMAT_INTO_ROOM = 64;
 
-    // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles.
-    public static string d128_format(d128 x, int formatStyle)
-    {
-        Span<byte> buf = stackalloc byte[FORMAT_INTO_ROOM];
-        int len = d128_formatInto(x, formatStyle, buf);
-        return Encoding.ASCII.GetString(buf.Slice(0, len));
-    }
+    private const char CH_MINUS = '-';
+    private const char CH_PLUS = '+';
+    private const char CH_DOT = '.';
+    private const char CH_0 = '0';
+    private const char CH_E = 'E';
+
+    private const int MIN_PLAIN_EXPONENT = -6;
 
     private static readonly string[] SPECIAL_VALUE_STRINGS = new string[] {
         "Infinity", "-Infinity", "NaN", "-NaN", "sNaN", "-sNaN",
@@ -63,246 +61,143 @@ internal static class D128Print
         "-0", "-1", "-2", "-3", "-4", "-5", "-6", "-7", "-8", "-9", "-10", "-11", "-12", "-13", "-14", "-15",
     };
 
-    private const int MIN_PLAIN_EXPONENT = -6;
-    private const int SMALL_INTEGER_MAXX_POW2 = 4;
-    private const long SMALL_INTEGER_MAXX = 1L << SMALL_INTEGER_MAXX_POW2;
-    private const int SMALL_INTEGER_BCE = (1 << (SMALL_INTEGER_MAXX_POW2 + 1)) - 1;
+    // The high word of a finite Case A value with qExp 0 and no high coefficient bits,
+    // sign cleared.
+    private const long HI64_QEXP_ZERO = 6176L << 49;
 
-    // Copy a literal into ascii; returns its length.
-    private static int copyLiteral(Span<byte> ascii, string s)
+    // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles.
+    public static string d128_format(d128 x, int formatStyle)
     {
-        int n = 0;
-        while (n < s.Length)
+        // An integer 0..15 at qExp 0 (sign either way), in the styles that print it
+        // plain: a cached string, no allocation.
+        if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING)
+            && (x.bidHi64 & long.MaxValue) == HI64_QEXP_ZERO && (ulong)x.bidLo64 < 16)
         {
-            ascii[n] = (byte)s[n];
-            n += 1;
+            return SMALL_INTEGER_STRINGS[(int)(((ulong)x.bidHi64 >> 63) << 4) + (int)x.bidLo64];
         }
-        return n;
+        Span<char> buf = stackalloc char[FORMAT_INTO_ROOM];
+        int len = d128_formatInto(x, formatStyle, buf);
+        return new string(buf.Slice(0, len));
     }
 
-    // ---- 64-bit coefficient fast path ----
-    //
-    // Plain output (an integer, or digits with a decimal point and no exponent) of a
-    // finite value whose coefficient fits in 64 bits (at most 20 digits) is written
-    // straight into `out` with 8-byte word stores. The coefficient becomes up to three
-    // 8-digit lanes held in registers: l0 (top, at most 4 digits), l1, l2 (low 8 digits),
-    // read as a 24-character, zero-padded digit string. A lane is one 64-bit word whose
-    // bytes are ASCII digits, first digit in the low byte. Any 8-character window of the
-    // digit string is a funnel shift across two lanes, so nothing is read back from
-    // memory. Each store may write up to 7 bytes past the characters it owns; the next
-    // store overwrites them. The furthest byte written is out[31], inside
-    // FORMAT_INTO_ROOM. Everything else goes to d128ToString.
-
-    private const ulong LANE_ZERO_POINT_ZEROS = 0x3030303030302E30UL; // "0.000000"
-    private const long M_U64_DIV_1E4_LANE = 0x346DC5D63886594BL;
-    private const long M_U64_DIV_1E8_LANE = unchecked((long)0xABCC77118461CEFDUL);
-    private const ulong LANE_1E8 = 100000000UL;
-
-    // Writes the 8 bytes of `lane` to p[off..off + 7], low byte first, on any host byte
-    // order.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void storeLane(Span<byte> p, int off, ulong lane)
+    // Copy a literal into p; returns its length.
+    private static int copyLiteral(Span<char> p, string s)
     {
-        BinaryPrimitives.WriteUInt64LittleEndian(p.Slice(off, 8), lane);
+        s.AsSpan().CopyTo(p);
+        return s.Length;
     }
 
-    // v < 1e8 -> its 8 decimal digits as one lane: v / 1e4 by multiply-high, then one
-    // QUAD_TAB entry for each half.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong render8Lane(ulong v)
+    // Writes the text of `x` in `formatStyle` (a `FORMAT_*` code) into dst and returns how
+    // many chars it wrote: the same text as `d128_format`. dst must hold at least
+    // FORMAT_INTO_ROOM chars; chars past the returned length may be overwritten. No
+    // terminator is written.
+    public static int d128_formatInto(d128 x, int formatStyle, Span<char> dst)
     {
-        ulong hi = (ulong)umulHi_64_64x64((long)v, M_U64_DIV_1E4_LANE) >> 11;
-        return quadTab(hi) | ((ulong)quadTab(v - hi * 10000) << 32);
-    }
-
-    // Builds only the lanes `u` needs: one below 1e8, two below 1e16, else three.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void u64ToLanes(ulong u, out ulong l0, out ulong l1, out ulong l2)
-    {
-        l0 = 0;
-        l1 = 0;
-        if (u < LANE_1E8)
+        verify("d128_formatInto: dst needs FORMAT_INTO_ROOM chars", (dst.Length >= FORMAT_INTO_ROOM));
+        // Plain text of a one-word canonical finite coefficient (AUTO and ENGINEERING
+        // agree there): the integer digits, a point, and the fraction digits. No high
+        // coefficient bits and no 11 prefix: Case A with a coefficient below 2^64.
+        if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING)
+            && d128_hi49(x) == 0 && ((ulong)x.bidHi64 >> 61 & 3) != 3)
         {
-            l2 = render8Lane(u);
-        }
-        else if (u < LANE_1E8 * LANE_1E8)
-        {
-            ulong q1 = (ulong)umulHi_64_64x64((long)u, M_U64_DIV_1E8_LANE) >> 26;
-            l2 = render8Lane(u - q1 * LANE_1E8);
-            l1 = render8Lane(q1);
-        }
-        else
-        {
-            ulong q1 = (ulong)umulHi_64_64x64((long)u, M_U64_DIV_1E8_LANE) >> 26;
-            l2 = render8Lane(u - q1 * LANE_1E8);
-            ulong q2 = (ulong)umulHi_64_64x64((long)q1, M_U64_DIV_1E8_LANE) >> 26;
-            l1 = render8Lane(q1 - q2 * LANE_1E8);
-            l0 = render8Lane(q2);
-        }
-    }
-
-    // The 8 characters starting at position p (0..23) of the 24-character digit string.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong laneWindow(ulong l0, ulong l1, ulong l2, int p)
-    {
-        int k = p >> 3;
-        int r = (p & 7) << 3;
-        ulong a = (k == 0) ? l0 : ((k == 1) ? l1 : l2);
-        ulong b = (k == 0) ? l1 : ((k == 1) ? l2 : 0);
-        return (a >> r) | ((b << (56 - r)) << 8);
-    }
-
-    // Integer output of coefficient u (sign length s): writes out, returns the length.
-    private static int toIntegerString64(int s, ulong u, Span<byte> output)
-    {
-        int n = digitLen_int_128((long)u, 0);
-        if (n == 0)
-        {
-            n = 1;
-        }
-        u64ToLanes(u, out ulong l0, out ulong l1, out ulong l2);
-        int p = 24 - n;
-        int j = 0;
-        while (j < n)
-        {
-            storeLane(output, s + j, laneWindow(l0, l1, l2, p + j));
-            j += 8;
-        }
-        return s + n;
-    }
-
-    // Decimal-point output of an n-digit coefficient u with f digits after the point
-    // (f - n <= 5; f <= 6 when n is 0): writes out, returns the length.
-    private static int toDecimalPointString64(int s, ulong u, int n, int f, Span<byte> output)
-    {
-        u64ToLanes(u, out ulong l0, out ulong l1, out ulong l2);
-        int p = 24 - n;
-        if (n > f)
-        {
-            int ip = n - f;
-            int j = 0;
-            while (j < ip)
+            int qExp = d128_qExp(x);
+            if ((uint)(qExp - MIN_PLAIN_EXPONENT) <= (uint)-MIN_PLAIN_EXPONENT && (ulong)x.bidLo64 < SHORT_COEFF)
             {
-                storeLane(output, s + j, laneWindow(l0, l1, l2, p + j));
-                j += 8;
+                int s = (int)((ulong)x.bidHi64 >> 63);
+                ref char p = ref MemoryMarshal.GetReference(dst);
+                p = CH_MINUS; // overwritten by the first digit unless the sign is set
+                return toShortString(ref p, s, (ulong)x.bidLo64, -qExp);
             }
-            output[s + ip] = ascii_dot;
-            int at = s + ip + 1;
-            j = 0;
-            while (j < f)
+            if (qExp <= 0)
             {
-                storeLane(output, at + j, laneWindow(l0, l1, l2, p + ip + j));
-                j += 8;
+                ulong c = (ulong)x.bidLo64;
+                int n = digitLen_int_128((long)c, 0);
+                n = (n == 0) ? 1 : n;
+                if (qExp + n - 1 >= MIN_PLAIN_EXPONENT)
+                {
+                    int s = (int)((ulong)x.bidHi64 >> 63);
+                    ref char p = ref MemoryMarshal.GetReference(dst);
+                    p = CH_MINUS; // overwritten by the first digit unless the sign is set
+                    return toPlainString64(ref p, s, c, n, -qExp);
+                }
             }
-            return s + n + 1;
         }
-        // "0." then f - n zeros, then the n digits: one prefix word, digits stored over its
-        // tail.
-        storeLane(output, s, LANE_ZERO_POINT_ZEROS);
-        int at2 = s + 2 + (f - n);
-        int j2 = 0;
-        while (j2 < n)
-        {
-            storeLane(output, at2 + j2, laneWindow(l0, l1, l2, p + j2));
-            j2 += 8;
-        }
-        return s + 2 + f;
+        return formatGeneral(x, formatStyle, dst);
     }
 
     // ---- Short path: coefficient below 10^8, qExp from -6 to 0 ----
     //
-    // Every style d128_formatInto takes it for writes these values in plain notation:
-    // the digits, with a point inside them or after "0." and zeros. The layout is
-    // decimal128-go's and go-decimal's putShort128, and no branch depends on the value.
-    // render8Lane gives all eight digits, zeros on the left, the last in the top byte.
-    // The tail of the output, its last eight bytes right-aligned, is that lane with the
-    // digits before the point moved down a byte to open its place; the head, its first
-    // bytes left-aligned, is the lane shifted down past the digits not shown, with the
-    // digits after the point moved up a byte. The stores write exactly the bytes of the
-    // result: three single bytes at the start, the middle and the end cover every length
-    // up to three, and three 4-byte words at the same places every length from four to
-    // ten. A result shorter than four sends the words to scratch bytes instead. The
-    // masks on the offsets change no value.
+    // decimal128-c's short path (putShort128) in UTF-16: no branch depends on the value.
+    // The eight digits of c, zeros on the left, are one 16-byte vector of characters. The
+    // output's first eight characters are that vector shuffled: output char j takes digit
+    // j + (8 - shown), one further left past the point, and the point goes at j == ip
+    // (shown digits, ip of them before the point). One 16-byte store writes them; the
+    // ninth character, when there is one, is always the last digit, stored alone. Chars
+    // the store writes past the text are inside FORMAT_INTO_ROOM.
 
     private const ulong SHORT_COEFF = 100000000UL; // 10^8
 
-    // Writes the 4 bytes of `w` to p[off..off + 3], low byte first, on any host byte order.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void storeFour(Span<byte> p, int off, uint w)
-    {
-        BinaryPrimitives.WriteUInt32LittleEndian(p.Slice(off, 4), w);
-    }
+    // Char indices 0..7 as ushort lanes.
+    private static readonly Vector128<ushort> CHAR_INDEX = Vector128.Create((ushort)0, 1, 2, 3, 4, 5, 6, 7);
 
-    // Plain output of c < 10^8 with f = -qExp (0..6) digits after the point, after a sign
-    // of length s (0 or 1): writes out, returns the length.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int toShortString(uint s, uint f, ulong c, Span<byte> output)
+    private static int toShortString(ref char p, int s, ulong c, int f)
     {
-        ulong w = render8Lane(c);
+        uint hi = (uint)c / 10000;
+        Vector128<byte> digits = Vector128.Create(digitQuad(hi), digitQuad((uint)c - hi * 10000)).AsByte();
         ulong c1 = c | 1;
-        uint t = (uint)(64 - clz_int_64((long)c1)) * 1233 >> 12;
-        uint n = t + (c1 >= (ulong)pow10_128_dw0((int)t) ? 1u : 0u); // digits, 1 for zero
+        int t = (64 - BitOperations.LeadingZeroCount(c1)) * 1233 >> 12;
+        int n = t + (c1 >= (ulong)pow10_128_dw0(t) ? 1 : 0); // digits, 1 for zero
         // Digits shown: the significant ones, and zeros up to the units place when the
         // point is to the left of them (0.05, 0.00).
-        uint shown = (n > f + 1) ? n : f + 1;
-        uint dot = (f + 7) >> 3; // points in the output: 1 if f is not zero
-        uint total = shown + dot;
-        ulong pt = (ulong)ascii_dot * dot;
-
-        // Tail: the fraction digits stay in the top bytes, the point goes below them, the
-        // digits before it move down.
-        ulong m = ~0UL >> (int)((8 * f) & 63); // the bytes of the digits before the point
-        ulong tail = (w & ~m) | ((w & m) >> (int)((8 * dot) & 63)) | (pt << (int)((8 * (7 - f)) & 63));
-
-        // Head: the shown digits from the bottom byte, the point after the first shown - f
-        // of them, the rest moved up.
-        ulong hw = w >> (int)((8 * (8 - shown)) & 63);
-        uint before = shown - f;
-        ulong lm = ~0UL >> (int)((64 - 8 * before) & 63);
-        ulong head = (hw & lm) | ((hw & ~lm) << 8) | (pt << (int)((8 * before) & 63));
-
-        output[0] = ascii_minus; // overwritten by the first digit unless the sign is set
-        uint half = total / 2;
-        output[(int)s] = (byte)head;
-        output[(int)((s + half) & 7)] = (byte)(head >> (int)((8 * half) & 63));
-        output[(int)((s + total - 1) & 15)] = (byte)(tail >> 56);
-        // The scratch is the output's own bytes 32 to 47, past any text. A stackalloc
-        // buffer, like C's array, also inlines into d128_formatInto under .NET 10, but
-        // adds a stack-protection check there.
-        Span<byte> q = (total < 4) ? output.Slice(32) : output;
-        uint u = (total - 4) & 7;
-        storeFour(q, (int)(s & 7), (uint)head);
-        storeFour(q, (int)((s + u / 2) & 7), (uint)(head >> (int)(8 * (u / 2))));
-        storeFour(q, (int)((s + u) & 7), (uint)(tail >> 32));
-        return (int)(s + total);
+        int shown = (n > f + 1) ? n : f + 1;
+        int ip = shown - f;
+        int dot = (f + 7) >> 3; // 1 if f is not zero
+        Vector128<ushort> ipv = Vector128.Create((ushort)ip);
+        // Source char k = j + 8 - shown, less one past the point; as byte indices 2k, 2k + 1.
+        Vector128<ushort> k = CHAR_INDEX + Vector128.Create((ushort)(8 - shown))
+            + Vector128.GreaterThan(CHAR_INDEX, ipv); // all ones (-1) past the point
+        Vector128<ushort> byteIdx = (k + k) | ((k + k + Vector128<ushort>.One) << 8);
+        Vector128<byte> moved = Vector128.Shuffle(digits, byteIdx.AsByte());
+        Vector128<ushort> withDot = Vector128.ConditionalSelect(
+            Vector128.Equals(CHAR_INDEX, ipv), Vector128.Create((ushort)CH_DOT), moved.AsUInt16());
+        int total = shown + dot;
+        Unsafe.WriteUnaligned(ref Unsafe.As<char, byte>(ref Unsafe.Add(ref p, s)), withDot);
+        Unsafe.Add(ref p, s + total - 1) = (char)digits.AsUInt16().GetElement(7);
+        return s + total;
     }
 
-    // Writes the text of `x` in `formatStyle` (a `FORMAT_*` code) into dst as ASCII bytes
-    // and returns how many it wrote: the same text as `d128_format`. dst must hold at
-    // least FORMAT_INTO_ROOM bytes; bytes past the returned length, inside those 64, may
-    // be overwritten with scratch. No terminator is written.
-    public static int d128_formatInto(d128 x, int formatStyle, Span<byte> dst)
+    // Plain output of an n-digit (n >= 1, 1 for zero) one-word coefficient c with f
+    // digits after the point, after a sign of length s: writes p, returns the length.
+    // With f < n the integer and fraction digits are split by one divide by 10^f; with
+    // f >= n the text is "0." then the f fraction digits, leading zeros included.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int toPlainString64(ref char p, int s, ulong c, int n, int f)
     {
-        verify("d128_formatInto: dst needs FORMAT_INTO_ROOM bytes", (dst.Length >= FORMAT_INTO_ROOM));
-        if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) && d128_isCanonicalFinite(x))
+        if (f == 0)
         {
-            U128 c = d128_u128(x);
-            int qExp = d128_qExp(x);
-            if (c.dw1 == 0 && (ulong)c.dw0 < SHORT_COEFF &&
-                (uint)(qExp - MIN_PLAIN_EXPONENT) <= (uint)-MIN_PLAIN_EXPONENT)
-            {
-                uint s = d128_signFlag(x) ? 1u : 0u;
-                return toShortString(s, (uint)-qExp, (ulong)c.dw0, dst);
-            }
+            putDigits(ref p, s + n, c, n);
+            return s + n;
         }
-        return formatPastShortPath(x, formatStyle, dst);
+        if (f >= n)
+        {
+            int total = s + 2 + f;
+            storeChars2(ref p, s, (uint)CH_0 | ((uint)CH_DOT << 16));
+            putDigits(ref p, total, c, f);
+            return total;
+        }
+        int ip = n - f;
+        ulong pf = (ulong)pow10_128_dw0(f);
+        ulong ipart = c / pf;
+        putDigits(ref p, s + ip, ipart, ip);
+        Unsafe.Add(ref p, s + ip) = CH_DOT;
+        putDigits(ref p, s + n + 1, c - ipart * pf, f);
+        return s + n + 1;
     }
 
-    // d128_formatInto's paths past the short one, in their own frame: d128_formatInto
-    // reaches them by a tail call, so the short path does not set up the frame (and save
-    // the registers) that these need.
+    // d128_formatInto's paths past the one-word plain one, in their own frame.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int formatPastShortPath(d128 x, int formatStyle, Span<byte> output)
+    private static int formatGeneral(d128 x, int formatStyle, Span<char> output)
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite one calls this entry again.
@@ -311,224 +206,143 @@ internal static class D128Print
             x = d128_canonicalized(x);
             if (d128_isFinite(x))
             {
-                return formatPastShortPath(x, formatStyle, output);
+                return formatGeneral(x, formatStyle, output);
             }
         }
-        if ((formatStyle == FORMAT_AUTO || formatStyle == FORMAT_ENGINEERING) && d128_isFIN(x))
-        {
-            U128 c = d128_u128(x);
-            if (c.dw1 == 0)
-            {
-                int s = d128_signFlag(x) ? 1 : 0;
-                int qExp = d128_qExp(x);
-                output[0] = ascii_minus;
-                if (qExp == 0)
-                {
-                    return toIntegerString64(s, (ulong)c.dw0, output);
-                }
-                int n = digitLen_int_128(c.dw0, 0);
-                int eExp = qExp + ((n == 0) ? 0 : n - 1);
-                if (qExp < 0 && eExp >= MIN_PLAIN_EXPONENT)
-                {
-                    return toDecimalPointString64(s, (ulong)c.dw0, n, -qExp, output);
-                }
-            }
-        }
-        return d128ToString(x, formatStyle, output);
-    }
-
-    [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int d128ToString(d128 x, int formatStyle, Span<byte> output)
-    {
-        Span<byte> ascii = stackalloc byte[FORMAT_INTO_ROOM];
-        // A minus sign is always written at index 0; routines overwrite it for
-        // non-negative values.
-        ascii[0] = ascii_minus;
-        int len;
+        output[0] = CH_MINUS; // routines overwrite it for non-negative values
         if (d128_isFIN(x))
         {
-            len = toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, ascii);
+            return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, output);
         }
-        else if (formatStyle == FORMAT_INTEL_LIBBID)
+        if (formatStyle == FORMAT_INTEL_LIBBID)
         {
-            len = toIntelLibbidNonFinite(x, ascii);
+            return toIntelLibbidNonFinite(x, output);
         }
-        else
-        {
-            len = toNonFiniteString(x, ascii);
-        }
-        ascii.Slice(0, len).CopyTo(output);
-        return len;
+        return toNonFiniteString(x, output);
     }
 
-    private static int toNonFiniteString(d128 x, Span<byte> ascii)
+    // Writes exactly `count` digits of u128 ending at p[end - 1].
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static void putDigitsU128(Span<char> p, int end, U128 u128, int count)
+    {
+        putDigits128(ref MemoryMarshal.GetReference(p), end, u128.dw0, u128.dw1, count);
+    }
+
+    private static int toNonFiniteString(d128 x, Span<char> p)
     {
         int signBit = d128_signBit(x);
         if (d128_isINF(x))
         {
-            return copyLiteral(ascii, SPECIAL_VALUE_STRINGS[signBit]);
+            return copyLiteral(p, SPECIAL_VALUE_STRINGS[signBit]);
         }
         int snanBit = d128_isNotSNAN(x) ? 0 : 1;
         int nanIndex = 2 + (snanBit << 1);
         string nanStr = SPECIAL_VALUE_STRINGS[nanIndex + signBit];
+        int prefLen = copyLiteral(p, nanStr);
         U128 nanPayload = d128_nanPayload(x);
         if (isZero_bool_128(nanPayload.dw0, nanPayload.dw1))
         {
-            return copyLiteral(ascii, nanStr);
+            return prefLen;
         }
-
-        int nanPrefLen = (snanBit == 1) ? 4 : 3;
-        int prefLen = signBit + nanPrefLen;
         int digitLen = digitLen_int_128(nanPayload.dw0, nanPayload.dw1);
-        int totalLen = prefLen + digitLen;
-
-        if (signBit == 1)
-        {
-            ascii[0] = ascii_minus;
-        }
-        int i = signBit;
-        if (snanBit == 1)
-        {
-            ascii[i] = ascii_s;
-            i += 1;
-        }
-        ascii[i] = ascii_N; i += 1;
-        ascii[i] = ascii_a; i += 1;
-        ascii[i] = ascii_N; i += 1;
-
-        u128ToASCII(digitLen, nanPayload, ascii, i);
-        return totalLen;
+        putDigitsU128(p, prefLen + digitLen, nanPayload, digitLen);
+        return prefLen + digitLen;
     }
 
-    private static int toFiniteString(bool sign, int qExp, U128 u128, int formatStyle, Span<byte> ascii)
+    private static int toFiniteString(bool sign, int qExp, U128 u128, int formatStyle, Span<char> p)
     {
         int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
         int eExp = qExp + ((digitLen == 0) ? 0 : digitLen - 1);
         if (formatStyle == FORMAT_COEFFICIENT_QEXP)
         {
-            return toCoefficientQExpString(sign, qExp, u128, digitLen, ascii);
+            return toCoefficientQExpString(sign, qExp, u128, digitLen, p);
         }
         if (formatStyle == FORMAT_INTEL_LIBBID)
         {
-            return toIntelLibbidString(sign, qExp, u128, digitLen, ascii);
+            return toIntelLibbidString(sign, qExp, u128, digitLen, p);
         }
         if (formatStyle != FORMAT_EXPONENTIAL)
         {
             if (qExp == 0)
             {
-                return toIntegerString(sign, u128, ascii);
+                return toIntegerString(sign, u128, digitLen, p);
             }
             if (qExp < 0 && eExp >= MIN_PLAIN_EXPONENT)
             {
-                return toDecimalPointString(sign, qExp, u128, digitLen, ascii);
+                return toDecimalPointString(sign, qExp, u128, digitLen, p);
             }
             if (formatStyle == FORMAT_ENGINEERING)
             {
-                return toEngineeringString(sign, eExp, u128, digitLen, ascii);
+                return toEngineeringString(sign, eExp, u128, digitLen, p);
             }
         }
-        return toExponentialString(sign, eExp, u128, digitLen, ascii);
+        return toExponentialString(sign, eExp, u128, digitLen, p);
     }
 
-    private static int toIntegerString(bool sign, U128 u128, Span<byte> ascii)
+    private static int toIntegerString(bool sign, U128 u128, int digitLen, Span<char> p)
     {
-        long signBit = sign ? 1 : 0;
-        if (cmp_int_128x128(u128.dw0, u128.dw1, SMALL_INTEGER_MAXX, 0) < 0)
-        {
-            long raw = (signBit << SMALL_INTEGER_MAXX_POW2) + u128.dw0;
-            int i = (int)(raw & SMALL_INTEGER_BCE);
-            return copyLiteral(ascii, SMALL_INTEGER_STRINGS[i]);
-        }
-        int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
-        int signLen = (int)signBit;
-        if (sign)
-        {
-            ascii[0] = ascii_minus;
-        }
-        u128ToASCII(digitLen, u128, ascii, signLen);
-        return signLen + digitLen;
-    }
-
-    private static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, Span<byte> ascii)
-    {
-        int digitsRightOfDecimal = -qExp;
-        int leadingZeroCount = Math.Max(1 + digitsRightOfDecimal - digitLen, 0);
         int signLen = sign ? 1 : 0;
-        int decimalPointLen = 1;
-        int totalLen = signLen + leadingZeroCount + decimalPointLen + digitLen;
-        if (sign)
-        {
-            ascii[0] = ascii_minus;
-        }
+        int n = Math.Max(digitLen, 1);
+        putDigitsU128(p, signLen + n, u128, n);
+        return signLen + n;
+    }
 
-        if (leadingZeroCount > 0)
+    private static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, Span<char> p)
+    {
+        int f = -qExp;
+        int signLen = sign ? 1 : 0;
+        int n = Math.Max(digitLen, 1);
+        if (f >= n)
         {
-            ascii[signLen] = ascii_0;
-            ascii[signLen + 1] = ascii_dot;
-            int idx = signLen + 2;
-            while (idx < signLen + leadingZeroCount + 1)
-            {
-                ascii[idx] = ascii_0;
-                idx += 1;
-            }
-            u128ToASCII(digitLen, u128, ascii, signLen + leadingZeroCount + 1);
-            return totalLen;
+            // "0." then the f fraction digits, leading zeros included.
+            int total = signLen + 2 + f;
+            p[signLen] = CH_0;
+            p[signLen + 1] = CH_DOT;
+            putDigitsU128(p, total, u128, f);
+            return total;
         }
-
-        u128ToASCII(digitLen, u128, ascii, signLen);
-        int iDot = totalLen - digitsRightOfDecimal - 1;
-        int i = totalLen - 1;
-        while (i > iDot)
-        {
-            ascii[i] = ascii[i - 1];
-            i -= 1;
-        }
-        ascii[iDot] = ascii_dot;
+        // The n digits one place right of the sign, then the integer digits moved down
+        // over the gap and the point after them.
+        int totalLen = signLen + n + 1;
+        putDigitsU128(p, totalLen, u128, n);
+        int ip = n - f;
+        p.Slice(signLen + 1, ip).CopyTo(p.Slice(signLen, ip));
+        p[signLen + ip] = CH_DOT;
         return totalLen;
     }
 
-    // Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to p[off..off + n - 1]:
-    // one QUAD_TAB entry, its leading zeros shifted out, in one 4-byte store. The store's
-    // last 4 - n bytes land past the digits; every caller writes the exponent last, at the
-    // end of the string, into d128ToString's 64-byte buffer (the longest string is 42
-    // bytes), so they are inside it and never read.
+    // Writes the n digits (1 to 4) of an exponent magnitude e < 10^4 to p[off..off + n - 1].
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static void putExponentDigits(Span<byte> p, int off, int e, int n)
+    private static void putExponentDigits(Span<char> p, int off, int e, int n)
     {
         verify("", e < 10000 && n >= 1 && n <= 4);
-        storeFour(p, off, quadTab((ulong)e) >> (8 * (4 - n)));
+        putDigits(ref MemoryMarshal.GetReference(p), off + n, (ulong)e, n);
     }
 
-    private static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen, Span<byte> ascii)
+    private static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen, Span<char> p)
     {
         int eExpMask = eExp >> 31;
         int eExpAbs = (eExp ^ eExpMask) - eExpMask;
         int signLen = sign ? 1 : 0;
         int decimalPointLen = (digitLen > 1) ? 1 : 0;
         int printedDigitLen = Math.Max(digitLen, 1);
-        int expELen = 1;
-        int expSignLen = 1;
-        byte expSignByte = (eExp < 0) ? ascii_minus : ascii_plus;
+        char expSign = (eExp < 0) ? CH_MINUS : CH_PLUS;
         int expDigitLen = Math.Max(digitLen_int_32(eExpAbs), 1);
-        int totalLen = signLen + decimalPointLen + printedDigitLen + expELen + expSignLen + expDigitLen;
-        if (sign)
-        {
-            ascii[0] = ascii_minus;
-        }
-        u128ToASCII(printedDigitLen, u128, ascii, signLen + decimalPointLen);
+        int totalLen = signLen + decimalPointLen + printedDigitLen + 2 + expDigitLen;
+        putDigitsU128(p, signLen + decimalPointLen + printedDigitLen, u128, printedDigitLen);
         if (decimalPointLen > 0)
         {
-            ascii[signLen] = ascii[signLen + 1];
-            ascii[signLen + 1] = ascii_dot;
+            p[signLen] = p[signLen + 1];
+            p[signLen + 1] = CH_DOT;
         }
         int iE = signLen + decimalPointLen + printedDigitLen;
-        ascii[iE] = ascii_E;
-        ascii[iE + 1] = expSignByte;
-        putExponentDigits(ascii, totalLen - expDigitLen, eExpAbs, expDigitLen);
+        p[iE] = CH_E;
+        p[iE + 1] = expSign;
+        putExponentDigits(p, totalLen - expDigitLen, eExpAbs, expDigitLen);
         return totalLen;
     }
 
-    private static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen, Span<byte> ascii)
+    private static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen, Span<char> p)
     {
         int signLen = sign ? 1 : 0;
         bool isZero = digitLen == 0;
@@ -545,13 +359,22 @@ internal static class D128Print
         int adjustedExp = eExp + zerExpAdjustment - fnzExpAdjustment;
         int adjustedExpMask = adjustedExp >> 31;
         int adjustedExpAbs = (adjustedExp ^ adjustedExpMask) - adjustedExpMask;
-        byte expSign = (adjustedExp < 0) ? ascii_minus : ascii_plus;
-        int expSignLen = 1;
+        char expSign = (adjustedExp < 0) ? CH_MINUS : CH_PLUS;
         int expDigitLen = Math.Max(digitLen_int_32(adjustedExpAbs), 1);
         int i;
         if (isZero)
         {
             i = signLen + 1 + ((zerExpAdjustment == 0) ? 0 : 1 + zerExpAdjustment);
+            p[signLen] = CH_0;
+            if (zerExpAdjustment > 0)
+            {
+                p[signLen + 1] = CH_DOT;
+                p[signLen + 2] = CH_0;
+                if (zerExpAdjustment > 1)
+                {
+                    p[signLen + 3] = CH_0;
+                }
+            }
         }
         else
         {
@@ -559,110 +382,65 @@ internal static class D128Print
             int decimalPointLen = (digitLen > leftOfRadixPointCount) ? 1 : 0;
             int expAlignZeroCount = Math.Min(Math.Max(0, 1 + fnzExpAdjustment - digitLen), 2);
             i = signLen + decimalPointLen + digitLen + expAlignZeroCount;
-        }
 
-        int totalLen = i + ((adjustedExp == 0) ? 0 : 1 + expSignLen + expDigitLen);
-
-        if (sign)
-        {
-            ascii[0] = ascii_minus;
-        }
-        if (isZero)
-        {
-            ascii[signLen] = ascii_0;
-            if (zerExpAdjustment > 0)
-            {
-                ascii[signLen + 1] = ascii_dot;
-                ascii[signLen + 2] = ascii_0;
-                if (zerExpAdjustment > 1)
-                {
-                    ascii[signLen + 3] = ascii_0;
-                }
-            }
-        }
-        else
-        {
-            int leftOfRadixPointCount = 1 + fnzExpAdjustment;
-            int decimalPointLen = (digitLen > leftOfRadixPointCount) ? 1 : 0;
-            int expAlignZeroCount = Math.Min(Math.Max(0, 1 + fnzExpAdjustment - digitLen), 2);
-
-            u128ToASCII(digitLen, u128, ascii, signLen + decimalPointLen);
-
+            putDigitsU128(p, signLen + decimalPointLen + digitLen, u128, digitLen);
             if (expAlignZeroCount >= 1)
             {
                 int startZeroIdx = signLen + decimalPointLen + digitLen;
+                p[startZeroIdx] = CH_0;
                 if (expAlignZeroCount > 1)
                 {
-                    ascii[startZeroIdx] = ascii_0;
-                    ascii[startZeroIdx + 1] = ascii_0;
-                }
-                else
-                {
-                    ascii[startZeroIdx] = ascii_0;
+                    p[startZeroIdx + 1] = CH_0;
                 }
             }
             else if (digitLen > leftOfRadixPointCount)
             {
-                int j = 0;
-                while (j < leftOfRadixPointCount)
-                {
-                    ascii[signLen + j] = ascii[signLen + j + 1];
-                    j += 1;
-                }
-                ascii[signLen + leftOfRadixPointCount] = ascii_dot;
+                p.Slice(signLen + 1, leftOfRadixPointCount).CopyTo(p.Slice(signLen, leftOfRadixPointCount));
+                p[signLen + leftOfRadixPointCount] = CH_DOT;
             }
         }
 
+        int totalLen = i + ((adjustedExp == 0) ? 0 : 2 + expDigitLen);
         if (adjustedExp != 0)
         {
-            ascii[i] = ascii_E;
-            ascii[i + 1] = expSign;
-            putExponentDigits(ascii, i + 1 + expSignLen, adjustedExpAbs, expDigitLen);
+            p[i] = CH_E;
+            p[i + 1] = expSign;
+            putExponentDigits(p, i + 2, adjustedExpAbs, expDigitLen);
         }
         return totalLen;
     }
 
-    private static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen, Span<byte> ascii)
+    private static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen, Span<char> p)
     {
         int signLen = sign ? 1 : 0;
         int qExpAbs = (qExp < 0) ? -qExp : qExp;
         int printedDigitLen = Math.Max(digitLen, 1);
-        int expELen = 1;
-        int expSignLen = 1;
-        byte expSignByte = (qExp < 0) ? ascii_minus : ascii_plus;
+        char expSign = (qExp < 0) ? CH_MINUS : CH_PLUS;
         int expDigitLen = Math.Max(digitLen_int_32(qExpAbs), 1);
-        int totalLen = signLen + printedDigitLen + expELen + expSignLen + expDigitLen;
-        if (sign)
-        {
-            ascii[0] = ascii_minus;
-        }
-        int i = signLen;
-        u128ToASCII(printedDigitLen, u128, ascii, signLen);
-        i += printedDigitLen;
-        ascii[i] = ascii_E;
-        i += 1;
-        ascii[i] = expSignByte;
-        i += expSignLen;
-        putExponentDigits(ascii, i, qExpAbs, expDigitLen);
-        i += expDigitLen;
-        verify("", i == totalLen);
+        int totalLen = signLen + printedDigitLen + 2 + expDigitLen;
+        int i = signLen + printedDigitLen;
+        putDigitsU128(p, i, u128, printedDigitLen);
+        p[i] = CH_E;
+        p[i + 1] = expSign;
+        putExponentDigits(p, i + 2, qExpAbs, expDigitLen);
+        verify("", i + 2 + expDigitLen == totalLen);
         return totalLen;
     }
 
     // FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string: the coefficient and
     // qExp form with a sign always, + or -.
-    private static int toIntelLibbidString(bool sign, int qExp, U128 u128, int digitLen, Span<byte> ascii)
+    private static int toIntelLibbidString(bool sign, int qExp, U128 u128, int digitLen, Span<char> p)
     {
-        ascii[0] = sign ? ascii_minus : ascii_plus;
-        return 1 + toCoefficientQExpString(false, qExp, u128, digitLen, ascii.Slice(1));
+        p[0] = sign ? CH_MINUS : CH_PLUS;
+        return 1 + toCoefficientQExpString(false, qExp, u128, digitLen, p.Slice(1));
     }
 
     // FORMAT_INTEL_LIBBID's infinities and NaNs: +Inf, -Inf, +NaN, -NaN, +SNaN, -SNaN. A
     // NaN's payload is not shown, as bid128_to_string does not show it.
-    private static int toIntelLibbidNonFinite(d128 x, Span<byte> ascii)
+    private static int toIntelLibbidNonFinite(d128 x, Span<char> p)
     {
         int signBit = d128_signBit(x);
         int index = d128_isINF(x) ? 0 : (d128_isNotSNAN(x) ? 2 : 4);
-        return copyLiteral(ascii, INTEL_LIBBID_SPECIAL_STRINGS[index + signBit]);
+        return copyLiteral(p, INTEL_LIBBID_SPECIAL_STRINGS[index + signBit]);
     }
 }
