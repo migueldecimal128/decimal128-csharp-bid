@@ -313,6 +313,37 @@ internal readonly struct d128
         return (ushr_64_64(x.bidHi64, 61) & 3) != 3 && isLt_pow10_34_bool_128(x.bidLo64, d128_hi49(x));
     }
 
+    // The same test as a 0/1 word, branch-free (decimal128-c-bid 222e15c), for the
+    // tests of several operands below, which are then a single branch: the
+    // special-or-Case-B test (bits 62 and 61 both set) and the coefficient compare
+    // (the borrow of coefficient - 10^34) are combined with `&`.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static ulong d128_isFiniteCanonicalBit(d128 x)
+    {
+        ulong h = (ulong)x.bidHi64;
+        ulong c1 = h & ((1UL << 49) - 1UL);
+        FinalizeTte.sub64((ulong)x.bidLo64, (ulong)pow10_128_dw0(34), 0, out ulong b);
+        FinalizeTte.sub64(c1, (ulong)pow10_128_dw1(34), b, out ulong below);
+        return ~((h & (h << 1)) >> 62) & below;
+    }
+
+    // Whether x and y are both finite in their canonical encodings (one branch).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool d128_bothFiniteCanonical(d128 x, d128 y)
+    {
+        return (d128_isFiniteCanonicalBit(x) & d128_isFiniteCanonicalBit(y)) != 0;
+    }
+
+    // Whether x is zero, for an x already known to be canonical finite (after a D8 gate):
+    // its coefficient bits are all zero. One test, where d128_isZER also classifies
+    // specials and non-canonical patterns.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    public static bool d128_isZERGivenFiniteCanonical(d128 x)
+    {
+        verify("", d128_isCanonicalFinite(x));
+        return (d128_hi49(x) | x.bidLo64) == 0;
+    }
+
     // Whether x is a canonical encoding (IEEE 754-2019 Section 3.5.2).
     public static bool d128_isCanonical(d128 x)
     {

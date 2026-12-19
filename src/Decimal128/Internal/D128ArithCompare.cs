@@ -80,26 +80,20 @@ internal static class D128ArithCompare
     // Signaling NaNs do not signal under `Quiet` (flags discarded).
     public static int comparePartialQuiet754(d128 x, d128 y)
     {
-        if (bothOneWord(x, y))
-        {
-            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
-        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
-        // operand is canonicalized, and a now-finite pair calls this core again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (bothOneWord(x, y))
         {
-            x = d128_canonicalized(x);
-            y = d128_canonicalized(y);
-            if (d128_isFinite(x) && d128_isFinite(y))
-            {
-                return comparePartialQuiet754(x, y);
-            }
-            return compareSpecialsQuiet(x, y);
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        // D8 (decimal128-c-bid): canonical finite operands fall through; the others
+        // go to the out-of-line canonicalizing entry.
+        if (!d128_bothFiniteCanonical(x, y))
+        {
+            return comparePartialQuiet754_canonicalEntry(x, y);
         }
         return compareFinFin(x, y);
     }
@@ -108,26 +102,20 @@ internal static class D128ArithCompare
     // invalid on any NaN (quiet or signaling). Under `Quiet`, signaling is a no-op.
     public static int comparePartialSignaling754(d128 x, d128 y)
     {
-        if (bothOneWord(x, y))
-        {
-            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
-        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
-        // operand is canonicalized, and a now-finite pair calls this core again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (bothOneWord(x, y))
         {
-            x = d128_canonicalized(x);
-            y = d128_canonicalized(y);
-            if (d128_isFinite(x) && d128_isFinite(y))
-            {
-                return comparePartialSignaling754(x, y);
-            }
-            return compareSpecialsSignaling(x, y);
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        // D8 (decimal128-c-bid): canonical finite operands fall through; the others
+        // go to the out-of-line canonicalizing entry.
+        if (!d128_bothFiniteCanonical(x, y))
+        {
+            return comparePartialSignaling754_canonicalEntry(x, y);
         }
         return compareFinFin(x, y);
     }
@@ -183,6 +171,66 @@ internal static class D128ArithCompare
             return CMP754_UNORDERED;
         }
         return compareNonFinite(x, y);
+    }
+
+    // comparePartialQuiet754's D8 gate, out of line so the core needs no frame for it: the
+    // operands are canonicalized; a now-finite pair calls the core again, any other
+    // goes to the canonical specials.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int comparePartialQuiet754_canonicalEntry(d128 x, d128 y)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_isFinite(x) && d128_isFinite(y))
+        {
+            return comparePartialQuiet754(x, y);
+        }
+        return compareSpecialsQuiet(x, y);
+    }
+
+    // comparePartialSignaling754's D8 gate, out of line so the core needs no frame for it: the
+    // operands are canonicalized; a now-finite pair calls the core again, any other
+    // goes to the canonical specials.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int comparePartialSignaling754_canonicalEntry(d128 x, d128 y)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_isFinite(x) && d128_isFinite(y))
+        {
+            return comparePartialSignaling754(x, y);
+        }
+        return compareSpecialsSignaling(x, y);
+    }
+
+    // comparePartialQuiet754_ctx's D8 gate, out of line so the core needs no frame for it: the
+    // operands are canonicalized; a now-finite pair calls the core again, any other
+    // goes to the canonical specials.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int comparePartialQuiet754_ctx_canonicalEntry(d128 x, d128 y, context ctx)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_isFinite(x) && d128_isFinite(y))
+        {
+            return comparePartialQuiet754_ctx(x, y, ctx);
+        }
+        return compareSpecialsQuiet_ctx(x, y, ctx);
+    }
+
+    // comparePartialSignaling754_ctx's D8 gate, out of line so the core needs no frame for it: the
+    // operands are canonicalized; a now-finite pair calls the core again, any other
+    // goes to the canonical specials.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int comparePartialSignaling754_ctx_canonicalEntry(d128 x, d128 y, context ctx)
+    {
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_isFinite(x) && d128_isFinite(y))
+        {
+            return comparePartialSignaling754_ctx(x, y, ctx);
+        }
+        return compareSpecialsSignaling_ctx(x, y, ctx);
     }
 
     // --- one-word operands ---
@@ -569,9 +617,9 @@ internal static class D128ArithCompare
     private static int compareFinFin(d128 x, d128 y)
     {
         verify("", bothFinite(x, y));
-        if (d128_isZER(x))
+        if (d128_isZERGivenFiniteCanonical(x))
         {
-            if (d128_isZER(y))
+            if (d128_isZERGivenFiniteCanonical(y))
             {
                 return CMP754_EQ;
             }
@@ -581,7 +629,7 @@ internal static class D128ArithCompare
             }
             return CMP754_LT;
         }
-        if (d128_isZER(y))
+        if (d128_isZERGivenFiniteCanonical(y))
         {
             if (d128_signFlag(x))
             {
@@ -646,52 +694,40 @@ internal static class D128ArithCompare
 
     public static int comparePartialQuiet754_ctx(d128 x, d128 y, context ctx)
     {
-        if (bothOneWord(x, y))
-        {
-            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
-        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
-        // operand is canonicalized, and a now-finite pair calls this core again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (bothOneWord(x, y))
         {
-            x = d128_canonicalized(x);
-            y = d128_canonicalized(y);
-            if (d128_isFinite(x) && d128_isFinite(y))
-            {
-                return comparePartialQuiet754_ctx(x, y, ctx);
-            }
-            return compareSpecialsQuiet_ctx(x, y, ctx);
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        // D8 (decimal128-c-bid): canonical finite operands fall through; the others
+        // go to the out-of-line canonicalizing entry.
+        if (!d128_bothFiniteCanonical(x, y))
+        {
+            return comparePartialQuiet754_ctx_canonicalEntry(x, y, ctx);
         }
         return compareFinFin(x, y);
     }
 
     public static int comparePartialSignaling754_ctx(d128 x, d128 y, context ctx)
     {
-        if (bothOneWord(x, y))
-        {
-            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
-        }
         int fast = compareFastAligned(x, y);
         if (fast != CMP754_SLOW)
         {
             return fast;
         }
-        // D8 (decimal128-c-bid): canonical finite operands fall through; any other
-        // operand is canonicalized, and a now-finite pair calls this core again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (bothOneWord(x, y))
         {
-            x = d128_canonicalized(x);
-            y = d128_canonicalized(y);
-            if (d128_isFinite(x) && d128_isFinite(y))
-            {
-                return comparePartialSignaling754_ctx(x, y, ctx);
-            }
-            return compareSpecialsSignaling_ctx(x, y, ctx);
+            return compareOneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+        }
+        // D8 (decimal128-c-bid): canonical finite operands fall through; the others
+        // go to the out-of-line canonicalizing entry.
+        if (!d128_bothFiniteCanonical(x, y))
+        {
+            return comparePartialSignaling754_ctx_canonicalEntry(x, y, ctx);
         }
         return compareFinFin(x, y);
     }
