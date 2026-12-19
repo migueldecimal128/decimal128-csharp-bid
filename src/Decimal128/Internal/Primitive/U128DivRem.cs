@@ -12,12 +12,29 @@ internal static class U128DivRem
     // Returns `(x / y, x % y)` for a 64-bit divisor; `y` nonzero.
     public static quot128Rem64 divRem_q128r64_128x64(long xDw0, long xDw1, long y)
     {
-        // Fast/slow split: the one-word dividend arm is a single hardware divide with no
-        // tuple construction, so it inlines cheaply everywhere; the two-word arm compiles
-        // standalone instead of half-inlining into a budget-exhausted caller.
+        // Hardware divides where they suffice: one for a one-word dividend, three for a
+        // divisor below 2^32. UInt128.DivRem, a software routine, takes the rest.
         Verify.demand("division by zero", y != 0);
-        UInt128 x = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
         ulong d = (ulong)y;
+        ulong x0 = (ulong)xDw0, x1 = (ulong)xDw1;
+        if (x1 == 0)
+        {
+            ulong q0 = x0 / d;
+            return new quot128Rem64((long)q0, 0, (long)(x0 - q0 * d));
+        }
+        if ((d >> 32) == 0)
+        {
+            // A divisor below 2^32: three hardware divides, the high word and then the
+            // low word's 32-bit halves (each remainder is below d, so every partial
+            // dividend fits 64 bits). UInt128.DivRem is a software routine.
+            ulong q1 = x1 / d;
+            ulong n = ((x1 - q1 * d) << 32) | (x0 >> 32);
+            ulong w1 = n / d;
+            n = ((n - w1 * d) << 32) | (x0 & 0xFFFF_FFFFUL);
+            ulong w0 = n / d;
+            return new quot128Rem64((long)((w1 << 32) | w0), (long)q1, (long)(n - w0 * d));
+        }
+        UInt128 x = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
         (UInt128 q, UInt128 r) = UInt128.DivRem(x, (UInt128)d);
         return new quot128Rem64((long)(ulong)q, (long)(ulong)(q >> 64), (long)(ulong)r);
     }
