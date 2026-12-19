@@ -107,21 +107,20 @@ internal static class D128ArithMul
     // fast entry (this port's exponent window), then d128_multiply_slow_tte.
     public static d128 d128_multiply_tte(d128 x, d128 y)
     {
-        // The window (work order Section 3.2) replaces the exponent-sum range check --
-        // with both operands in-window the product exponent is always representable --
-        // and excludes every special with no separate classification term. Out-of-window
-        // quanta route slow by design.
-        long windowOr = d128_qExpWindowOffset(d128_qExpAndSignBit(x)) |
-            d128_qExpWindowOffset(d128_qExpAndSignBit(y));
-        if (((d128_coeffHiBits(x) | d128_coeffHiBits(y)) | ushr_64_64(windowOr, 12)) == 0)
+        // decimal128-c-bid's shape: the product first, then three tests folded into one
+        // branch (both coefficients one word, the product below 2^112, both quanta in
+        // the window), with the sign XORed in place. The window (work order Section
+        // 3.2) replaces the exponent-sum range check -- with both operands in-window
+        // the product exponent is always representable -- and excludes every special
+        // with no separate classification term. Out-of-window quanta route slow by
+        // design.
+        long xh = x.bidHi64, yh = y.bidHi64;
+        ulong prodHi = mul64((ulong)x.bidLo64, (ulong)y.bidLo64, out ulong prodLo);
+        long windowOr = d128_qExpWindowOffset(ushr_64_64(xh, 49)) | d128_qExpWindowOffset(ushr_64_64(yh, 49));
+        if ((((ulong)(xh | yh) << 15) | (prodHi >> 48) | ((ulong)windowOr >> 12)) == 0)
         {
-            int prodQExp = d128_qExp(x) + d128_qExp(y);
-            bool prodSignFlag = d128_signFlag(x) != d128_signFlag(y);
-            U128 prod = mul_128_64x64(d128_coeffLo64(x), d128_coeffLo64(y));
-            if (ushr_64_64(prod.dw1, 48) == 0)
-            {
-                return d128Pack(prodSignFlag, prodQExp, prod.dw0, prod.dw1);
-            }
+            long bExp = ((xh >> 49) & 0x3FFF) + ((yh >> 49) & 0x3FFF) - 6176;
+            return new d128((long)prodLo, (bExp << 49) | ((xh ^ yh) & (1L << 63)) | (long)prodHi);
         }
         return d128_multiply_slow_tte(x, y);
     }
