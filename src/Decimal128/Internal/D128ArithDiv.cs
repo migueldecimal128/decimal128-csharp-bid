@@ -54,8 +54,10 @@ internal static class D128ArithDiv
     [MethodImpl(MethodImplOptions.NoInlining)]
     public static d128 d128_divide_tte(d128 x, d128 y)
     {
-        // Only plain canonical finite operands take the kernel.
-        if (!admit(x) || !admit(y))
+        // Only plain canonical finite operands take the kernel. y needs only the Case A
+        // test (decimal128-c-bid 222e15c): with hi49(y) == 0, tested next, its
+        // coefficient is below 2^64, so canonical.
+        if (!admit(x) || ((ulong)y.bidHi64 >> 61 & 3) == 3)
         {
             return divideSlow_tte(x, y);
         }
