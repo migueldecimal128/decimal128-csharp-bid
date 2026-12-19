@@ -65,7 +65,9 @@ internal static class D128Print
     // sign cleared.
     private const long HI64_QEXP_ZERO = 6176L << 49;
 
-    // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles.
+    // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles. The stack
+    // buffer is not zeroed (SkipLocalsInit): only the chars written are read.
+    [SkipLocalsInit]
     public static string d128_format(d128 x, int formatStyle)
     {
         // An integer 0..15 at qExp 0 (sign either way), in the styles that print it
@@ -108,18 +110,30 @@ internal static class D128Print
                 p = CH_MINUS; // overwritten by the first digit unless the sign is set
                 return toShortString(ref p, s, (ulong)x.bidLo64, -qExp);
             }
-            if (qExp <= 0)
+            return formatOneWord(x, formatStyle, dst);
+        }
+        return formatGeneral(x, formatStyle, dst);
+    }
+
+    // d128_formatInto past the short path for a one-word canonical finite x, in its own
+    // frame (inlined there, the short path's vector code slowed these 9..20-digit
+    // values by 10-18%): the plain text, or formatGeneral.
+    [MethodImpl(MethodImplOptions.NoInlining)]
+    private static int formatOneWord(d128 x, int formatStyle, Span<char> dst)
+    {
+        int qExp = d128_qExp(x);
+        if (qExp <= 0)
+        {
+            ulong c = (ulong)x.bidLo64;
+            ulong c1 = c | 1;
+            int t = (64 - BitOperations.LeadingZeroCount(c1)) * 1233 >> 12;
+            int n = t + (c1 >= (ulong)pow10_128_dw0(t) ? 1 : 0); // digits, 1 for zero
+            if (qExp + n - 1 >= MIN_PLAIN_EXPONENT)
             {
-                ulong c = (ulong)x.bidLo64;
-                int n = digitLen_int_128((long)c, 0);
-                n = (n == 0) ? 1 : n;
-                if (qExp + n - 1 >= MIN_PLAIN_EXPONENT)
-                {
-                    int s = (int)((ulong)x.bidHi64 >> 63);
-                    ref char p = ref MemoryMarshal.GetReference(dst);
-                    p = CH_MINUS; // overwritten by the first digit unless the sign is set
-                    return toPlainString64(ref p, s, c, n, -qExp);
-                }
+                int s = (int)((ulong)x.bidHi64 >> 63);
+                ref char p = ref MemoryMarshal.GetReference(dst);
+                p = CH_MINUS; // overwritten by the first digit unless the sign is set
+                return toPlainString64(ref p, s, c, n, -qExp);
             }
         }
         return formatGeneral(x, formatStyle, dst);

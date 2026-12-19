@@ -238,6 +238,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// <paramref name="bytesWritten"/> 0, when the text does not fit. The format strings are those of
     /// <c>ToString(string)</c>; <paramref name="provider"/> is ignored.
     /// </summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public bool TryFormat(Span<byte> utf8Destination, out int bytesWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
         // The text is rendered as UTF-16 (D128Print) and narrowed: it is all ASCII.
@@ -258,6 +259,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// not fit. The format strings are those of <c>ToString(string)</c>;
     /// <paramref name="provider"/> is ignored.
     /// </summary>
+    [System.Runtime.CompilerServices.SkipLocalsInit]
     public bool TryFormat(Span<char> destination, out int charsWritten, ReadOnlySpan<char> format, IFormatProvider? provider)
     {
         int style = formatStyle(format);

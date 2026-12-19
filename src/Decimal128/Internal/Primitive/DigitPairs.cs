@@ -66,6 +66,7 @@ internal static class DigitPairs
     // Writes exactly `count` digits of v (v < 10^count, leading zeros written) to
     // p[end - count .. end - 1], right to left: eight digits per divide by 10^8, then
     // four, two and one.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
     public static void putDigits(ref char p, int end, ulong v, int count)
     {
         while (count >= 8)

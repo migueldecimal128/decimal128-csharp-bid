@@ -4,6 +4,9 @@
     <TargetFramework>net10.0</TargetFramework>
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
+    <!-- For [SkipLocalsInit] only (no unsafe code): the stackalloc text buffers are
+         written before they are read, so the runtime need not zero them. -->
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
   </PropertyGroup>
 
   <!-- verify (Internal/Verify.cs) is armed in Debug only; Release ships without it. -->
