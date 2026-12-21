@@ -148,6 +148,14 @@ internal static class D128Print
     // (shown digits, ip of them before the point). One 16-byte store writes them; the
     // ninth character, when there is one, is always the last digit, stored alone. Chars
     // the store writes past the text are inside FORMAT_INTO_ROOM.
+    //
+    // Not adopted (ported and measured 2026-12-21, M3 Pro): decimal128-c's two-lane
+    // integer path (bcf1868) and overlapping-store short path (643d22b). Two-lane: in
+    // UTF-16 each lane renders all eight of its ASCII digits from DIGIT_PAIRS, so a
+    // 9-digit integer takes eight table loads against about five here, and 123456789
+    // through d128_formatInto was +12% (12 to 16 digits were faster). Overlapping
+    // stores: each shift is a Vector128.Shuffle, and varied decimals through
+    // d128_formatInto were +4.5%, while this short path already has no stack frame.
 
     private const ulong SHORT_COEFF = 100000000UL; // 10^8
 
