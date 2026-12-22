@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: MIT
-// DIGIT_PAIRS[n] is the two UTF-16 characters of n < 100 with a leading zero, the tens
-// in the low half, so that one 4-byte store writes both into a char span on a
-// little-endian host. A .NET string is UTF-16, so the printer renders characters, not
-// bytes: 100 entries of 4 bytes (400 bytes) in place of the ports' four-digit ASCII
-// table. The table is static data (ReadOnlySpan over an array literal), so it is not
-// allocated.
+// UTF16_2_DIGIT_TABLE[n] is the two UTF-16 digits of n < 100 with a leading zero, the
+// tens in the low half, so that one 4-byte store writes both into a char span on a
+// little-endian host. A .NET string is UTF-16, so the printer renders UTF-16 code units,
+// not bytes: 100 entries of 4 bytes (400 bytes) in place of the ports'
+// ASCII_4_DIGIT_TABLE. The table is static data (ReadOnlySpan over an array literal),
+// so it is not allocated.
 
 using System;
 using System.Runtime.CompilerServices;
@@ -13,9 +13,9 @@ using static Decimal128.Internal.Verify;
 
 namespace Decimal128.Internal;
 
-internal static class DigitPairs
+internal static class Utf16_2Digits
 {
-    private static ReadOnlySpan<uint> DIGIT_PAIRS => new uint[100]
+    private static ReadOnlySpan<uint> UTF16_2_DIGIT_TABLE => new uint[100]
     {
         0x00300030, 0x00310030, 0x00320030, 0x00330030, 0x00340030, 0x00350030, 0x00360030, 0x00370030,
         0x00380030, 0x00390030, 0x00300031, 0x00310031, 0x00320031, 0x00330031, 0x00340031, 0x00350031,
@@ -32,21 +32,21 @@ internal static class DigitPairs
         0x00360039, 0x00370039, 0x00380039, 0x00390039,
     };
 
-    // The two characters of n < 100, as one uint (the tens in the low half).
+    // The two UTF-16 digits of n < 100, as one uint (the tens in the low half).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static uint digitPair(uint n)
+    public static uint utf16_2Digits(uint n)
     {
         verify("", n < 100);
-        return Unsafe.Add(ref MemoryMarshal.GetReference(DIGIT_PAIRS), (nint)n);
+        return Unsafe.Add(ref MemoryMarshal.GetReference(UTF16_2_DIGIT_TABLE), (nint)n);
     }
 
-    // The four characters of n < 10^4, as one ulong (the first in the low quarter).
+    // The four UTF-16 digits of n < 10^4, as one ulong (the first in the low quarter).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong digitQuad(uint n)
+    public static ulong utf16_4Digits(uint n)
     {
         verify("", n < 10000);
         uint hi = n / 100;
-        return digitPair(hi) | ((ulong)digitPair(n - hi * 100) << 32);
+        return utf16_2Digits(hi) | ((ulong)utf16_2Digits(n - hi * 100) << 32);
     }
 
     // Unchecked stores into a char span: every caller writes inside the room its
@@ -67,15 +67,15 @@ internal static class DigitPairs
     // p[end - count .. end - 1], right to left: eight digits per divide by 10^8, then
     // four, two and one.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void putDigits(ref char p, int end, ulong v, int count)
+    public static void renderU64(ref char p, int end, ulong v, int count)
     {
         while (count >= 8)
         {
             ulong q = v / 100000000UL;
             uint r = (uint)(v - q * 100000000UL);
             uint hi = r / 10000;
-            storeChars4(ref p, end - 8, digitQuad(hi));
-            storeChars4(ref p, end - 4, digitQuad(r - hi * 10000));
+            storeChars4(ref p, end - 8, utf16_4Digits(hi));
+            storeChars4(ref p, end - 4, utf16_4Digits(r - hi * 10000));
             v = q;
             end -= 8;
             count -= 8;
@@ -83,7 +83,7 @@ internal static class DigitPairs
         if (count >= 4)
         {
             ulong q = v / 10000;
-            storeChars4(ref p, end - 4, digitQuad((uint)(v - q * 10000)));
+            storeChars4(ref p, end - 4, utf16_4Digits((uint)(v - q * 10000)));
             v = q;
             end -= 4;
             count -= 4;
@@ -91,7 +91,7 @@ internal static class DigitPairs
         if (count >= 2)
         {
             ulong q = v / 100;
-            storeChars2(ref p, end - 2, digitPair((uint)(v - q * 100)));
+            storeChars2(ref p, end - 2, utf16_2Digits((uint)(v - q * 100)));
             v = q;
             end -= 2;
             count -= 2;
@@ -104,8 +104,8 @@ internal static class DigitPairs
 
     // Writes exactly `count` digits of the 128-bit value (lo, hi) to p[end - count ..
     // end - 1]: eight digits at a time by schoolbook division by 10^8 while the high
-    // word is nonzero, then putDigits on the low word.
-    public static void putDigits128(ref char p, int end, long lo, long hi, int count)
+    // word is nonzero, then renderU64 on the low word.
+    public static void renderU128(ref char p, int end, long lo, long hi, int count)
     {
         const ulong mask32 = 0xFFFF_FFFFUL;
         ulong h = (ulong)hi, l = (ulong)lo;
@@ -122,11 +122,11 @@ internal static class DigitPairs
             l = (q1 << 32) + q0;
             h = q2;
             uint rh = r0 / 10000;
-            storeChars4(ref p, end - 8, digitQuad(rh));
-            storeChars4(ref p, end - 4, digitQuad(r0 - rh * 10000));
+            storeChars4(ref p, end - 8, utf16_4Digits(rh));
+            storeChars4(ref p, end - 4, utf16_4Digits(r0 - rh * 10000));
             end -= 8;
             count -= 8;
         }
-        putDigits(ref p, end, l, count);
+        renderU64(ref p, end, l, count);
     }
 }
