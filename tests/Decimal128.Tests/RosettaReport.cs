@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using Xunit;
 
 namespace Decimal128.Tests;
@@ -38,11 +39,41 @@ internal sealed class RosettaReport
 
     private string Prefix => $"ROSETTA {Rosetta.RosettaPort} {runner} {source}";
 
+    private static readonly object appendLock = new();
+
+    // Print one report line. With ROSETTA_REPORT_DIR set (CI), the line is
+    // appended to <dir>/<port>-<runner>-<source>.txt instead of going to the log:
+    // opened, written whole and closed, so that tests in parallel never split a
+    // line. The CI step prints the totals and problems from those files.
+    private void Emit(string line)
+    {
+        string? dir = Environment.GetEnvironmentVariable("ROSETTA_REPORT_DIR");
+        if (!string.IsNullOrEmpty(dir))
+        {
+            string path = Path.Combine(dir, $"{Rosetta.RosettaPort}-{runner}-{source}.txt");
+            byte[] bytes = Encoding.UTF8.GetBytes(line + "\n");
+            try
+            {
+                lock (appendLock)
+                {
+                    using var f = new FileStream(path, FileMode.Append, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+                    f.Write(bytes, 0, bytes.Length);
+                }
+                return;
+            }
+            catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+            {
+                Console.Error.WriteLine($"rosetta: cannot append to {path}");
+            }
+        }
+        log(line);
+    }
+
     // Record and print one file's outcome; check it against expected.tsv.
     internal void File(string file, RosettaResult r)
     {
         int c = r.Passed + r.Skipped + r.Failed;
-        log($"{Prefix} {file} cases={c} passed={r.Passed} skipped={r.Skipped} failed={r.Failed}");
+        Emit($"{Prefix} {file} cases={c} passed={r.Passed} skipped={r.Skipped} failed={r.Failed}");
         cases += c;
         passed += r.Passed;
         skipped += r.Skipped;
@@ -64,8 +95,8 @@ internal sealed class RosettaReport
     // and source must have been reported.
     internal void Finish()
     {
-        log($"{Prefix} TOTAL cases={cases} passed={passed} skipped={skipped} failed={failed}");
-        foreach (var (tag, n) in skipReasons) log($"ROSETTA-SKIP {Rosetta.RosettaPort} {runner} {source} {n} {tag}");
+        Emit($"{Prefix} TOTAL cases={cases} passed={passed} skipped={skipped} failed={failed}");
+        foreach (var (tag, n) in skipReasons) Emit($"ROSETTA-SKIP {Rosetta.RosettaPort} {runner} {source} {n} {tag}");
         CheckRows(reported);
     }
 
@@ -93,7 +124,7 @@ internal sealed class RosettaReport
 
     private void PrintMismatches()
     {
-        foreach (string m in mismatches) log($"ROSETTA-MISMATCH {Rosetta.RosettaPort} {runner} {source} {m}");
+        foreach (string m in mismatches) Emit($"ROSETTA-MISMATCH {Rosetta.RosettaPort} {runner} {source} {m}");
     }
 
     // The test-side verdict: cases ran, no failures, no count mismatches.
