@@ -101,15 +101,15 @@ internal static class D128MinMax
         int cmp;
         if ((op & magMask) != 0)
         {
-            cmp = compareNumericMagnitude(x, y);
+            cmp = cmpNumericMagnitude(x, y);
         }
         else
         {
-            cmp = compareNumericSigned(x, y);
+            cmp = cmpNumericSigned(x, y);
         }
         if (cmp == 0)
         {
-            cmp = d128_compareTotal(x, y);
+            cmp = d128_cmpTotal(x, y);
         }
         // cmp >= 0 means x >= y. For max we want x; for min we want y.
         bool pickX = (cmp >= 0) == ((op & maxMask) != 0);
@@ -126,7 +126,7 @@ internal static class D128MinMax
             {
                 if (d128.d128_isSignaling(y))
                 {
-                    signalInvalidCompare_quiet();
+                    signalInvalidCmp754_quiet();
                 }
                 return x;
             }
@@ -134,7 +134,7 @@ internal static class D128MinMax
             {
                 if (d128.d128_isSignaling(x))
                 {
-                    signalInvalidCompare_quiet();
+                    signalInvalidCmp754_quiet();
                 }
                 return y;
             }
@@ -163,7 +163,7 @@ internal static class D128MinMax
 
     // Signed numeric compare for min/max. Returns -1/0/1. Assumes no NaN.
     // Treats +0 == -0. Cohort differences yield 0.
-    private static int compareNumericSigned(d128 x, d128 y)
+    private static int cmpNumericSigned(d128 x, d128 y)
     {
         verify("", !d128.d128_isNaN(x) && !d128.d128_isNaN(y));
         if (d128.d128_bothFinite(x, y))
@@ -234,7 +234,7 @@ internal static class D128MinMax
     }
 
     // Unsigned magnitude compare for min/max. Returns -1/0/1. Assumes no NaN.
-    private static int compareNumericMagnitude(d128 x, d128 y)
+    private static int cmpNumericMagnitude(d128 x, d128 y)
     {
         verify("", !d128.d128_isNaN(x) && !d128.d128_isNaN(y));
         if (d128.d128_isFiniteNonzero(x) && d128.d128_isFiniteNonzero(y))

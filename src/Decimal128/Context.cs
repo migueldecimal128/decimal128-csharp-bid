@@ -669,7 +669,7 @@ public class Context
     /// </summary>
     public DecimalComparison ComparePartial(Decimal128 a, Decimal128 b)
     {
-        int code = D128ArithCompare.d128_comparePartial_ctx(a.core, b.core, core);
+        int code = D128ArithCompare.d128_cmp754Quiet_ctx(a.core, b.core, core);
         return comparisonFromCode(code);
     }
 
@@ -680,7 +680,7 @@ public class Context
     /// </summary>
     public DecimalComparison ComparePartialSignaling(Decimal128 a, Decimal128 b)
     {
-        int code = D128ArithCompare.d128_comparePartialSignaling_ctx(a.core, b.core, core);
+        int code = D128ArithCompare.d128_cmp754Signaling_ctx(a.core, b.core, core);
         return comparisonFromCode(code);
     }
 

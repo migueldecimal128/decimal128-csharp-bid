@@ -243,10 +243,10 @@ public partial class Rosetta
                 return checkBinaryBoolCtx(c, (x, y, _) => D128TotalOrder.d128_isTotallyOrderedMag(x, y));
             case "d128_compareTotal":
             case "comparetotal":
-                return checkCompareInt(c, D128TotalOrder.d128_compareTotal);
+                return checkCompareInt(c, D128TotalOrder.d128_cmpTotal);
             case "d128_compareTotalMag":
             case "comparetotmag":
-                return checkCompareInt(c, D128TotalOrder.d128_compareTotalMag);
+                return checkCompareInt(c, D128TotalOrder.d128_cmpTotalMag);
             case "d128_nextUp_ctxnull":
             case "nextplus":
                 return checkUnaryCtx(c, D128NextUpDown.d128_nextUp_ctxnull);
@@ -682,7 +682,7 @@ public partial class Rosetta
         var ctx = context.newContextRound(roundingFromToken(c.Rounding));
         d128 x = decodeOperand(c.Operands[0]);
         d128 y = decodeOperand(c.Operands[1]);
-        int code = signaling ? D128ArithCompare.d128_comparePartialSignaling_ctx(x, y, ctx) : D128ArithCompare.d128_comparePartial_ctx(x, y, ctx);
+        int code = signaling ? D128ArithCompare.d128_cmp754Signaling_ctx(x, y, ctx) : D128ArithCompare.d128_cmp754Quiet_ctx(x, y, ctx);
         bool match;
         string got;
         if (code == Comparison754.CMP754_UNORDERED)
@@ -1015,11 +1015,11 @@ public partial class Rosetta
         }
 
         if (!xNaN && !yNaN &&
-            D128ArithCompare.comparePartialQuiet754(op1, op2) == Comparison754.CMP754_EQ &&
-            D128ArithCompare.comparePartialQuiet754(op1, zero) != Comparison754.CMP754_EQ &&
+            D128ArithCompare.cmp754Quiet(op1, op2) == Comparison754.CMP754_EQ &&
+            D128ArithCompare.cmp754Quiet(op1, zero) != Comparison754.CMP754_EQ &&
             !d128.d128_bitwiseEQ(op1, op2))
         {
-            bool negative = D128ArithCompare.comparePartialQuiet754(op1, zero) == Comparison754.CMP754_LT;
+            bool negative = D128ArithCompare.cmp754Quiet(op1, zero) == Comparison754.CMP754_LT;
             bool wantLargerExponent = isMax ? !negative : negative;
             int e1 = D128LogBScaleB.d128_quantumInt_ctxnull(op1, null);
             int e2 = D128LogBScaleB.d128_quantumInt_ctxnull(op2, null);

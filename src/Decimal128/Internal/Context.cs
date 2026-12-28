@@ -219,7 +219,7 @@ internal class context
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void signalInvalidCompare_quiet()
+    internal static void signalInvalidCmp754_quiet()
     {
     }
 

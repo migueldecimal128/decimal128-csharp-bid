@@ -349,7 +349,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// </summary>
     public int CompareTo(Decimal128 other)
     {
-        int code = D128ArithCompare.d128_comparePartial(core, other.core);
+        int code = D128ArithCompare.d128_cmp754Quiet(core, other.core);
         if (code == Comparison754.CMP754_UNORDERED)
         {
             bool thisNaN = d128.d128_isNaN(core);
@@ -484,7 +484,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public DecimalComparison ComparePartial(Decimal128 other)
     {
         // DecimalComparison values match the CMP754_* codes 1:1 (LT=0/EQ=1/GT=2/UNORDERED=3).
-        return (DecimalComparison)D128ArithCompare.d128_comparePartial(core, other.core);
+        return (DecimalComparison)D128ArithCompare.d128_cmp754Quiet(core, other.core);
     }
 
     /// <summary>

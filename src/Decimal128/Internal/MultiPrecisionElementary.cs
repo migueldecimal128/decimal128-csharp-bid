@@ -809,8 +809,8 @@ internal static class MultiPrecisionElementary
         }
     }
 
-    /// <summary>compareMagnitudes is Go's mpCmpAbs.</summary>
-    private static int compareMagnitudes(Span<ulong> st, MultiWordFloat x, MultiWordFloat y)
+    /// <summary>cmpMagnitudes is Go's mpCmpAbs.</summary>
+    private static int cmpMagnitudes(Span<ulong> st, MultiWordFloat x, MultiWordFloat y)
     {
         if (x.wordCount == 0 && y.wordCount == 0)
         {
@@ -874,7 +874,7 @@ internal static class MultiPrecisionElementary
             return normalizeInArena(ref a, n, x);
         }
         bool sub = x.negative != y.negative;
-        if (sub && compareMagnitudes(a.words, x, y) < 0)
+        if (sub && cmpMagnitudes(a.words, x, y) < 0)
         {
             (x, y) = (y, x);
         }

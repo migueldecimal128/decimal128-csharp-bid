@@ -161,15 +161,15 @@ public class NonCanonicalSweepTests
             d128 mc = d128_canonicalized(m);
             foreach (var p in partners)
             {
-                Assert.Equal(D128ArithCompare.d128_comparePartial(mc, p), D128ArithCompare.d128_comparePartial(m, p));
-                Assert.Equal(D128ArithCompare.d128_comparePartial(p, mc), D128ArithCompare.d128_comparePartial(p, m));
-                Assert.Equal(D128TotalOrder.d128_compareTotal(mc, p), D128TotalOrder.d128_compareTotal(m, p));
-                Assert.Equal(D128TotalOrder.d128_compareTotal(p, mc), D128TotalOrder.d128_compareTotal(p, m));
+                Assert.Equal(D128ArithCompare.d128_cmp754Quiet(mc, p), D128ArithCompare.d128_cmp754Quiet(m, p));
+                Assert.Equal(D128ArithCompare.d128_cmp754Quiet(p, mc), D128ArithCompare.d128_cmp754Quiet(p, m));
+                Assert.Equal(D128TotalOrder.d128_cmpTotal(mc, p), D128TotalOrder.d128_cmpTotal(m, p));
+                Assert.Equal(D128TotalOrder.d128_cmpTotal(p, mc), D128TotalOrder.d128_cmpTotal(p, m));
                 Assert.Equal(D128LogBScaleB.d128_isSameQuantum(mc, p), D128LogBScaleB.d128_isSameQuantum(m, p));
             }
             foreach (var m2 in mutants)
             {
-                Assert.Equal(D128TotalOrder.d128_compareTotal(mc, d128_canonicalized(m2)), D128TotalOrder.d128_compareTotal(m, m2));
+                Assert.Equal(D128TotalOrder.d128_cmpTotal(mc, d128_canonicalized(m2)), D128TotalOrder.d128_cmpTotal(m, m2));
             }
             Assert.Equal(d128ToStringOf(mc), d128ToStringOf(m));
             Assert.Equal(D128Print.d128_format(mc, D128Print.FORMAT_EXPONENTIAL), D128Print.d128_format(m, D128Print.FORMAT_EXPONENTIAL));
