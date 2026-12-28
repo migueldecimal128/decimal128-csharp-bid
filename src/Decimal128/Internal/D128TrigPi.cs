@@ -20,6 +20,7 @@
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.FixedPointTrig;
 using static Decimal128.Internal.Base2FloatKernel;
 using static Decimal128.Internal.context;
@@ -93,7 +94,7 @@ internal static class D128TrigPi
             return kernel(fn, (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) ? false : xneg, c, k, 0, rounding, ctxnull);
         }
         // |x| = m + lo / 10^k, m odd or even
-        UInt128 d = fixedTen(k), lo = fixedFractionOfTen(c, k, out bool odd);
+        UInt128 d = powerOfTen128(k), lo = fixedFractionOfTen(c, k, out bool odd);
         if (lo == UInt128.Zero)
         {
             if (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS)

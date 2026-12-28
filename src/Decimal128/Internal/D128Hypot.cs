@@ -120,7 +120,7 @@ internal static class D128Hypot
         Span<ulong> p = stackalloc ulong[6];
         Span<ulong> cw = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
         pow10_4(k, out t[0], out t[1], out t[2], out t[3]);
-        wordsMultiply(p, t, 4, cw, 2);
+        mul_u64Array(p, t, 4, cw, 2);
         for (int i = 0; i < 4; i++)
         {
             r[i] = p[i];
@@ -144,28 +144,28 @@ internal static class D128Hypot
             ulong loWord = (i - 1 >= ws) ? n[i - ws - 1] : 0;
             m[i] = (bs == 0) ? hiWord : ((hiWord << bs) | (loWord >> (64 - bs)));
         }
-        FixedThreeWords a = new FixedThreeWords(m[3], m[4], m[5]);
+        Fixed192 a = new Fixed192(m[3], m[4], m[5]);
         // q = 1 / (2 sqrt a), in (1/2, 1]: from 50 bits by two Newton steps
         double d = 0.5 / Math.Sqrt((double)a.w2 * TWO_TO_THE_MINUS_64);
-        FixedThreeWords q = new FixedThreeWords(0, 0, (d >= 0.99999999999999) ? ~0UL : (ulong)(d * TWO_TO_THE_64));
-        FixedThreeWords quarter = new FixedThreeWords(0, 0, 1UL << 62);
+        Fixed192 q = new Fixed192(0, 0, (d >= 0.99999999999999) ? ~0UL : (ulong)(d * TWO_TO_THE_64));
+        Fixed192 quarter = new Fixed192(0, 0, 1UL << 62);
         for (int i = 0; i < 2; i++)
         {
-            FixedThreeWords u = fixedMultiply(fixedSquare(q), a); // near 1/4
+            Fixed192 u = mul_fixed192(sqr_fixed192(q), a); // near 1/4
             bool below = u.w2 < quarter.w2;
-            FixedThreeWords t = below ? fixedSubtract(quarter, u) : fixedSubtract(u, quarter);
-            t = fixedMultiply(t, q);
-            t = fixedAdd(t, t, out _);
-            q = below ? fixedAdd(q, t, out _) : fixedSubtract(q, t);
+            Fixed192 t = below ? sub_fixed192(quarter, u) : sub_fixed192(u, quarter);
+            t = mul_fixed192(t, q);
+            t = add_fixed192(t, t, out _);
+            q = below ? add_fixed192(q, t, out _) : sub_fixed192(q, t);
         }
-        FixedThreeWords s = fixedMultiply(a, q); // sqrt(a) / 2, low by a few last bits
+        Fixed192 s = mul_fixed192(a, q); // sqrt(a) / 2, low by a few last bits
         Span<ulong> sw = stackalloc ulong[3] { s.w0, s.w1, s.w2 };
-        wordsShiftRight(r, 3, sw, 3, sh / 2 - 1);
+        shr_u64Array(r, 3, sw, 3, sh / 2 - 1);
         Span<ulong> p = stackalloc ulong[6];
         Span<ulong> e = stackalloc ulong[6];
         while (true) // r is right, or off by one
         {
-            wordsSquare(p, r, 3);
+            sqr_u64Array(p, r, 3);
             ulong b = 0, any = 0;
             for (int i = 0; i < 6; i++)
             {
@@ -246,8 +246,8 @@ internal static class D128Hypot
         ulong c = 0;
         timesPow10(u, a, qa - e);
         timesPow10(v, b, qb - e);
-        wordsSquare(p, u, 3);
-        wordsSquare(s, v, 3);
+        sqr_u64Array(p, u, 3);
+        sqr_u64Array(s, v, 3);
         for (int i = 0; i < 6; i++)
         {
             s[i] = add64(p[i], s[i], c, out c);
@@ -260,7 +260,7 @@ internal static class D128Hypot
             UInt128 z = new UInt128(r[1], r[0]);
             while (e < low)
             {
-                UInt128 q10 = unsignedDividePow10(z, 1, out ulong r10);
+                UInt128 q10 = divPow10_q128r64_128(z, 1, out ulong r10);
                 if (r10 != 0)
                 {
                     break;

@@ -7,9 +7,8 @@
 // decimal128-c (core/include/FixedPointExpLog.h), which copied them from
 // decimal128-c-libbid 7180e91 (src/bid_fixed.h and src/bid_explog.h); only expFixed
 // differs from there: it returns the digits, the exponent and whether the fraction is
-// above a half, which the caller rounds, instead of a BID value. unsignedDividePow10
-// (decimal128-c's u128_divPow10) and fixedUnitOverTen (fixed_unitOverTen) are
-// decimal128-c's. The tables are in ElementaryTables.cs.
+// above a half, which the caller rounds, instead of a BID value. divPow10_q128r64_128
+// and unitOverTen_fixed128 are decimal128-c's. The tables are in ElementaryTables.cs.
 //
 // In C#: C's unsigned __int128 is UInt128, whose arithmetic wraps, as C's does. Word
 // strings are spans; the C's small temporary buffers are stackalloc'd. A function that
@@ -19,18 +18,22 @@ using System.Runtime.CompilerServices;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
 using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.MultiPrecisionElementary;
+// A 128-bit fraction: the value is n / 2^128. The same type as UInt128, which stays the name for
+// whole numbers (coefficients, powers of ten).
+using Fixed128 = System.UInt128;
 
 namespace Decimal128.Internal;
 
 internal static class FixedPointExpLog
 {
     /// <summary>Three words, least significant first: 192 fraction bits unless said
-    /// otherwise (the C's F3).</summary>
-    internal readonly struct FixedThreeWords
+    /// otherwise (the C's Fixed192).</summary>
+    internal readonly struct Fixed192
     {
         internal readonly ulong w0, w1, w2;
 
-        internal FixedThreeWords(ulong w0, ulong w1, ulong w2)
+        internal Fixed192(ulong w0, ulong w1, ulong w2)
         {
             this.w0 = w0;
             this.w1 = w1;
@@ -40,7 +43,7 @@ internal static class FixedPointExpLog
 
     /// <summary>The UInt128 with these words.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static UInt128 wordsToUnsigned128(ulong high, ulong low)
+    private static UInt128 pack_128_64x64(ulong high, ulong low)
     {
         return new UInt128(high, low);
     }
@@ -48,7 +51,7 @@ internal static class FixedPointExpLog
     /// <summary>a * b + x + y, which never exceeds 128 bits, as its high word, and its low
     /// word in low.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong multiplyAdd(ulong a, ulong b, ulong x, ulong y, out ulong low)
+    private static ulong mulAdd_128_64x64(ulong a, ulong b, ulong x, ulong y, out ulong low)
     {
         ulong hi = Math.BigMul(a, b, out ulong lo);
         lo += x;
@@ -59,91 +62,84 @@ internal static class FixedPointExpLog
         return hi;
     }
 
-    /// <summary>10^k for k from 0 to 38.</summary>
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static UInt128 fixedTen(int k)
-    {
-        return wordsToUnsigned128(p10hi(k), p10lo(k));
-    }
-
     /// <summary>Row i of a three-word table.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FixedThreeWords fixedLoad(ReadOnlySpan<ulong> table, int i)
+    internal static Fixed192 load_fixed192(ReadOnlySpan<ulong> table, int i)
     {
         ReadOnlySpan<ulong> p = table.Slice(3 * i, 3);
-        return new FixedThreeWords(p[0], p[1], p[2]);
+        return new Fixed192(p[0], p[1], p[2]);
     }
 
     /// <summary>The top two words of row i of a three-word table.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static UInt128 fixedTop(ReadOnlySpan<ulong> table, int i)
+    private static Fixed128 top128_fixed192(ReadOnlySpan<ulong> table, int i)
     {
         ReadOnlySpan<ulong> p = table.Slice(3 * i, 3);
-        return wordsToUnsigned128(p[2], p[1]);
+        return pack_128_64x64(p[2], p[1]);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static FixedThreeWords fixedOf(UInt128 a)
+    private static Fixed192 of128_fixed192(UInt128 a)
     {
-        return new FixedThreeWords(0, (ulong)a, (ulong)(a >> 64));
+        return new Fixed192(0, (ulong)a, (ulong)(a >> 64));
     }
 
     /// <summary>a + b, and the carry out.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FixedThreeWords fixedAdd(FixedThreeWords a, FixedThreeWords b, out ulong carry)
+    internal static Fixed192 add_fixed192(Fixed192 a, Fixed192 b, out ulong carry)
     {
         ulong s0 = add64(a.w0, b.w0, 0, out ulong c);
         ulong s1 = add64(a.w1, b.w1, c, out c);
         ulong s2 = add64(a.w2, b.w2, c, out carry);
-        return new FixedThreeWords(s0, s1, s2);
+        return new Fixed192(s0, s1, s2);
     }
 
     /// <summary>a - b, modulo 2^192.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FixedThreeWords fixedSubtract(FixedThreeWords a, FixedThreeWords b)
+    internal static Fixed192 sub_fixed192(Fixed192 a, Fixed192 b)
     {
         ulong d0 = sub64(a.w0, b.w0, 0, out ulong c);
         ulong d1 = sub64(a.w1, b.w1, c, out c);
         ulong d2 = sub64(a.w2, b.w2, c, out _);
-        return new FixedThreeWords(d0, d1, d2);
+        return new Fixed192(d0, d1, d2);
     }
 
     /// <summary>The high 192 bits of a * b, without the low partial products'
     /// carries.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FixedThreeWords fixedMultiply(FixedThreeWords a, FixedThreeWords b)
+    internal static Fixed192 mul_fixed192(Fixed192 a, Fixed192 b)
     {
         ulong t0hi = mul64(a.w0, b.w0, out _);
-        ulong th = multiplyAdd(a.w0, b.w1, t0hi, 0, out ulong tl);
+        ulong th = mulAdd_128_64x64(a.w0, b.w1, t0hi, 0, out ulong tl);
         ulong r1 = tl;
-        th = multiplyAdd(a.w0, b.w2, th, 0, out tl);
+        th = mulAdd_128_64x64(a.w0, b.w2, th, 0, out tl);
         ulong r2 = tl;
         ulong r3 = th;
-        th = multiplyAdd(a.w1, b.w0, r1, 0, out _);
+        th = mulAdd_128_64x64(a.w1, b.w0, r1, 0, out _);
         ulong c = th;
-        th = multiplyAdd(a.w1, b.w1, r2, c, out tl);
+        th = mulAdd_128_64x64(a.w1, b.w1, r2, c, out tl);
         r2 = tl;
         c = th;
-        th = multiplyAdd(a.w1, b.w2, r3, c, out tl);
+        th = mulAdd_128_64x64(a.w1, b.w2, r3, c, out tl);
         r3 = tl;
         ulong r4 = th;
-        th = multiplyAdd(a.w2, b.w0, r2, 0, out _);
+        th = mulAdd_128_64x64(a.w2, b.w0, r2, 0, out _);
         c = th;
-        th = multiplyAdd(a.w2, b.w1, r3, c, out tl);
+        th = mulAdd_128_64x64(a.w2, b.w1, r3, c, out tl);
         r3 = tl;
         c = th;
-        th = multiplyAdd(a.w2, b.w2, r4, c, out tl);
-        return new FixedThreeWords(r3, tl, th);
+        th = mulAdd_128_64x64(a.w2, b.w2, r4, c, out tl);
+        return new Fixed192(r3, tl, th);
     }
 
-    /// <summary>The high 192 bits of a * a (the C's f3_sqr).</summary>
+    /// <summary>The high 192 bits of a * a (the C's sqr_fixed192).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static FixedThreeWords fixedSquare(FixedThreeWords a)
+    internal static Fixed192 sqr_fixed192(Fixed192 a)
     {
         // The products of two different words, doubled, and the squares of the words.
         ulong th = mul64(a.w0, a.w1, out ulong c1);
-        th = multiplyAdd(a.w0, a.w2, th, 0, out ulong c2);
-        ulong c4 = multiplyAdd(a.w1, a.w2, th, 0, out ulong c3);
+        th = mulAdd_128_64x64(a.w0, a.w2, th, 0, out ulong c2);
+        ulong c4 = mulAdd_128_64x64(a.w1, a.w2, th, 0, out ulong c3);
         ulong s0h = mul64(a.w0, a.w0, out _);
         ulong s1h = mul64(a.w1, a.w1, out ulong s1l);
         ulong s2h = mul64(a.w2, a.w2, out ulong s2l);
@@ -151,12 +147,12 @@ internal static class FixedPointExpLog
         add64((c2 << 1) | (c1 >> 63), s1l, c, out c);
         ulong r0 = add64((c3 << 1) | (c2 >> 63), s1h, c, out c);
         ulong r1 = add64((c4 << 1) | (c3 >> 63), s2l, c, out c);
-        return new FixedThreeWords(r0, r1, s2h + (c4 >> 63) + c);
+        return new Fixed192(r0, r1, s2h + (c4 >> 63) + c);
     }
 
     /// <summary>The high 128 bits of a * b.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static UInt128 multiplyHigh128(UInt128 a, UInt128 b)
+    private static Fixed128 mul_fixed128(Fixed128 a, Fixed128 b)
     {
         ulong a0 = (ulong)a, a1 = (ulong)(a >> 64), b0 = (ulong)b, b1 = (ulong)(b >> 64);
         ulong p00h = mul64(a0, b0, out _);
@@ -167,11 +163,11 @@ internal static class FixedPointExpLog
         add64(w1, p10l, 0, out ulong c1b);
         ulong w2 = add64(p11l, p01h, c1, out ulong c2);
         ulong w2b = add64(w2, p10h, c1b, out ulong c2b);
-        return wordsToUnsigned128(p11h + c2 + c2b, w2b);
+        return pack_128_64x64(p11h + c2 + c2b, w2b);
     }
 
     /// <summary>r[0 .. na+nb] = a * b</summary>
-    internal static void wordsMultiply(Span<ulong> r, ReadOnlySpan<ulong> a, int na, ReadOnlySpan<ulong> b, int nb)
+    internal static void mul_u64Array(Span<ulong> r, ReadOnlySpan<ulong> a, int na, ReadOnlySpan<ulong> b, int nb)
     {
         r.Slice(0, na + nb).Clear();
         for (int i = 0; i < na; i++)
@@ -180,17 +176,17 @@ internal static class FixedPointExpLog
             ulong ai = a[i];
             for (int j = 0; j < nb; j++)
             {
-                c = multiplyAdd(ai, b[j], r[i + j], c, out ulong l);
+                c = mulAdd_128_64x64(ai, b[j], r[i + j], c, out ulong l);
                 r[i + j] = l;
             }
             r[i + nb] = c;
         }
     }
 
-    /// <summary>r[0 .. 2n] = a * a, as wordsMultiply(r, a, n, a, n) gives it: the products of
+    /// <summary>r[0 .. 2n] = a * a, as mul_u64Array(r, a, n, a, n) gives it: the products of
     /// two different words once, doubled, then the squares of the words (the C's
-    /// words_sqr).</summary>
-    internal static void wordsSquare(Span<ulong> r, ReadOnlySpan<ulong> a, int n)
+    /// sqr_u64Array).</summary>
+    internal static void sqr_u64Array(Span<ulong> r, ReadOnlySpan<ulong> a, int n)
     {
         r.Slice(0, 2 * n).Clear();
         for (int i = 0; i < n; i++)
@@ -199,7 +195,7 @@ internal static class FixedPointExpLog
             ulong ai = a[i];
             for (int j = i + 1; j < n; j++)
             {
-                c = multiplyAdd(ai, a[j], r[i + j], c, out ulong l);
+                c = mulAdd_128_64x64(ai, a[j], r[i + j], c, out ulong l);
                 r[i + j] = l;
             }
             r[i + n] = c;
@@ -220,7 +216,7 @@ internal static class FixedPointExpLog
     }
 
     /// <summary>r[0 .. n] = a[0 .. na] >> s</summary>
-    internal static void wordsShiftRight(Span<ulong> r, int n, ReadOnlySpan<ulong> a, int na, int s)
+    internal static void shr_u64Array(Span<ulong> r, int n, ReadOnlySpan<ulong> a, int na, int s)
     {
         int ws = s >> 6;
         int bs = s & 63;
@@ -232,7 +228,7 @@ internal static class FixedPointExpLog
         }
     }
 
-    internal static void wordsNegate(Span<ulong> a, int n)
+    internal static void neg_u64Array(Span<ulong> a, int n)
     {
         ulong b = 0;
         for (int i = 0; i < n; i++)
@@ -243,20 +239,20 @@ internal static class FixedPointExpLog
 
     /// <summary>c * 10^q for c &lt; 10^34 and -80 &lt;= q &lt; 0, as p / 2^(the return
     /// value).</summary>
-    internal static int wordsDecimal(Span<ulong> p, UInt128 c, int q)
+    internal static int ofDecimal_u64Array(Span<ulong> p, UInt128 c, int q)
     {
         int j = (15 - q) >> 4;
         ulong m = p10lo(16 * j + q);
         ulong t0hi = mul64((ulong)c, m, out ulong t0lo);
-        ulong th = multiplyAdd((ulong)(c >> 64), m, t0hi, 0, out ulong tl);
+        ulong th = mulAdd_128_64x64((ulong)(c >> 64), m, t0hi, 0, out ulong tl);
         Span<ulong> cw = stackalloc ulong[3] { t0lo, tl, th };
-        wordsMultiply(p, cw, 3, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
+        mul_u64Array(p, cw, 3, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
         return FIXED_P10_SHIFT[j];
     }
 
     /// <summary>|c * 10^q|, below 10^18 and at least 10^-35, as 256 fraction bits and an
-    /// integer word (the C's toFixed).</summary>
-    internal static void toFixed(Span<ulong> o, UInt128 c, int q)
+    /// integer word (the C's ofDecimal_fixed64_256).</summary>
+    internal static void ofDecimal_fixed64_256(Span<ulong> o, UInt128 c, int q)
     {
         if (q >= 0)
         {
@@ -269,31 +265,31 @@ internal static class FixedPointExpLog
         else
         {
             Span<ulong> p = stackalloc ulong[7];
-            int sh = wordsDecimal(p, c, q);
-            wordsShiftRight(o, 5, p, 7, sh - 256);
+            int sh = ofDecimal_u64Array(p, c, q);
+            shr_u64Array(o, 5, p, 7, sh - 256);
         }
     }
 
     /// <summary>floor(a / 10^k), k from 0 to 19, with a mod 10^k in rem: reciprocal
-    /// multiplies, no divide (the C's u128_divPow10).</summary>
+    /// multiplies, no divide (the C's divPow10_q128r64_128).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static UInt128 unsignedDividePow10(UInt128 a, int k, out ulong rem)
+    internal static UInt128 divPow10_q128r64_128(UInt128 a, int k, out ulong rem)
     {
         udiv128by64_pow10((ulong)(a >> 64), (ulong)a, k, out ulong quotientHigh, out ulong quotientLow, out rem);
-        return wordsToUnsigned128(quotientHigh, quotientLow);
+        return pack_128_64x64(quotientHigh, quotientLow);
     }
 
     /// <summary>floor((2^128 - 1) / 10^m), m from 1 to 38: 10^-m in 128 fraction bits, low
-    /// by less than a bit (the C's fixed_unitOverTen).</summary>
-    internal static UInt128 fixedUnitOverTen(int m)
+    /// by less than a bit (the C's unitOverTen_fixed128).</summary>
+    internal static Fixed128 unitOverTen_fixed128(int m)
     {
         UInt128 a = UInt128.MaxValue;
         if (m > 19)
         {
-            a = unsignedDividePow10(a, 19, out _);
+            a = divPow10_q128r64_128(a, 19, out _);
             m -= 19;
         }
-        return unsignedDividePow10(a, m, out _);
+        return divPow10_q128r64_128(a, m, out _);
     }
 
     /// <summary>log10(e), the C's 0.43429448190325182765: the same double.</summary>
@@ -303,7 +299,7 @@ internal static class FixedPointExpLog
     /// error is below 6 of the last, and it is 1 or a last bit less, to 10. False, never in
     /// practice, when r is not below ln 10 as computed. o's fraction words are
     /// overwritten.</summary>
-    internal static bool expCore(Span<ulong> o, bool neg, out FixedThreeWords y, out long kOut)
+    internal static bool expCore(Span<ulong> o, bool neg, out Fixed192 y, out long kOut)
     {
         y = default;
         kOut = 0;
@@ -312,7 +308,7 @@ internal static class FixedPointExpLog
         {
             // x, rounded down
             whole = -whole - (((o[0] | o[1] | o[2] | o[3]) != 0) ? 1L : 0L);
-            wordsNegate(o, 4);
+            neg_u64Array(o, 4);
         }
         Span<ulong> f = o;
         // k, then r in [0, ln 10). The estimate of k is off by at most 1.
@@ -324,7 +320,7 @@ internal static class FixedPointExpLog
         Span<ulong> kl = stackalloc ulong[5];
         Span<ulong> r = stackalloc ulong[4];
         Span<ulong> akw = stackalloc ulong[1] { ak };
-        wordsMultiply(kl, akw, 1, ln10, 4);
+        mul_u64Array(kl, akw, 1, ln10, 4);
         long ki = (long)(2UL * ak + kl[4]);
         ulong b = 0;
         if (k >= 0)
@@ -371,27 +367,27 @@ internal static class FixedPointExpLog
         {
             return false;
         }
-        FixedThreeWords s = new FixedThreeWords(r[1], r[2], r[3] & ((1UL << 56) - 1));
+        Fixed192 s = new Fixed192(r[1], r[2], r[3] & ((1UL << 56) - 1));
         // e = e^s - 1 = s + s^2 (1/2! + s/3! + ... + s^18/20!). The high terms need 128 bits.
-        UInt128 s2 = wordsToUnsigned128(s.w2, s.w1);
-        UInt128 h = fixedTop(FIXED_FACT, 20);
+        UInt128 s2 = pack_128_64x64(s.w2, s.w1);
+        UInt128 h = top128_fixed192(FIXED_FACT, 20);
         for (int n = 19; n >= 9; n--)
         {
-            h = fixedTop(FIXED_FACT, n) + multiplyHigh128(h, s2);
+            h = top128_fixed192(FIXED_FACT, n) + mul_fixed128(h, s2);
         }
-        FixedThreeWords p = fixedOf(h);
+        Fixed192 p = of128_fixed192(h);
         for (int n = 8; n >= 2; n--)
         {
-            p = fixedAdd(fixedLoad(FIXED_FACT, n), fixedMultiply(p, s), out _);
+            p = add_fixed192(load_fixed192(FIXED_FACT, n), mul_fixed192(p, s), out _);
         }
-        FixedThreeWords e = fixedAdd(s, fixedMultiply(fixedSquare(s), p), out _);
+        Fixed192 e = add_fixed192(s, mul_fixed192(sqr_fixed192(s), p), out _);
         // Last bits of error, all told: e below 2.7, m below 4.5 (2^-192); a below 1.9, and
         // y below 6 (2^-188). Times 10^33, that is below 2^-75 of a unit in the last place.
-        FixedThreeWords m = fixedLoad(EXP_T3, i3);
-        m = fixedAdd(fixedAdd(m, e, out _), fixedMultiply(m, e), out _);
-        FixedThreeWords a = fixedLoad(EXP_T1, (int)i1);
-        a = fixedAdd(a, fixedMultiply(a, fixedLoad(EXP_T2, i2)), out _);
-        y = fixedAdd(a, fixedMultiply(a, m), out _);
+        Fixed192 m = load_fixed192(EXP_T3, i3);
+        m = add_fixed192(add_fixed192(m, e, out _), mul_fixed192(m, e), out _);
+        Fixed192 a = load_fixed192(EXP_T1, (int)i1);
+        a = add_fixed192(a, mul_fixed192(a, load_fixed192(EXP_T2, i2)), out _);
+        y = add_fixed192(a, mul_fixed192(a, m), out _);
         kOut = k;
         return true;
     }
@@ -406,16 +402,16 @@ internal static class FixedPointExpLog
         zOut = 0;
         aboveHalf = false;
         e10Out = 0;
-        if (!expCore(o, neg, out FixedThreeWords y, out long k))
+        if (!expCore(o, neg, out Fixed192 y, out long k))
         {
             return false;
         }
         Span<ulong> w = stackalloc ulong[5];
         Span<ulong> ten = stackalloc ulong[2] { p10lo(33), p10hi(33) };
         Span<ulong> yw = stackalloc ulong[3] { y.w0, y.w1, y.w2 };
-        wordsMultiply(w, yw, 3, ten, 2);
-        UInt128 z = wordsToUnsigned128((w[3] >> 60) | (w[4] << 4), (w[2] >> 60) | (w[3] << 4));
-        UInt128 fr = wordsToUnsigned128((w[2] << 4) | (w[1] >> 60), (w[1] << 4) | (w[0] >> 60));
+        mul_u64Array(w, yw, 3, ten, 2);
+        UInt128 z = pack_128_64x64((w[3] >> 60) | (w[4] << 4), (w[2] >> 60) | (w[3] << 4));
+        UInt128 fr = pack_128_64x64((w[2] << 4) | (w[1] >> 60), (w[1] << 4) | (w[0] >> 60));
         if (less1)
         {
             if (k < 33)
@@ -431,7 +427,7 @@ internal static class FixedPointExpLog
             }
             else if (k - 33 <= 38)
             {
-                one = fixedUnitOverTen((int)(k - 33));
+                one = unitOverTen_fixed128((int)(k - 33));
             }
             if (fr < one)
             {
@@ -447,7 +443,7 @@ internal static class FixedPointExpLog
         }
         // The last exponent in range is left out, for rounding up to the next.
         long e10 = k + n - 33;
-        UInt128 ten33 = fixedTen(33);
+        UInt128 ten33 = powerOfTen128(33);
         if ((z < ten33) || (z >= ten33 * 10) || (e10 < -6176) || (e10 > 6110))
         {
             return false;
@@ -474,7 +470,7 @@ internal static class FixedPointExpLog
         ulong a = (k < 0) ? 0UL - (ulong)k : (ulong)k;
         Span<ulong> p = stackalloc ulong[5];
         Span<ulong> aw = stackalloc ulong[1] { a };
-        wordsMultiply(p, aw, 1, f, 4);
+        mul_u64Array(p, aw, 1, f, 4);
         p[4] += whole * a;
         ulong b = 0;
         if (k >= 0)
@@ -499,7 +495,7 @@ internal static class FixedPointExpLog
     {
         Span<ulong> w = stackalloc ulong[4];
         Span<ulong> aw = stackalloc ulong[1] { a };
-        wordsMultiply(w, aw, 1, v, 3);
+        mul_u64Array(w, aw, 1, v, 3);
         w[3] += a;
         for (int i = 0; i < 3; i++)
         {
@@ -520,19 +516,19 @@ internal static class FixedPointExpLog
         addFraction(s, LOG_T3[3 * i], LOG_T3[3 * i + 1], LOG_T3[3 * i + 2]);
         shrink(v, LOG_A3[i], 12);
         // ln(1 + z) = z - z^2 (1/2 - z/3 + ... - z^23/25). The high terms need 128 bits.
-        FixedThreeWords z = new FixedThreeWords(v[0], v[1], v[2]);
-        UInt128 z2 = wordsToUnsigned128(z.w2, z.w1);
-        UInt128 h = fixedTop(FIXED_INV, 25);
+        Fixed192 z = new Fixed192(v[0], v[1], v[2]);
+        UInt128 z2 = pack_128_64x64(z.w2, z.w1);
+        UInt128 h = top128_fixed192(FIXED_INV, 25);
         for (int n = 24; n >= 9; n--)
         {
-            h = fixedTop(FIXED_INV, n) - multiplyHigh128(h, z2);
+            h = top128_fixed192(FIXED_INV, n) - mul_fixed128(h, z2);
         }
-        FixedThreeWords p = fixedOf(h);
+        Fixed192 p = of128_fixed192(h);
         for (int n = 8; n >= 2; n--)
         {
-            p = fixedSubtract(fixedLoad(FIXED_INV, n), fixedMultiply(p, z));
+            p = sub_fixed192(load_fixed192(FIXED_INV, n), mul_fixed192(p, z));
         }
-        FixedThreeWords l = fixedSubtract(z, fixedMultiply(fixedSquare(z), p));
+        Fixed192 l = sub_fixed192(z, mul_fixed192(sqr_fixed192(z), p));
         addFraction(s, l.w0, l.w1, l.w2);
     }
 
@@ -541,7 +537,7 @@ internal static class FixedPointExpLog
     internal static int lnNear1(UInt128 d, int q, bool neg, Span<ulong> m)
     {
         Span<ulong> p = stackalloc ulong[7];
-        int sh = wordsDecimal(p, d, q);
+        int sh = ofDecimal_u64Array(p, d, q);
         int top = 6;
         while (p[top] == 0)
         {
@@ -550,28 +546,28 @@ internal static class FixedPointExpLog
         int cut = 64 * top + bitLen_u64(p[top]) - 192;
         // |x - 1| = z / 2^(192 + g), and the same as a fraction
         Span<ulong> zw = stackalloc ulong[3];
-        wordsShiftRight(zw, 3, p, 7, cut);
+        shr_u64Array(zw, 3, p, 7, cut);
         int g = sh - cut - 192;
         Span<ulong> fw = stackalloc ulong[3];
-        wordsShiftRight(fw, 3, zw, 3, g);
-        FixedThreeWords z = new FixedThreeWords(zw[0], zw[1], zw[2]);
-        FixedThreeWords f = new FixedThreeWords(fw[0], fw[1], fw[2]);
-        FixedThreeWords h = fixedLoad(FIXED_INV, 13);
+        shr_u64Array(fw, 3, zw, 3, g);
+        Fixed192 z = new Fixed192(zw[0], zw[1], zw[2]);
+        Fixed192 f = new Fixed192(fw[0], fw[1], fw[2]);
+        Fixed192 h = load_fixed192(FIXED_INV, 13);
         for (int n = 12; n >= 2; n--)
         {
-            FixedThreeWords t1 = fixedMultiply(h, f);
-            h = neg ? fixedAdd(fixedLoad(FIXED_INV, n), t1, out _) : fixedSubtract(fixedLoad(FIXED_INV, n), t1);
+            Fixed192 t1 = mul_fixed192(h, f);
+            h = neg ? add_fixed192(load_fixed192(FIXED_INV, n), t1, out _) : sub_fixed192(load_fixed192(FIXED_INV, n), t1);
         }
-        FixedThreeWords t = fixedMultiply(z, fixedMultiply(f, h));
+        Fixed192 t = mul_fixed192(z, mul_fixed192(f, h));
         ulong carry = 0;
-        FixedThreeWords y;
+        Fixed192 y;
         if (neg)
         {
-            y = fixedAdd(z, t, out carry);
+            y = add_fixed192(z, t, out carry);
         }
         else
         {
-            y = fixedSubtract(z, t);
+            y = sub_fixed192(z, t);
         }
         m[0] = y.w0;
         m[1] = y.w1;

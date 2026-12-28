@@ -21,6 +21,7 @@ using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.FixedPointHyperbolic;
 using static Decimal128.Internal.Base2FloatKernel;
 using static Decimal128.Internal.context;
@@ -86,7 +87,7 @@ internal static class D128Hyperbolic
         if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH)
             || (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH))
         {
-            bool one = (q + n == 1) && (c == fixedTen(n - 1));
+            bool one = (q + n == 1) && (c == powerOfTen128(n - 1));
             bool below = q + n < 1;
             if (one && (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH))
             {

@@ -165,7 +165,7 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
     {
         WideProduct product = default;
         Span<ulong> p = ((Span<ulong>)product).Slice(0, 2 * BN);
-        wordsMultiply(p, words(ref a), BN, words(ref b), BN);
+        mul_u64Array(p, words(ref a), BN, words(ref b), BN);
         return norm(p, 2 * BN, a.e + b.e, a.neg != b.neg);
     }
 
@@ -174,7 +174,7 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
     {
         WideProduct product = default;
         Span<ulong> p = ((Span<ulong>)product).Slice(0, 2 * BN);
-        wordsSquare(p, words(ref a), BN);
+        sqr_u64Array(p, words(ref a), BN);
         return norm(p, 2 * BN, 2 * a.e, false);
     }
 
@@ -182,7 +182,7 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
     {
         WideBuffer buffer = default;
         Span<ulong> p = ((Span<ulong>)buffer).Slice(0, BN + 1);
-        wordsMultiply(p, new ReadOnlySpan<ulong>(in m), 1, words(ref a), BN);
+        mul_u64Array(p, new ReadOnlySpan<ulong>(in m), 1, words(ref a), BN);
         return norm(p, BN + 1, a.e + 64, a.neg);
     }
 
@@ -257,7 +257,7 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
             x[i + 1] = aw[i];
             y[i + 1] = bw[i];
         }
-        wordsShiftRight(z, BN + 2, y, BN + 2, a.e - b.e);
+        shr_u64Array(z, BN + 2, y, BN + 2, a.e - b.e);
         if (a.neg == b.neg)
         {
             for (int i = 0; i < BN + 2; i++)
@@ -272,7 +272,7 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
         }
         if (c != 0)
         {
-            wordsNegate(x, BN + 2);
+            neg_u64Array(x, BN + 2);
         }
         return norm(x, BN + 2, a.e + 64, a.neg != (c != 0));
     }

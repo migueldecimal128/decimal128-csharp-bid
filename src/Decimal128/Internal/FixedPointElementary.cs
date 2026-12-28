@@ -35,6 +35,7 @@ using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 
 namespace Decimal128.Internal;
 
@@ -70,14 +71,14 @@ internal static class FixedPointElementary
                 return false;
             }
             pow10_4(33 - d, out t[0], out t[1], out t[2], out t[3]);
-            wordsMultiply(p.Slice(1), m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
-            wordsShiftRight(o, 7, p, n + 5, sh - 192);
+            mul_u64Array(p.Slice(1), m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
+            shr_u64Array(o, 7, p, n + 5, sh - 192);
             z = new UInt128(o[5], o[4]);
-            if ((o[6] != 0) || (z >= fixedTen(34)))
+            if ((o[6] != 0) || (z >= powerOfTen128(34)))
             {
                 d++;
             }
-            else if (z < fixedTen(33))
+            else if (z < powerOfTen128(33))
             {
                 d--;
             }
@@ -125,16 +126,16 @@ internal static class FixedPointElementary
     internal static d128 fixedNudge(bool neg, UInt128 c, int q, bool above, Round rounding, context? ctxnull)
     {
         int pad = 34 - digitLen_u128((ulong)c, (ulong)(c >> 64));
-        c *= fixedTen(pad); // c * 10^pad < 10^34, so it does not overflow
+        c *= powerOfTen128(pad); // c * 10^pad < 10^34, so it does not overflow
         q -= pad;
         if (above)
         {
             return roundFixed(neg, c, false, q, rounding, ctxnull);
         }
         // 10^33 less a little is 10^34 - 1 tenths and a little
-        if (c == fixedTen(33))
+        if (c == powerOfTen128(33))
         {
-            c = fixedTen(34);
+            c = powerOfTen128(34);
             q--;
         }
         return roundFixed(neg, c - 1, true, q, rounding, ctxnull);
@@ -190,7 +191,7 @@ internal static class FixedPointElementary
         {
             // c / 10^-q, 19 digits at a time, while nothing is left over
             int step = (k < 19) ? k : 19;
-            UInt128 quotient = unsignedDividePow10(c, step, out ulong r);
+            UInt128 quotient = divPow10_q128r64_128(c, step, out ulong r);
             if (r != 0)
             {
                 return false;
@@ -212,7 +213,7 @@ internal static class FixedPointElementary
             return false;
         }
         Span<ulong> o = stackalloc ulong[5];
-        toFixed(o, a.c, a.q);
+        ofDecimal_fixed64_256(o, a.c, a.q);
         if (o[4] > 14200)
         {
             return false;
@@ -252,20 +253,20 @@ internal static class FixedPointElementary
         }
         Span<ulong> o = stackalloc ulong[5];
         Span<ulong> p = stackalloc ulong[9];
-        toFixed(o, a.c, a.q);
+        ofDecimal_fixed64_256(o, a.c, a.q);
         // x = n + the fraction, which is then at least 0
         int n = (int)o[4];
         if (a.neg)
         {
             n = -n - (((o[0] | o[1] | o[2] | o[3]) != 0) ? 1 : 0);
-            wordsNegate(o, 4);
+            neg_u64Array(o, 4);
         }
         if ((n > 6144) || (n < -6144))
         {
             return false;
         }
         // Times ln 10. The error is below 2^-240.
-        wordsMultiply(p, o, 4, FIXED_LN10, 4);
+        mul_u64Array(p, o, 4, FIXED_LN10, 4);
         ulong carry = 0;
         for (int i = 0; i < 4; i++)
         {
@@ -289,7 +290,7 @@ internal static class FixedPointElementary
     private static void timesLn2(Span<ulong> o)
     {
         Span<ulong> p = stackalloc ulong[9];
-        wordsMultiply(p, o, 5, FIXED_LN2, 4);
+        mul_u64Array(p, o, 5, FIXED_LN2, 4);
         for (int i = 0; i < 5; i++)
         {
             o[i] = p[i + 4];
@@ -308,7 +309,7 @@ internal static class FixedPointElementary
         }
         // |x| ln 2. It is low by less than 2^-240.
         Span<ulong> o = stackalloc ulong[5];
-        toFixed(o, a.c, a.q);
+        ofDecimal_fixed64_256(o, a.c, a.q);
         timesLn2(o);
         if (o[4] > 14200)
         {
@@ -329,7 +330,7 @@ internal static class FixedPointElementary
     private static void timesLn10(Span<ulong> o)
     {
         Span<ulong> p = stackalloc ulong[9];
-        wordsMultiply(p, o, 5, FIXED_LN10, 4);
+        mul_u64Array(p, o, 5, FIXED_LN10, 4);
         ulong carry = 0;
         for (int i = 0; i < 5; i++)
         {
@@ -357,21 +358,21 @@ internal static class FixedPointElementary
         // |u| = z / 2^(192 + g), and the same as a fraction
         Span<ulong> zw = stackalloc ulong[3];
         Span<ulong> fw = stackalloc ulong[3];
-        wordsShiftRight(zw, 3, p, n, cut);
+        shr_u64Array(zw, 3, p, n, cut);
         int g = sh - cut - 192;
-        wordsShiftRight(fw, 3, zw, 3, g);
-        FixedThreeWords z = new FixedThreeWords(zw[0], zw[1], zw[2]);
-        FixedThreeWords f = new FixedThreeWords(fw[0], fw[1], fw[2]);
-        FixedThreeWords h = fixedLoad(FIXED_FACT, 13);
+        shr_u64Array(fw, 3, zw, 3, g);
+        Fixed192 z = new Fixed192(zw[0], zw[1], zw[2]);
+        Fixed192 f = new Fixed192(fw[0], fw[1], fw[2]);
+        Fixed192 h = load_fixed192(FIXED_FACT, 13);
         ulong carry;
         for (int k = 12; k >= 2; k--)
         {
-            FixedThreeWords t1 = fixedMultiply(h, f);
-            h = neg ? fixedSubtract(fixedLoad(FIXED_FACT, k), t1) : fixedAdd(fixedLoad(FIXED_FACT, k), t1, out carry);
+            Fixed192 t1 = mul_fixed192(h, f);
+            h = neg ? sub_fixed192(load_fixed192(FIXED_FACT, k), t1) : add_fixed192(load_fixed192(FIXED_FACT, k), t1, out carry);
         }
-        FixedThreeWords t = fixedMultiply(z, fixedMultiply(f, h));
+        Fixed192 t = mul_fixed192(z, mul_fixed192(f, h));
         carry = 0;
-        FixedThreeWords y = neg ? fixedSubtract(z, t) : fixedAdd(z, t, out carry);
+        Fixed192 y = neg ? sub_fixed192(z, t) : add_fixed192(z, t, out carry);
         Span<ulong> m = stackalloc ulong[4] { y.w0, y.w1, y.w2, carry };
         return fixedRound(m, 4, 192 + g, guess, neg, 70, rounding, ctxnull, out result);
     }
@@ -388,7 +389,7 @@ internal static class FixedPointElementary
             return false;
         }
         Span<ulong> o = stackalloc ulong[5];
-        toFixed(o, a.c, a.q);
+        ofDecimal_fixed64_256(o, a.c, a.q);
         if (logBase == FIXED_POINT_BASE_10)
         {
             timesLn10(o);
@@ -403,7 +404,7 @@ internal static class FixedPointElementary
             // for 2^x - 1 and 10^x - 1, |u| = |x| ln base = p (ln base) / 2^(sh + 256),
             // FIXED_LN2 being ln 2 and FIXED_LN10 ln 10 - 2.
             Span<ulong> p = stackalloc ulong[12];
-            int sh = wordsDecimal(p, a.c, a.q);
+            int sh = ofDecimal_u64Array(p, a.c, a.q);
             if (logBase == FIXED_POINT_BASE_E)
             {
                 return expMinusOneNear0(a.neg, p, 7, sh, a.sci, rounding, ctxnull, out result);
@@ -418,7 +419,7 @@ internal static class FixedPointElementary
                 ln[4] = 2;
             }
             Span<ulong> w = stackalloc ulong[12];
-            wordsMultiply(w, p, 7, ln, 5);
+            mul_u64Array(w, p, 7, ln, 5);
             return expMinusOneNear0(a.neg, w, 12, sh + 256, a.sci, rounding, ctxnull, out result);
         }
         UInt128 z;
@@ -429,7 +430,7 @@ internal static class FixedPointElementary
             if (a.neg)
             {
                 // e^-85 < 10^-36: -1 and less than a half unit above it
-                result = roundFixed(true, fixedTen(34) - UInt128.One, true, -34, rounding, ctxnull);
+                result = roundFixed(true, powerOfTen128(34) - UInt128.One, true, -34, rounding, ctxnull);
                 return true;
             }
             if ((o[4] > 14200) || !expFixed(o, false, 0, true, 74, out z, out aboveHalf, out e10))
@@ -439,7 +440,7 @@ internal static class FixedPointElementary
             result = roundFixed(false, z, aboveHalf, e10, rounding, ctxnull);
             return true;
         }
-        if (!expCore(o, a.neg, out FixedThreeWords y, out long k))
+        if (!expCore(o, a.neg, out Fixed192 y, out long k))
         {
             return false;
         }
@@ -452,7 +453,7 @@ internal static class FixedPointElementary
         {
             Span<ulong> ten = stackalloc ulong[2] { p10lo((int)k), p10hi((int)k) };
             Span<ulong> w = stackalloc ulong[5];
-            wordsMultiply(w, yw, 3, ten, 2);
+            mul_u64Array(w, yw, 3, ten, 2);
             for (int i = 0; i < 6; i++)
             {
                 m[i] = ((i < 5) ? (w[i] << 4) : 0UL) | ((i > 0) ? (w[i - 1] >> 60) : 0UL);
@@ -468,9 +469,9 @@ internal static class FixedPointElementary
             Span<ulong> unit = stackalloc ulong[1] { p10lo(16 * j + (int)k) };
             Span<ulong> scaled = stackalloc ulong[4];
             Span<ulong> w = stackalloc ulong[8];
-            wordsMultiply(scaled, yw, 3, unit, 1);
-            wordsMultiply(w, scaled, 4, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
-            wordsShiftRight(m, 3, w, 8, 188 + FIXED_P10_SHIFT[j] - 192);
+            mul_u64Array(scaled, yw, 3, unit, 1);
+            mul_u64Array(w, scaled, 4, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
+            shr_u64Array(m, 3, w, 8, 188 + FIXED_P10_SHIFT[j] - 192);
             ulong b = 0;
             for (int i = 0; i < 3; i++)
             {
@@ -488,7 +489,7 @@ internal static class FixedPointElementary
     private static void divideByLn2(Span<ulong> s)
     {
         Span<ulong> p = stackalloc ulong[8];
-        wordsMultiply(p, s, 4, FIXED_INVLN2_511.Slice(4), 4);
+        mul_u64Array(p, s, 4, FIXED_INVLN2_511.Slice(4), 4);
         p.Slice(4, 4).CopyTo(s);
     }
 
@@ -496,7 +497,7 @@ internal static class FixedPointElementary
     private static void divideByLn10(Span<ulong> s)
     {
         Span<ulong> p = stackalloc ulong[8];
-        wordsMultiply(p, s, 4, FIXED_INVLN10_512.Slice(4), 4);
+        mul_u64Array(p, s, 4, FIXED_INVLN10_512.Slice(4), 4);
         p.Slice(4, 4).CopyTo(s);
     }
 
@@ -565,7 +566,7 @@ internal static class FixedPointElementary
         bool neg = (long)s[3] < 0;
         if (neg)
         {
-            wordsNegate(s, 4);
+            neg_u64Array(s, 4);
         }
         divideByLnBase(s, logBase);
         return fixedRound(s, 4, 192, firstDigit(s), neg, 58, rounding, ctxnull, out result);
@@ -578,7 +579,7 @@ internal static class FixedPointElementary
         FixedOperand a = new FixedOperand(x);
         if ((a.q <= 0) && (a.q >= -34))
         {
-            UInt128 one = fixedTen(-a.q);
+            UInt128 one = powerOfTen128(-a.q);
             bool below = a.c < one;
             UInt128 d = below ? one - a.c : a.c - one;
             if (d == UInt128.Zero)
@@ -629,7 +630,7 @@ internal static class FixedPointElementary
         }
         if (q < 0)
         {
-            UInt128 one = fixedTen(-q);
+            UInt128 one = powerOfTen128(-q);
             if (a.c < (one >> 16))
             {
                 return logNear1(logBase, a.c, q, a.neg, rounding, ctxnull, out result);
@@ -652,7 +653,7 @@ internal static class FixedPointElementary
             Span<ulong> t = stackalloc ulong[4];
             Span<ulong> cw = stackalloc ulong[2] { (ulong)a.c, (ulong)(a.c >> 64) };
             pow10_4(q, out t[0], out t[1], out t[2], out t[3]);
-            wordsMultiply(w, cw, 2, t, 4);
+            mul_u64Array(w, cw, 2, t, 4);
             ulong b = 1;
             for (int i = 0; i < 3; i++)
             {
@@ -670,7 +671,7 @@ internal static class FixedPointElementary
         Span<ulong> v = stackalloc ulong[3];
         Span<ulong> wide = stackalloc ulong[6] { 0, 0, 0, w[0], w[1], w[2] };
         Span<ulong> s = stackalloc ulong[4];
-        wordsShiftRight(v, 3, wide, 6, e);
+        shr_u64Array(v, 3, wide, 6, e);
         addMultiple(s, FIXED_LN10, 2, q);
         addMultiple(s, FIXED_LN2, 0, e);
         lnCore(v, s);

@@ -25,6 +25,7 @@ using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.FixedPointElementary;
 using W = Decimal128.Internal.Base2FloatArithmetic<Decimal128.Internal.WideWords4>;
 using Base2Float256 = Decimal128.Internal.Base2Float<Decimal128.Internal.WideWords4>;
@@ -41,7 +42,7 @@ internal static class FixedPointHyperbolic
     }
 
     /// <summary>y 10^k from expCore: y has 188 fraction bits.</summary>
-    private static Base2Float256 expValue(FixedThreeWords y, int k)
+    private static Base2Float256 expValue(Fixed192 y, int k)
     {
         Span<ulong> w = stackalloc ulong[5] { 0, 0, y.w0, y.w1, y.w2 };
         return W.pow10(W.norm(w, 5, 4, false), k);
@@ -217,7 +218,7 @@ internal static class FixedPointHyperbolic
     {
         result = default;
         Span<ulong> o = stackalloc ulong[5];
-        toFixed(o, c, q); // |x|, below 10^5 here, and at least 10^-20
+        ofDecimal_fixed64_256(o, c, q); // |x|, below 10^5 here, and at least 10^-20
         if ((o[4] == 0) && ((o[3] >> 48) == 0)) // below 2^-16
         {
             return nearZero(fn, neg, decimalValue(c, q), rounding, ctxnull, out result);
@@ -236,7 +237,7 @@ internal static class FixedPointHyperbolic
                 o[i] = (o[i] << 1) | (o[i - 1] >> 63);
             }
             o[0] <<= 1;
-            if (!expCore(o, false, out FixedThreeWords y, out long k))
+            if (!expCore(o, false, out Fixed192 y, out long k))
             {
                 return false;
             }
@@ -266,7 +267,7 @@ internal static class FixedPointHyperbolic
         // (e^|x| -+ e^-|x|) / 2. The error of each is below 2^-185.4 of it: for the difference d
         // and the sum s, below 2^-185.4 s, so R = 184.4 - (s.e - d.e).
         Span<ulong> o2 = stackalloc ulong[5] { o[0], o[1], o[2], o[3], o[4] };
-        if (!expCore(o, false, out FixedThreeWords y1, out long k1) || !expCore(o2, true, out FixedThreeWords y2, out long k2))
+        if (!expCore(o, false, out Fixed192 y1, out long k1) || !expCore(o2, true, out Fixed192 y2, out long k2))
         {
             return false;
         }
@@ -302,7 +303,7 @@ internal static class FixedPointHyperbolic
         }
         // |x - 1|, exactly when q is from -34 to 0
         Base2Float256 less = ((q <= 0) && (q >= -34))
-                      ? decimalValue((c < fixedTen(-q)) ? fixedTen(-q) - c : c - fixedTen(-q), q)
+                      ? decimalValue((c < powerOfTen128(-q)) ? powerOfTen128(-q) - c : c - powerOfTen128(-q), q)
                       : W.sub(x, one);
         less.neg = false;
         if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH) && (less.e <= -16)) // d = x - 1 below 2^-16: 2 asinh sqrt(d/2), as nearZero

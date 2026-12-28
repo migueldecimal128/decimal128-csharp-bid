@@ -135,7 +135,7 @@ internal static class D128RSqrt
         int m1 = (m > 77) ? 77 : m, m2 = m - m1;
         pow10_4(m1, out t1[0], out t1[1], out t1[2], out t1[3]);
         pow10_4(m2, out t2[0], out t2[1], out t2[2], out t2[3]);
-        wordsMultiply(n, t1, 4, t2, 4);
+        mul_u64Array(n, t1, 4, t2, 4);
         int nn = wordCount(n, 8), nc = wordCount(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
         Span<ulong> quotient = stackalloc ulong[MultiPrecisionElementary.WORD_STRING_MAX_WORDS];
@@ -149,7 +149,7 @@ internal static class D128RSqrt
         Span<ulong> sq = stackalloc ulong[8];
         Span<ulong> rem = stackalloc ulong[4];
         ulong b = 0;
-        wordsSquare(sq, s, 4);
+        sqr_u64Array(sq, s, 4);
         for (int i = 0; i < 4; i++)
         {
             rem[i] = sub64(r[i], sq[i], b, out b);
@@ -179,7 +179,7 @@ internal static class D128RSqrt
         {
             // N mod c = N - R c, below c < 2^117; 4 (N mod c) against c.
             Span<ulong> rc = stackalloc ulong[6];
-            wordsMultiply(rc, r, 4, c, 2);
+            mul_u64Array(rc, r, 4, c, 2);
             ulong left0 = sub64(n[0], rc[0], 0, out b);
             ulong left1 = sub64(n[1], rc[1], b, out _);
             UInt128 four = new UInt128(left1, left0) << 2, cc = new UInt128(c[1], c[0]);

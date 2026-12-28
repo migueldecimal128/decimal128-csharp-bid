@@ -25,6 +25,7 @@ using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.FixedPointTrig;
 using static Decimal128.Internal.FixedPointTrigTables;
 using static Decimal128.Internal.Base2FloatKernel;
@@ -73,11 +74,11 @@ internal static class D128InverseTrig
         int ny = 0;
         for (UInt128 t = yc; t != UInt128.Zero; ny++)
         {
-            UInt128 tq = unsignedDividePow10(t, 1, out ulong digit);
+            UInt128 tq = divPow10_q128r64_128(t, 1, out ulong digit);
             digits[ny] = (uint)digit;
             t = tq;
         }
-        UInt128 z = UInt128.Zero, r = UInt128.Zero, limit = fixedTen(35);
+        UInt128 z = UInt128.Zero, r = UInt128.Zero, limit = powerOfTen128(35);
         int e = yq - xq;
         for (int i = ny - 1;; i--)
         {
@@ -214,7 +215,7 @@ internal static class D128InverseTrig
         }
         UInt128 c = d128.d128_u128(x).Value;
         int q = d128.d128_qExp(x), n = digitLen_u128((ulong)c, (ulong)(c >> 64));
-        if (pi && (q + n == 1) && (q <= 0) && (c == fixedTen(n - 1)))
+        if (pi && (q + n == 1) && (q <= 0) && (c == powerOfTen128(n - 1)))
         {
             return exact(neg, 25, -2, ctxnull); // atanPi(+-1)
         }
@@ -266,7 +267,7 @@ internal static class D128InverseTrig
         d128 r;
         if (sci >= 1) // |x| at least 1
         {
-            if ((sci > 1) || (q > 0) || (fixedTen(n - 1) < c))
+            if ((sci > 1) || (q > 0) || (powerOfTen128(n - 1) < c))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }

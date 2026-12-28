@@ -11,7 +11,7 @@
 //
 // In C#: each table is a ReadOnlySpan over data in the assembly image, as in
 // ElementaryTables.cs; a two-dimensional C table is stored row after row, and its ROW_WORDS
-// constant gives the length of a row. The C's u128_of(hi, lo) constants are UInt128s.
+// constant gives the length of a row. The C's pack_128_64x64(hi, lo) constants are UInt128s.
 
 namespace Decimal128.Internal;
 

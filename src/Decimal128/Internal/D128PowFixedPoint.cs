@@ -18,6 +18,7 @@ using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 
 namespace Decimal128.Internal;
 
@@ -79,7 +80,7 @@ internal static class D128PowFixedPoint
         Span<ulong> m = stackalloc ulong[4];
         int shift = 192;
         bool lneg;
-        UInt128 unit = ((q <= 0) && (q >= -34)) ? fixedTen(-q) : UInt128.Zero;
+        UInt128 unit = ((q <= 0) && (q >= -34)) ? powerOfTen128(-q) : UInt128.Zero;
         UInt128 d = (c > unit) ? c - unit : unit - c;
         if (d == 0)
         {
@@ -101,7 +102,7 @@ internal static class D128PowFixedPoint
             lneg = (long)m[3] < 0;
             if (lneg)
             {
-                wordsNegate(m, 4);
+                neg_u64Array(m, 4);
             }
         }
         bool neg = lneg != yneg;
@@ -129,28 +130,28 @@ internal static class D128PowFixedPoint
         Span<ulong> o = stackalloc ulong[5];
         Span<ulong> ycw = stackalloc ulong[2] { (ulong)yc, (ulong)(yc >> 64) };
         p[0] = 0; // 64 more fraction bits
-        wordsMultiply(p.Slice(1), m, 4, ycw, 2);
+        mul_u64Array(p.Slice(1), m, 4, ycw, 2);
         shift += 64;
         if (yq >= 0)
         {
             pow10_4(yq, out ulong t0, out ulong t1, out ulong t2, out ulong t3);
             Span<ulong> t = stackalloc ulong[4] { t0, t1, t2, t3 };
-            wordsMultiply(w, p, 7, t, 4);
+            mul_u64Array(w, p, 7, t, 4);
         }
         else
         {
             int j = (15 - yq) >> 4;
             Span<ulong> tens = stackalloc ulong[1] { p10lo(16 * j + yq) };
-            wordsMultiply(w, p, 7, tens, 1);
+            mul_u64Array(w, p, 7, tens, 1);
             // The lowest word is 0, and the highest too: m yc < 2^240 2^113, and 10^15 more
             // fits.
             Span<ulong> s = stackalloc ulong[7];
             w.Slice(1, 7).CopyTo(s);
             shift -= 64;
-            wordsMultiply(w, s, 7, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
+            mul_u64Array(w, s, 7, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
             shift += FIXED_P10_SHIFT[j];
         }
-        wordsShiftRight(o, 5, w, 11, shift - 256);
+        shr_u64Array(o, 5, w, 11, shift - 256);
 
         if (!expFixed(o, neg, 0, false, 42, out UInt128 z, out bool aboveHalf, out int e10))
         {

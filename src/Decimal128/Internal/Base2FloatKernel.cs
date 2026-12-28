@@ -18,6 +18,7 @@
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Base2FloatTables;
 using static Decimal128.Internal.DivPow10WordReciprocal;
@@ -219,14 +220,14 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
                 a[i] = yw[i];
             }
             // the value is a / 2^(64 BN - y.e): the integer, and the 256 bits below it
-            wordsShiftRight(o, 6, a, BN, (64 * BN - y.e - 256 < 0) ? 0 : 64 * BN - y.e - 256);
+            shr_u64Array(o, 6, a, BN, (64 * BN - y.e - 256 < 0) ? 0 : 64 * BN - y.e - 256);
             UInt128 z = new UInt128(o[5], o[4]);
-            if (z >= fixedTen(34))
+            if (z >= powerOfTen128(34))
             {
                 d++;
                 continue;
             }
-            if (z < fixedTen(33))
+            if (z < powerOfTen128(33))
             {
                 d--;
                 continue;
@@ -279,7 +280,7 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
         else
         {
             // |x - 1| exactly, for x near 1
-            UInt128 unit = ((q <= 0) && (q >= -34)) ? fixedTen(-q) : UInt128.Zero;
+            UInt128 unit = ((q <= 0) && (q >= -34)) ? powerOfTen128(-q) : UInt128.Zero;
             Base2Float<TWords> less = (unit != UInt128.Zero)
                                          ? pow10(of128((unit < c) ? c - unit : unit - c), q)
                                          : sub(x, one);
@@ -341,7 +342,7 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
         Span<ulong> w = stackalloc ulong[BASE2_FLOAT_INV_PI_WORDS + 2];
         Span<ulong> cw = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
         int n = BN + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
-        wordsMultiply(w, BASE2_FLOAT_INV_PI.Slice(BASE2_FLOAT_INV_PI_WORDS - n), n, cw, 2);
+        mul_u64Array(w, BASE2_FLOAT_INV_PI.Slice(BASE2_FLOAT_INV_PI_WORDS - n), n, cw, 2);
         for (; q < 0; q += 19)
         {
             int t = (q > -19) ? -q : 19;
@@ -374,10 +375,10 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
         above = (w[n - 1] >> 63) != 0;
         if (above)
         {
-            wordsNegate(w, n);
+            neg_u64Array(w, n);
         }
         Base2Float<TWords> d = norm(w, n, 0, false);
-        wordsNegate(w, n);
+        neg_u64Array(w, n);
         w[n - 1] ^= 1UL << 63;
         toHalf = norm(w, n, 0, false);
         return d;
@@ -442,7 +443,7 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
             Base2Float<TWords> less = sub(one, a);
             if ((q <= 0) && (q >= -34))
             {
-                less = pow10(of128(fixedTen(-q) - c), q); // exact, near 1
+                less = pow10(of128(powerOfTen128(-q) - c), q); // exact, near 1
             }
             Base2Float<TWords> root = sqrt(mul(less, add(one, a)));
             if (fn == ArcFunction.ARC_FUNCTION_ASIN)
