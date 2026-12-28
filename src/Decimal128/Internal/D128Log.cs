@@ -106,7 +106,7 @@ internal static class D128Log
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x))
+        if (!d128_isFiniteCanonical(x))
         {
             x = d128_canonicalized(x);
             if (d128_isFinite(x))

@@ -207,7 +207,7 @@ internal static class D128ToIntegral
     private static bool roundToIntegralDirect(d128 x, Round rounding, context? ctxnull, bool suppressInexact, out d128 z)
     {
         z = x;
-        if (!d128_isCanonicalFinite(x))
+        if (!d128_isFiniteCanonical(x))
         {
             return false;
         }
@@ -310,7 +310,7 @@ internal static class D128ToIntegral
         // the operand verbatim, so it must be the canonical encoding.
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x))
+        if (!d128_isFiniteCanonical(x))
         {
             x = d128_canonicalized(x);
             if (d128_isFinite(x))
@@ -488,7 +488,7 @@ internal static class D128ToIntegral
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x))
+        if (!d128_isFiniteCanonical(x))
         {
             x = d128_canonicalized(x);
             if (d128_isFinite(x))

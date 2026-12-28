@@ -37,7 +37,7 @@ internal static class D128LogBScaleB
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x))
+        if (!d128.d128_isFiniteCanonical(x))
         {
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
@@ -92,7 +92,7 @@ internal static class D128LogBScaleB
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x))
+        if (!d128.d128_isFiniteCanonical(x))
         {
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
@@ -138,7 +138,7 @@ internal static class D128LogBScaleB
         // exponents of the data the operands represent.
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(other))
+        if (!d128.d128_isFiniteCanonical(x) || !d128.d128_isFiniteCanonical(other))
         {
             x = d128.d128_canonicalized(x);
             other = d128.d128_canonicalized(other);
@@ -164,7 +164,7 @@ internal static class D128LogBScaleB
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x))
+        if (!d128.d128_isFiniteCanonical(x))
         {
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
@@ -319,7 +319,7 @@ internal static class D128LogBScaleB
         // exponent, and x's coefficient is read directly below.
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x) || !d128.d128_isCanonicalFinite(y))
+        if (!d128.d128_isFiniteCanonical(x) || !d128.d128_isFiniteCanonical(y))
         {
             x = d128.d128_canonicalized(x);
             y = d128.d128_canonicalized(y);

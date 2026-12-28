@@ -57,7 +57,7 @@ internal static class D128ArithDiv
         // Only plain canonical finite operands take the kernel. y needs only the Case A
         // test (decimal128-c-bid 222e15c): with hi49(y) == 0, tested next, its
         // coefficient is below 2^64, so canonical.
-        if (!admit(x) || ((ulong)y.bidHi64 >> 61 & 3) == 3)
+        if (!d128_isFiniteCanonical(x) || ((ulong)y.bidHi64 >> 61 & 3) == 3)
         {
             return divideSlow_tte(x, y);
         }
@@ -244,7 +244,7 @@ internal static class D128ArithDiv
     private static d128 divideSlow_tte(d128 x, d128 y)
     {
         // Only plain canonical finite operands take the kernel.
-        if (!admit(x) || !admit(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             return d128_divide_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }
@@ -445,7 +445,7 @@ internal static class D128ArithDiv
         // happens here.
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             x = d128_canonicalized(x);
             y = d128_canonicalized(y);
@@ -552,7 +552,7 @@ internal static class D128ArithDiv
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             x = d128_canonicalized(x);
             y = d128_canonicalized(y);
@@ -598,7 +598,7 @@ internal static class D128ArithDiv
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             x = d128_canonicalized(x);
             y = d128_canonicalized(y);
@@ -634,7 +634,7 @@ internal static class D128ArithDiv
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             x = d128_canonicalized(x);
             y = d128_canonicalized(y);

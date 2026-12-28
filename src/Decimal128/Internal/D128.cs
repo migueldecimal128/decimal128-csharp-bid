@@ -300,12 +300,19 @@ internal readonly struct d128
     }
 
     // Whether x is finite and canonical: Case A (not the 11 prefix of Case B and the
-    // specials) with a coefficient below 10^34. The D8 entry gate (decimal128-c-bid):
-    // a slow-path entry falls through on it, and any other operand goes to
-    // d128_canonicalized.
-    internal static bool d128_isCanonicalFinite(d128 x)
+    // specials, the large-coefficient encoding being non-canonical) with a coefficient
+    // below 10^34 (a non-canonical one is a zero, IEEE 754-2019 3.5.2). The D8 entry
+    // gate (decimal128-c-bid): a slow-path entry falls through on it, and any other
+    // operand goes to d128_canonicalized. Short-circuit for one operand, as in
+    // decimal128-c-bid: the special test and the high-word compare usually decide it,
+    // without building all of 10^34.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    internal static bool d128_isFiniteCanonical(d128 x)
     {
-        return (ushr_64_64(x.bidHi64, 61) & 3) != 3 && isLt_pow10_34_bool_128(x.bidLo64, d128_hi49(x));
+        ulong h = (ulong)x.bidHi64;
+        ulong c1 = h & ((1UL << 49) - 1UL);
+        return ((h >> 61) & 3) != 3
+            && (c1 < (ulong)pow10_128_dw1(34) || (c1 == (ulong)pow10_128_dw1(34) && (ulong)x.bidLo64 < (ulong)pow10_128_dw0(34)));
     }
 
     // The same test as a 0/1 word, branch-free (decimal128-c-bid 222e15c), for the
@@ -335,7 +342,7 @@ internal readonly struct d128
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isZeroGivenFiniteCanonical(d128 x)
     {
-        verify("", d128_isCanonicalFinite(x));
+        verify("", d128_isFiniteCanonical(x));
         return (d128_hi49(x) | x.bidLo64) == 0;
     }
 
@@ -374,7 +381,7 @@ internal readonly struct d128
     // their junk trailing bits; NaNs keep sign/signaling and canonicalize the
     // payload (junk combination bits drop; oversized payload reads as 0, via
     // the factory). This is THE classifier: computational slow paths call it
-    // behind the D8 gate (d128_isCanonicalFinite); BID ingress does not. The §5.5.1 copy operations
+    // behind the D8 gate (d128_isFiniteCanonical); BID ingress does not. The §5.5.1 copy operations
     // deliberately do NOT — they are bit-string operations and pass
     // non-canonical encodings through (clause 5.5.2 passthrough).
     internal static d128 d128_canonicalized(d128 x)

@@ -188,7 +188,7 @@ internal static class D128InverseTrig
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x))
+        if (!d128.d128_isFiniteCanonical(x))
         {
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
@@ -233,7 +233,7 @@ internal static class D128InverseTrig
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(x))
+        if (!d128.d128_isFiniteCanonical(x))
         {
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
@@ -338,7 +338,7 @@ internal static class D128InverseTrig
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128.d128_isCanonicalFinite(y) || !d128.d128_isCanonicalFinite(x))
+        if (!d128.d128_isFiniteCanonical(y) || !d128.d128_isFiniteCanonical(x))
         {
             y = d128.d128_canonicalized(y);
             x = d128.d128_canonicalized(x);

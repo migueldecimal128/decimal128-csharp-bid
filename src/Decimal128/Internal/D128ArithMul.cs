@@ -139,7 +139,7 @@ internal static class D128ArithMul
     internal static d128 d128_multiply_slow_tte(d128 x, d128 y)
     {
         // Only plain canonical finite operands take the kernel.
-        if (!admit(x) || !admit(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             return d128_multiply_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }

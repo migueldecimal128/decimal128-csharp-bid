@@ -36,21 +36,10 @@ namespace Decimal128.Internal;
 internal static class FinalizeTte
 {
     // The kernels work on the fields of the stored BID high word: the sign at bit 63, the
-    // biased exponent in bits 49..62, the coefficient's high 49 bits below.
-    // An operand is admitted when it is a plain canonical finite: not the 11-steering
-    // form (specials and the large-coefficient encoding, which is non-canonical) and a
-    // coefficient below 10^34 (a non-canonical one is a zero, IEEE 754-2019 3.5.2).
-    // Everything else goes to the general path with the operands as given.
+    // biased exponent in bits 49..62, the coefficient's high 49 bits below. The kernels
+    // take only finite canonical operands (d128.d128_isFiniteCanonical); everything
+    // else goes to the general path with the operands as given.
     internal const long TTE_HI49 = (1L << 49) - 1;
-
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool admit(d128 x)
-    {
-        ulong h = (ulong)x.bidHi64;
-        ulong c1 = h & (ulong)TTE_HI49;
-        return ((h >> 61) & 3) != 3
-            && (c1 < (ulong)pow10_128_dw1(34) || (c1 == (ulong)pow10_128_dw1(34) && (ulong)x.bidLo64 < (ulong)pow10_128_dw0(34)));
-    }
 
     /// <summary>A kernel's result from its two words, verified canonical.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]

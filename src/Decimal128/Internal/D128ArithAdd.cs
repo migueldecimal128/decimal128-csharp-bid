@@ -143,7 +143,7 @@ internal static class D128ArithAdd
     // shares it. isSub flips y's sign (x - y = x + (-y)) and picks the subtract slow entry;
     // both callers pass a constant.
     //
-    // Every path here takes plain canonical finite operands (admit). The test is
+    // Every path here takes plain canonical finite operands (d128_isFiniteCanonical). The test is
     // load-bearing: canonical Inf and NaN0 hold no coefficient bits, so the coefficient
     // tests below do not exclude the specials.
     //
@@ -163,7 +163,7 @@ internal static class D128ArithAdd
     internal static d128 addSub_slow_tte(d128 x, d128 y, bool isSub)
     {
         // Only plain canonical finite operands take the kernel.
-        if (!admit(x) || !admit(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             return isSub ? D128ArithSub.d128_subtract_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null) : d128_add_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
         }

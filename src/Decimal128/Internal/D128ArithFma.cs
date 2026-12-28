@@ -38,7 +38,7 @@ internal static class D128ArithFma
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again. The
         // canonical specials go to fmaSpecials_ctxnull.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y) || !d128_isCanonicalFinite(a))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y) || !d128_isFiniteCanonical(a))
         {
             x = d128_canonicalized(x);
             y = d128_canonicalized(y);
@@ -92,7 +92,7 @@ internal static class D128ArithFma
     internal static d128 d128_fma_tte(d128 x, d128 y, d128 a)
     {
         // Only plain canonical finite operands take the kernel.
-        if (!admit(x) || !admit(y) || !admit(a))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y) || !d128_isFiniteCanonical(a))
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }

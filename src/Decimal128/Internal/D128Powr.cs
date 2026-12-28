@@ -51,7 +51,7 @@ internal static class D128Powr
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
-        if (!d128_isCanonicalFinite(x) || !d128_isCanonicalFinite(y))
+        if (!d128_isFiniteCanonical(x) || !d128_isFiniteCanonical(y))
         {
             x = d128_canonicalized(x);
             y = d128_canonicalized(y);
