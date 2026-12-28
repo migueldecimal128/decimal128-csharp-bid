@@ -12,7 +12,7 @@
 // N / 10^k, which the symmetries fold to g in (0, 1/4], and the result is sin, cos, tan or cot of
 // pi g. An integer x (k at most 0) and the folds that land on 0, 1/4 or 1/2 are the exact results;
 // the rest go to the fixed-point kernels (FixedPointTrig.cs) or, when their error bound does not
-// decide the rounding, to the wide-precision kernel (WidePrecisionKernel.cs).
+// decide the rounding, to the base-2 float kernel (Base2FloatKernel.cs).
 //
 // In C#: C's unsigned __int128 is UInt128; C's TRIG_PI_ENTRIES macro is written out for each
 // function. The entries canonicalize their operand first, as the others do.
@@ -21,7 +21,7 @@ using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.FixedPointTrig;
-using static Decimal128.Internal.WidePrecisionKernel;
+using static Decimal128.Internal.Base2FloatKernel;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
 
@@ -36,9 +36,9 @@ internal static class D128TrigPi
         TRIG_TAN_PI
     }
 
-    private static d128 kernel(WideTrigPi fn, bool neg, UInt128 n, int k, int a, Round rounding, context? ctxnull)
+    private static d128 kernel(TrigPiFunction fn, bool neg, UInt128 n, int k, int a, Round rounding, context? ctxnull)
     {
-        if ((fn == WideTrigPi.WIDE_COS_PI) && (digitLen_u128((ulong)n, (ulong)(n >> 64)) - k <= -18))
+        if ((fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) && (digitLen_u128((ulong)n, (ulong)(n >> 64)) - k <= -18))
         {
             // cos pi g = 1 - (pi g)^2/2 + ..., g below 10^-18: less than a tenth of a unit below 1
             return fixedNudge(neg, UInt128.One, 0, false, rounding, ctxnull);
@@ -47,7 +47,7 @@ internal static class D128TrigPi
         {
             return r;
         }
-        return widePrecisionTrigPi(fn, neg, n, k, a, rounding, ctxnull);
+        return base2FloatTrigPi(fn, neg, n, k, a, rounding, ctxnull);
     }
 
     private static d128 one(bool neg, context? ctxnull)
@@ -96,8 +96,9 @@ internal static class D128TrigPi
         }
         if (k > 34) // |x| below 1/10
         {
-            WideTrigPi kn = (fn == TrigPi.TRIG_SIN_PI) ? WideTrigPi.WIDE_SIN_PI
-                            : (fn == TrigPi.TRIG_COS_PI) ? WideTrigPi.WIDE_COS_PI : WideTrigPi.WIDE_TAN_PI;
+            TrigPiFunction kn = (fn == TrigPi.TRIG_SIN_PI) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
+                                : (fn == TrigPi.TRIG_COS_PI) ? TrigPiFunction.TRIG_PI_FUNCTION_COS
+                                : TrigPiFunction.TRIG_PI_FUNCTION_TAN;
             return kernel(kn, (fn == TrigPi.TRIG_COS_PI) ? false : xneg, c, k, 0, rounding, ctxnull);
         }
         // |x| = m + lo / 10^k, m odd or even
@@ -132,9 +133,9 @@ internal static class D128TrigPi
             }
             if (lo4 < d)
             {
-                return kernel(WideTrigPi.WIDE_TAN_PI, tneg, lo, k, 0, rounding, ctxnull);
+                return kernel(TrigPiFunction.TRIG_PI_FUNCTION_TAN, tneg, lo, k, 0, rounding, ctxnull);
             }
-            return kernel(WideTrigPi.WIDE_COT_PI, tneg, d - lo2, k, 1, rounding, ctxnull); // tan pi f = cot pi (1/2 - f)
+            return kernel(TrigPiFunction.TRIG_PI_FUNCTION_COT, tneg, d - lo2, k, 1, rounding, ctxnull); // tan pi f = cot pi (1/2 - f)
         }
         // sin pi (m + f) = (-1)^m sin pi f, cos pi (m + f) = (-1)^m cos pi f
         bool neg = (fn == TrigPi.TRIG_SIN_PI) ? (xneg != odd) : odd;
@@ -153,7 +154,8 @@ internal static class D128TrigPi
         }
         lo4 = lo2 + lo2;
         bool near = !(d < lo4); // f at most 1/4: the kernel of the function itself
-        WideTrigPi kf = ((fn == TrigPi.TRIG_SIN_PI) == near) ? WideTrigPi.WIDE_SIN_PI : WideTrigPi.WIDE_COS_PI;
+        TrigPiFunction kf = ((fn == TrigPi.TRIG_SIN_PI) == near) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
+                            : TrigPiFunction.TRIG_PI_FUNCTION_COS;
         if (near)
         {
             return kernel(kf, neg, lo, k, 0, rounding, ctxnull);

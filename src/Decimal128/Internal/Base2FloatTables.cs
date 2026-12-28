@@ -1,8 +1,8 @@
 // SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 
-// Constants of the wide-precision kernel, 12 words, least significant first, the top bit of the
-// last word set: decimal128-c (core/src/WidePrecisionTables.h), from decimal128-c-libbid 648b420
+// Constants of the base-2 float kernel, 12 words, least significant first, the top bit of the
+// last word set: decimal128-c (core/src/Base2FloatTables.h), from decimal128-c-libbid 648b420
 // src/bid_wide_tables.h (make_wide_tables.py).
 //
 // In C#: each table is a ReadOnlySpan over data in the assembly image, as in
@@ -10,17 +10,17 @@
 
 namespace Decimal128.Internal;
 
-internal static class WidePrecisionTables
+internal static class Base2FloatTables
 {
     // ln 2, 768 fraction bits
-    internal static ReadOnlySpan<ulong> WIDE_LN2 => [
+    internal static ReadOnlySpan<ulong> BASE2_FLOAT_LN2 => [
         0x256fa0ec7657f74bUL, 0xb9ea9bc3b136603bUL, 0x1acbda11317c387eUL, 0x3e96ca16224ae8c5UL,
         0x27573b291169b825UL, 0xed2eae35c1382144UL, 0x559552fb4afa1b10UL, 0xe7b876206debac98UL,
         0x8a0d175b8baafa2bUL, 0x40f343267298b62dUL, 0xc9e3b39803f2f6afUL, 0xb17217f7d1cf79abUL,
     ];
 
     // pi / 4, 768 fraction bits (pi with the exponent 2)
-    internal static ReadOnlySpan<ulong> WIDE_PI => [
+    internal static ReadOnlySpan<ulong> BASE2_FLOAT_PI => [
         0xee386bfb5a899fa6UL, 0x0bff5cb6f406b7edUL, 0xf44c42e9a637ed6bUL, 0xe485b576625e7ec6UL,
         0x4fe1356d6d51c245UL, 0x302b0a6df25f1437UL, 0xef9519b3cd3a431bUL, 0x514a08798e3404ddUL,
         0x020bbea63b139b22UL, 0x29024e088a67cc74UL, 0xc4c6628b80dc1cd1UL, 0xc90fdaa22168c234UL,
@@ -28,8 +28,8 @@ internal static class WidePrecisionTables
 
     // 1/pi, 338 words (21,632 fraction bits), for the reduction of sin, cos and tan of any decimal128:
     // the multiply keeps the window of it that matters (turns), and the fixed-point path the top 8 words
-    internal const int WIDE_INV_PI_WORDS = 338;
-    internal static ReadOnlySpan<ulong> WIDE_INV_PI => [
+    internal const int BASE2_FLOAT_INV_PI_WORDS = 338;
+    internal static ReadOnlySpan<ulong> BASE2_FLOAT_INV_PI => [
         0xb8f15baad4c53e00UL, 0xaa99f8531eda1cccUL, 0xc93a49a71c05497bUL, 0x3c71553b2867f0aaUL,
         0x7e4fd2fb951c4e34UL, 0x1361183878020a09UL, 0x42cb4bb595648fc5UL, 0x8f0de886da69c34fUL,
         0x405005b95188ae2fUL, 0x5325ee01615f09dfUL, 0xcac711a49bcc1afaUL, 0xb0f11bf8d1104f7fUL,

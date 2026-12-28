@@ -10,7 +10,7 @@
 // 10^-20, x (or 1 for cosh) nudged by the next term of the series; tanh of |x| from 100 up, 1
 // nudged down; sinh and cosh of |x| from 10^5 up, overflow; the rest in fixed point
 // (FixedPointHyperbolic.cs) or, when its error bound does not decide the rounding, in the
-// wide-precision kernel (WidePrecisionKernel.cs): correctly rounded. None of these values is
+// base-2 float kernel (Base2FloatKernel.cs): correctly rounded. None of these values is
 // exact: a function of a nonzero algebraic number with a transcendental value
 // (Lindemann-Weierstrass).
 //
@@ -22,7 +22,7 @@ using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.FixedPointHyperbolic;
-using static Decimal128.Internal.WidePrecisionKernel;
+using static Decimal128.Internal.Base2FloatKernel;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
 
@@ -30,7 +30,7 @@ namespace Decimal128.Internal;
 
 internal static class D128Hyperbolic
 {
-    private static d128 hyperbolic(WideHyperbolic fn, d128 x, Round rounding, context? ctxnull)
+    private static d128 hyperbolic(HyperbolicFunction fn, d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -56,23 +56,25 @@ internal static class D128Hyperbolic
         bool neg = d128.d128_signFlag(x);
         if (d128.d128_isInfinite(x))
         {
-            if ((fn == WideHyperbolic.WIDE_ATANH) || ((fn == WideHyperbolic.WIDE_ACOSH) && neg))
+            if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH)
+                || ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH) && neg))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
-            if (fn == WideHyperbolic.WIDE_TANH)
+            if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH)
             {
                 return D128LogBScaleB.d128_fromInt64QExp_ctxnull(neg ? -1 : 1, 0, ctxnull);
             }
-            return ((fn == WideHyperbolic.WIDE_COSH) || !neg) ? d128.D128_POS_INFINITY : d128.D128_NEG_INFINITY;
+            return ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH) || !neg) ? d128.D128_POS_INFINITY
+                : d128.D128_NEG_INFINITY;
         }
         if (d128.d128_isZero(x))
         {
-            if (fn == WideHyperbolic.WIDE_COSH)
+            if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH)
             {
                 return D128LogBScaleB.d128_fromInt64QExp_ctxnull(1, 0, ctxnull);
             }
-            if (fn == WideHyperbolic.WIDE_ACOSH)
+            if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH)
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
@@ -81,11 +83,12 @@ internal static class D128Hyperbolic
         UInt128 c = d128.d128_u128(x).Value;
         int q = d128.d128_qExp(x);
         int n = digitLen_u128((ulong)c, (ulong)(c >> 64));
-        if ((fn == WideHyperbolic.WIDE_ACOSH) || (fn == WideHyperbolic.WIDE_ATANH))
+        if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH)
+            || (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH))
         {
             bool one = (q + n == 1) && (c == fixedTen(n - 1));
             bool below = q + n < 1;
-            if (one && (fn == WideHyperbolic.WIDE_ATANH))
+            if (one && (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH))
             {
                 return ctxSignalDivByZero_ctxnull(ctxnull, neg);
             }
@@ -93,29 +96,32 @@ internal static class D128Hyperbolic
             {
                 return d128.d128_zero(false, 0); // acosh(1)
             }
-            if ((fn == WideHyperbolic.WIDE_ATANH) ? !below : (below || neg))
+            if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH) ? !below : (below || neg))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
         }
         if (q + n <= -20) // 1 + x^2/2, or x and a term in x^3
         {
-            if (fn == WideHyperbolic.WIDE_COSH)
+            if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH)
             {
                 return fixedNudge(false, UInt128.One, 0, true, rounding, ctxnull);
             }
-            return fixedNudge(neg, c, q, (fn == WideHyperbolic.WIDE_SINH) || (fn == WideHyperbolic.WIDE_ATANH), rounding,
-                              ctxnull);
+            return fixedNudge(neg, c, q,
+                              (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH)
+                              || (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH),
+                              rounding, ctxnull);
         }
-        if ((fn == WideHyperbolic.WIDE_TANH) && (q + n > 2))
+        if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH) && (q + n > 2))
         {
             return fixedNudge(neg, UInt128.One, 0, false, rounding, ctxnull); // 1 - 2e^-2|x|
         }
-        if (fn == WideHyperbolic.WIDE_COSH)
+        if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH)
         {
             neg = false;
         }
-        if (((fn == WideHyperbolic.WIDE_SINH) || (fn == WideHyperbolic.WIDE_COSH)) && (q + n > 5))
+        if (((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH) || (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH))
+            && (q + n > 5))
         {
             return finalizeOverflow_ctxnull(neg, rounding, ctxnull);
         }
@@ -123,120 +129,120 @@ internal static class D128Hyperbolic
         {
             return r;
         }
-        return widePrecisionHyperbolic(fn, neg, c, q, rounding, ctxnull);
+        return base2FloatHyperbolic(fn, neg, c, q, rounding, ctxnull);
     }
 
     // --- sinh ---
 
     internal static d128 d128_sinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(WideHyperbolic.WIDE_SINH, x, rounding, ctxnull);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull);
     }
     internal static d128 d128_sinh_tte(d128 x)
     {
-        return hyperbolic(WideHyperbolic.WIDE_SINH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_sinh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(WideHyperbolic.WIDE_SINH, x, rnd, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, rnd, null);
     }
     internal static d128 d128_sinh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(WideHyperbolic.WIDE_SINH, x, ctx.round, ctx);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx);
     }
 
     // --- cosh ---
 
     internal static d128 d128_cosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(WideHyperbolic.WIDE_COSH, x, rounding, ctxnull);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull);
     }
     internal static d128 d128_cosh_tte(d128 x)
     {
-        return hyperbolic(WideHyperbolic.WIDE_COSH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_cosh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(WideHyperbolic.WIDE_COSH, x, rnd, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, rnd, null);
     }
     internal static d128 d128_cosh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(WideHyperbolic.WIDE_COSH, x, ctx.round, ctx);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx);
     }
 
     // --- tanh ---
 
     internal static d128 d128_tanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(WideHyperbolic.WIDE_TANH, x, rounding, ctxnull);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull);
     }
     internal static d128 d128_tanh_tte(d128 x)
     {
-        return hyperbolic(WideHyperbolic.WIDE_TANH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_tanh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(WideHyperbolic.WIDE_TANH, x, rnd, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, rnd, null);
     }
     internal static d128 d128_tanh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(WideHyperbolic.WIDE_TANH, x, ctx.round, ctx);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx);
     }
 
     // --- asinh ---
 
     internal static d128 d128_asinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ASINH, x, rounding, ctxnull);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull);
     }
     internal static d128 d128_asinh_tte(d128 x)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ASINH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_asinh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ASINH, x, rnd, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, rnd, null);
     }
     internal static d128 d128_asinh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ASINH, x, ctx.round, ctx);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx);
     }
 
     // --- acosh ---
 
     internal static d128 d128_acosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, rounding, ctxnull);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull);
     }
     internal static d128 d128_acosh_tte(d128 x)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_acosh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, rnd, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, rnd, null);
     }
     internal static d128 d128_acosh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, ctx.round, ctx);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx);
     }
 
     // --- atanh ---
 
     internal static d128 d128_atanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ATANH, x, rounding, ctxnull);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull);
     }
     internal static d128 d128_atanh_tte(d128 x)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ATANH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_atanh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ATANH, x, rnd, null);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, rnd, null);
     }
     internal static d128 d128_atanh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(WideHyperbolic.WIDE_ATANH, x, ctx.round, ctx);
+        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx);
     }
 }

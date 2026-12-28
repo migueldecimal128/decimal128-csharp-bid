@@ -1,21 +1,25 @@
 // SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 
-// Binary floating point of BN 64-bit words: add, multiply, divide, square root and times a power
-// of ten, each right to a few last bits. Used at 4 words by FixedPointHyperbolic.cs and at 6 and
-// 12 by WidePrecisionKernel.cs. A number is (-1)^neg * 0.w * 2^e, with the top bit of w set, or
-// zero, with w all 0.
+// Base2Float256, Base2Float384 and Base2Float768: radix-2 floating point whose significand
+// is 4, 6 or 12 64-bit words (BN); the number is the significand width in bits. A value is
+// (-1)^neg * 0.w * 2^e, with the top bit of w set, or zero, with w all 0; e is an int with no
+// fixed range, and there are no subnormals, infinities or NaNs. Not an IEEE 754 format.
+// The operations: add, multiply, divide, square root and times a power of ten, each right to a
+// few last bits. Used at 256 bits by FixedPointTrig.cs and FixedPointHyperbolic.cs, and at 384
+// and 768 by Base2FloatKernel.cs.
 //
-// Ported from decimal128-c (core/src/WidePrecisionArithmeticBody.h), which ported it from
+// Ported from decimal128-c (core/src/Base2FloatBody.h), which ported it from
 // decimal128-c-libbid 648b420 (src/bid_wide_impl.h).
 //
-// In C#: C includes the body once for each BN, its W(name) being name_wBN and wf the number
-// type; here the word count is a type argument (WideWords4, WideWords6, WideWords12, inline
-// arrays), WideFloat<TWords> is wf, and WidePrecisionArithmetic<TWords> holds the functions
-// under the C's names (a class, never instantiated, so that the kernel can derive from it and
-// call them by name). The JIT compiles each word count on its own, so BN is a constant in
-// each, as in C. The C's word buffers are fixed-size locals (WideBuffer, WideProduct), sliced
-// to their C length: a stackalloc of BN words would be a dynamic one.
+// In C#: C includes the body once for each width, its W(name) being name_base2Float<bits> and
+// Base2Float the number type; here the word count is a type argument (WideWords4, WideWords6,
+// WideWords12, inline arrays), Base2Float<TWords> is the C's Base2Float, and
+// Base2FloatArithmetic<TWords> holds the functions under the C's names (a class, never
+// instantiated, so that the kernel can derive from it and call them by name). The JIT compiles
+// each word count on its own, so BN is a constant in each, as in C. The C's word buffers are
+// fixed-size locals (WideBuffer, WideProduct), sliced to their C length: a stackalloc of BN
+// words would be a dynamic one.
 
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
@@ -25,7 +29,7 @@ using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
 
-/// <summary>The words of a WideFloat: BN of them.</summary>
+/// <summary>The words of a Base2Float: BN of them.</summary>
 internal interface IWideWords
 {
     static abstract int Count { get; }
@@ -70,15 +74,15 @@ internal struct WideProduct
 }
 
 /// <summary>(-1)^neg * 0.w * 2^e, the top bit of w set, or zero, w all 0 (the C's
-/// wf).</summary>
-internal struct WideFloat<TWords> where TWords : struct, IWideWords
+/// Base2Float).</summary>
+internal struct Base2Float<TWords> where TWords : struct, IWideWords
 {
     internal TWords w;
     internal int e;
     internal bool neg;
 }
 
-internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, IWideWords
+internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWideWords
 {
     protected static int BN
     {
@@ -91,21 +95,21 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
 
     /// <summary>The BN words of a, least significant first.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Span<ulong> words(ref WideFloat<TWords> a)
+    internal static Span<ulong> words(ref Base2Float<TWords> a)
     {
         return MemoryMarshal.CreateSpan(ref Unsafe.As<TWords, ulong>(ref a.w), TWords.Count);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool isZero(WideFloat<TWords> a)
+    internal static bool isZero(Base2Float<TWords> a)
     {
         return words(ref a)[BN - 1] == 0;
     }
 
     /// <summary>The n words of w, at least BN + 1, times 2^(e - 64 n), normalized.</summary>
-    internal static WideFloat<TWords> norm(ReadOnlySpan<ulong> w, int n, int e, bool neg)
+    internal static Base2Float<TWords> norm(ReadOnlySpan<ulong> w, int n, int e, bool neg)
     {
-        WideFloat<TWords> r = default;
+        Base2Float<TWords> r = default;
         int top = n - 1;
         while ((top >= 0) && (w[top] == 0))
         {
@@ -127,7 +131,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return r;
     }
 
-    internal static WideFloat<TWords> of(long v)
+    internal static Base2Float<TWords> of(long v)
     {
         WideBuffer buffer = default;
         Span<ulong> w = ((Span<ulong>)buffer).Slice(0, BN + 1);
@@ -135,7 +139,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(w, BN + 1, 64, v < 0);
     }
 
-    internal static WideFloat<TWords> of128(UInt128 c)
+    internal static Base2Float<TWords> of128(UInt128 c)
     {
         WideBuffer buffer = default;
         Span<ulong> w = ((Span<ulong>)buffer).Slice(0, BN + 1);
@@ -145,9 +149,9 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
     }
 
     /// <summary>The top BN of a 12-word constant, times 2^e.</summary>
-    internal static WideFloat<TWords> load(ReadOnlySpan<ulong> c, int e)
+    internal static Base2Float<TWords> load(ReadOnlySpan<ulong> c, int e)
     {
-        WideFloat<TWords> r = default;
+        Base2Float<TWords> r = default;
         r.e = e;
         Span<ulong> rw = words(ref r);
         for (int i = 0; i < BN; i++)
@@ -157,7 +161,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return r;
     }
 
-    internal static WideFloat<TWords> mul(WideFloat<TWords> a, WideFloat<TWords> b)
+    internal static Base2Float<TWords> mul(Base2Float<TWords> a, Base2Float<TWords> b)
     {
         WideProduct product = default;
         Span<ulong> p = ((Span<ulong>)product).Slice(0, 2 * BN);
@@ -166,7 +170,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
     }
 
     /// <summary>a^2, the same as mul(a, a): the exact square, normalized.</summary>
-    internal static WideFloat<TWords> sqr(WideFloat<TWords> a)
+    internal static Base2Float<TWords> sqr(Base2Float<TWords> a)
     {
         WideProduct product = default;
         Span<ulong> p = ((Span<ulong>)product).Slice(0, 2 * BN);
@@ -174,7 +178,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(p, 2 * BN, 2 * a.e, false);
     }
 
-    internal static WideFloat<TWords> mulw(WideFloat<TWords> a, ulong m)
+    internal static Base2Float<TWords> mulw(Base2Float<TWords> a, ulong m)
     {
         WideBuffer buffer = default;
         Span<ulong> p = ((Span<ulong>)buffer).Slice(0, BN + 1);
@@ -182,7 +186,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(p, BN + 1, a.e + 64, a.neg);
     }
 
-    internal static WideFloat<TWords> divw(WideFloat<TWords> a, ulong d)
+    internal static Base2Float<TWords> divw(Base2Float<TWords> a, ulong d)
     {
         WideBuffer buffer = default;
         Span<ulong> q = ((Span<ulong>)buffer).Slice(0, BN + 2);
@@ -197,7 +201,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
 
     /// <summary>a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no
     /// divide</summary>
-    internal static WideFloat<TWords> divPow10w(WideFloat<TWords> a, int k)
+    internal static Base2Float<TWords> divPow10w(Base2Float<TWords> a, int k)
     {
         WideBuffer buffer = default;
         Span<ulong> q = ((Span<ulong>)buffer).Slice(0, BN + 2);
@@ -210,19 +214,19 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(q, BN + 2, a.e, a.neg);
     }
 
-    internal static WideFloat<TWords> negate(WideFloat<TWords> a)
+    internal static Base2Float<TWords> negate(Base2Float<TWords> a)
     {
         a.neg = !a.neg;
         return a;
     }
 
-    internal static WideFloat<TWords> scale(WideFloat<TWords> a, int n)
+    internal static Base2Float<TWords> scale(Base2Float<TWords> a, int n)
     {
         a.e += n;
         return a;
     }
 
-    internal static WideFloat<TWords> add(WideFloat<TWords> a, WideFloat<TWords> b)
+    internal static Base2Float<TWords> add(Base2Float<TWords> a, Base2Float<TWords> b)
     {
         if (isZero(a))
         {
@@ -234,7 +238,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         }
         if (a.e < b.e)
         {
-            WideFloat<TWords> t = a;
+            Base2Float<TWords> t = a;
             a = b;
             b = t;
         }
@@ -273,13 +277,13 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return norm(x, BN + 2, a.e + 64, a.neg != (c != 0));
     }
 
-    internal static WideFloat<TWords> sub(WideFloat<TWords> a, WideFloat<TWords> b)
+    internal static Base2Float<TWords> sub(Base2Float<TWords> a, Base2Float<TWords> b)
     {
         return add(a, negate(b));
     }
 
     /// <summary>For |exponent| below 1000.</summary>
-    internal static double toDouble(WideFloat<TWords> a)
+    internal static double toDouble(Base2Float<TWords> a)
     {
         Span<ulong> aw = words(ref a);
         double d = Math.ScaleB((double)aw[BN - 1] + (double)aw[BN - 2] * TWO_TO_THE_MINUS_64, a.e - 64);
@@ -298,17 +302,17 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return Math.ScaleB(d, -e);
     }
 
-    internal static WideFloat<TWords> ofDouble(double d)
+    internal static Base2Float<TWords> ofDouble(double d)
     {
         double m = frexp(d, out int e);
         return scale(of((long)Math.ScaleB(m, 53)), e - 53);
     }
 
-    internal static WideFloat<TWords> inv(WideFloat<TWords> a)
+    internal static Base2Float<TWords> inv(Base2Float<TWords> a)
     {
         int e = a.e;
         a.e = 0;
-        WideFloat<TWords> r = ofDouble(1 / toDouble(a));
+        Base2Float<TWords> r = ofDouble(1 / toDouble(a));
         for (int bits = 50; bits < 64 * BN; bits *= 2)
         {
             r = add(r, mul(r, sub(of(1), mul(a, r))));
@@ -316,13 +320,13 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         return scale(r, -e);
     }
 
-    internal static WideFloat<TWords> div(WideFloat<TWords> a, WideFloat<TWords> b)
+    internal static Base2Float<TWords> div(Base2Float<TWords> a, Base2Float<TWords> b)
     {
         return mul(a, inv(b));
     }
 
     /// <summary>a * 10^j</summary>
-    internal static WideFloat<TWords> pow10(WideFloat<TWords> a, int j)
+    internal static Base2Float<TWords> pow10(Base2Float<TWords> a, int j)
     {
         int n = (j < 0) ? -j : j;
         if (n <= 76)
@@ -334,7 +338,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
             }
             return a;
         }
-        WideFloat<TWords> r = of(1), p = of(10);
+        Base2Float<TWords> r = of(1), p = of(10);
         for (; n > 0; n >>= 1)
         {
             if ((n & 1) != 0)
@@ -347,7 +351,7 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
     }
 
     /// <summary>a >= 0</summary>
-    internal static WideFloat<TWords> sqrt(WideFloat<TWords> a)
+    internal static Base2Float<TWords> sqrt(Base2Float<TWords> a)
     {
         if (isZero(a))
         {
@@ -355,10 +359,10 @@ internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, I
         }
         int half = a.e >> 1;
         a.e &= 1;
-        WideFloat<TWords> r = ofDouble(1 / Math.Sqrt(toDouble(a)));
+        Base2Float<TWords> r = ofDouble(1 / Math.Sqrt(toDouble(a)));
         for (int bits = 50; bits < 64 * BN; bits *= 2)
         {
-            WideFloat<TWords> t = sub(of(1), mul(a, sqr(r)));
+            Base2Float<TWords> t = sub(of(1), mul(a, sqr(r)));
             r = add(r, scale(mul(r, t), -1));
         }
         return scale(mul(a, r), half);

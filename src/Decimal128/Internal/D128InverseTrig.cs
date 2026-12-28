@@ -13,7 +13,7 @@
 // decimal128-c-libbid 648b420 (src/bid128_trig.c, arc, atan, atan2) for the special values and the
 // tiny arguments, with the half-revolution forms added: the angle of a point, in fixed point
 // (FixedPointTrig.cs) or, when its error bound does not decide the rounding, in the
-// wide-precision kernel (WidePrecisionKernel.cs). Tiny arguments: asin x = x + x^3/6 + ... is x
+// base-2 float kernel (Base2FloatKernel.cs). Tiny arguments: asin x = x + x^3/6 + ... is x
 // nudged away from zero, atan x = x - x^3/3 + ... toward it; a tiny y/x makes atan2 a nudge of
 // y/x, of pi or of pi/2.
 //
@@ -27,7 +27,7 @@ using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.FixedPointTrig;
 using static Decimal128.Internal.FixedPointTrigTables;
-using static Decimal128.Internal.WidePrecisionKernel;
+using static Decimal128.Internal.Base2FloatKernel;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
 
@@ -157,7 +157,7 @@ internal static class D128InverseTrig
             {
                 return r;
             }
-            return widePrecisionAngle(WideArc.WIDE_ATAN2, true, neg, false, yc, yq, xc, xq, rounding, ctxnull);
+            return base2FloatAngle(ArcFunction.ARC_FUNCTION_ATAN2, true, neg, false, yc, yq, xc, xq, rounding, ctxnull);
         }
         if (fixedPointAngle(pi, neg, left, yc, xc, yq - xq, 0, rounding, ctxnull, out r))
         {
@@ -176,7 +176,7 @@ internal static class D128InverseTrig
                 return quotientRounded(neg, z, e, true, rounding, ctxnull);
             }
         }
-        return widePrecisionAngle(WideArc.WIDE_ATAN2, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
+        return base2FloatAngle(ArcFunction.ARC_FUNCTION_ATAN2, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
     }
 
     /// <summary>atan or atanPi</summary>
@@ -302,7 +302,8 @@ internal static class D128InverseTrig
             {
                 return r;
             }
-            return widePrecisionAngle(WideArc.WIDE_ASIN, true, neg, false, c, q, UInt128.Zero, 0, rounding, ctxnull);
+            return base2FloatAngle(ArcFunction.ARC_FUNCTION_ASIN, true, neg, false, c, q, UInt128.Zero, 0, rounding,
+                                   ctxnull);
         }
         if (fixedPointArcSinCos(acos, pi, neg, c, q, rounding, ctxnull, out r))
         {
@@ -314,9 +315,10 @@ internal static class D128InverseTrig
         }
         if (acos)
         {
-            return widePrecisionAngle(WideArc.WIDE_ACOS, pi, false, neg, UInt128.Zero, 0, c, q, rounding, ctxnull);
+            return base2FloatAngle(ArcFunction.ARC_FUNCTION_ACOS, pi, false, neg, UInt128.Zero, 0, c, q, rounding,
+                                   ctxnull);
         }
-        return widePrecisionAngle(WideArc.WIDE_ASIN, pi, neg, false, c, q, UInt128.Zero, 0, rounding, ctxnull);
+        return base2FloatAngle(ArcFunction.ARC_FUNCTION_ASIN, pi, neg, false, c, q, UInt128.Zero, 0, rounding, ctxnull);
     }
 
     /// <summary>c 10^k, below 10^34</summary>

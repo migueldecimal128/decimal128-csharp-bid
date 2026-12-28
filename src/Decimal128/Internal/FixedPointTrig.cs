@@ -9,28 +9,28 @@
 // functions: the angle of a point (x, y) from a table of atan((2j + 1)/128), j from 0 to 63, one
 // division and a short series; for y/x below 2^-11 the series alone; asin and acos through the
 // root of 1 - a^2 by a Newton reciprocal root. Near 0, the series in x itself in a 4-word binary
-// floating point (WidePrecisionArithmetic.cs). Like FixedPointHyperbolic.cs's function, each
+// floating point (Base2FloatArithmetic.cs). Like FixedPointHyperbolic.cs's function, each
 // returns true with the correctly rounded result and its flags in ctxnull when its error bound
 // decides the rounding, and false, with no result and no flags, when it does not; the caller then
-// takes the wide-precision kernel (WidePrecisionKernel.cs).
+// takes the base-2 float kernel (Base2FloatKernel.cs).
 //
 // Ported from decimal128-c (core/src/FixedPointTrig.c and core/include/FixedPointTrig.h). The
 // tables are in FixedPointTrigTables.cs.
 //
 // In C#: C's unsigned __int128 is UInt128; the C's F3 is FixedThreeWords and its f3_* the
 // fixed* functions of FixedPointExpLog.cs; the C's word buffers are stackalloc'd spans, and its
-// out-pointers are out parameters, as in FixedPointHyperbolic.cs. W is the C's 4-word W(name)
-// and Wf its wf. The C's hexadecimal floating-point constants are the exact powers of two
-// below.
+// out-pointers are out parameters, as in FixedPointHyperbolic.cs. W is the C's 256-bit W(name)
+// and Base2Float256 its Base2Float. The C's hexadecimal floating-point constants are the exact
+// powers of two below.
 
 using static Decimal128.Internal.ElementaryTables;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointElementary;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.FixedPointTrigTables;
-using static Decimal128.Internal.WidePrecisionTables;
-using W = Decimal128.Internal.WidePrecisionArithmetic<Decimal128.Internal.WideWords4>;
-using Wf = Decimal128.Internal.WideFloat<Decimal128.Internal.WideWords4>;
+using static Decimal128.Internal.Base2FloatTables;
+using W = Decimal128.Internal.Base2FloatArithmetic<Decimal128.Internal.WideWords4>;
+using Base2Float256 = Decimal128.Internal.Base2Float<Decimal128.Internal.WideWords4>;
 using static Decimal128.Internal.DivPow10WordReciprocal;
 
 namespace Decimal128.Internal;
@@ -47,7 +47,7 @@ internal static class FixedPointTrig
 
     /// <summary>v times 10^e10, v at least 10^-42 and below 2^128, rounded, its relative error
     /// being below 2^-(window + 114) (a 34-digit value is below 2^113 units).</summary>
-    private static bool roundValue(Wf v, int e10, int window, bool neg, Round rounding, context? ctxnull,
+    private static bool roundValue(Base2Float256 v, int e10, int window, bool neg, Round rounding, context? ctxnull,
                                    out d128 result)
     {
         result = default;
@@ -64,9 +64,9 @@ internal static class FixedPointTrig
 
     /// <summary>sin t / t = 1 - t^2/3! + t^4/5! - ..., for t below 2^-9.9: ten terms leave out less
     /// than 2^-250.</summary>
-    private static Wf sinOverT(Wf t2)
+    private static Base2Float256 sinOverT(Base2Float256 t2)
     {
-        Wf one = W.of(1), s = one;
+        Base2Float256 one = W.of(1), s = one;
         for (ulong n = 10; n >= 1; n--)
         {
             s = W.sub(one, W.divw(W.mul(t2, s), (2 * n) * (2 * n + 1)));
@@ -75,9 +75,9 @@ internal static class FixedPointTrig
     }
 
     /// <summary>cos t = 1 - t^2/2! + t^4/4! - ...</summary>
-    private static Wf cosSeries(Wf t2)
+    private static Base2Float256 cosSeries(Base2Float256 t2)
     {
-        Wf one = W.of(1), s = one;
+        Base2Float256 one = W.of(1), s = one;
         for (ulong n = 10; n >= 1; n--)
         {
             s = W.sub(one, W.divw(W.mul(t2, s), (2 * n - 1) * (2 * n)));
@@ -197,22 +197,23 @@ internal static class FixedPointTrig
         return true;
     }
 
-    /// <summary>fn of pi g for the g that widePrecisionTrigPi takes: for cos, at least
+    /// <summary>fn of pi g for the g that base2FloatTrigPi takes: for cos, at least
     /// 10^-18.</summary>
-    internal static bool fixedPointTrigPi(WideTrigPi fn, bool neg, UInt128 n, int k, int a, Round rounding,
+    internal static bool fixedPointTrigPi(TrigPiFunction fn, bool neg, UInt128 n, int k, int a, Round rounding,
                                           context? ctxnull, out d128 result)
     {
         int sci = digitLen_u128((ulong)n, (ulong)(n >> 64)) - k; // g is below 10^sci
         if (sci <= -40) // the series' second term is below 10^-79 of the first
         {
-            if ((fn != WideTrigPi.WIDE_SIN_PI) && (fn != WideTrigPi.WIDE_TAN_PI)) // not taken: see the caller
+            // not taken: see the caller
+            if ((fn != TrigPiFunction.TRIG_PI_FUNCTION_SIN) && (fn != TrigPiFunction.TRIG_PI_FUNCTION_TAN))
             {
                 result = default;
                 return false;
             }
             // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
             // tan a little above
-            Wf v = W.divPow10w(W.scale(W.mul(W.load(WIDE_PI, 2), W.of128(n)), -a), 2);
+            Base2Float256 v = W.divPow10w(W.scale(W.mul(W.load(BASE2_FLOAT_PI, 2), W.of128(n)), -a), 2);
             return roundValue(v, 2 - k, 130, neg, rounding, ctxnull, out result);
         }
         Span<ulong> o = stackalloc ulong[7];
@@ -222,7 +223,7 @@ internal static class FixedPointTrig
 
     /// <summary>fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least
     /// 2^255, its relative error below 2^-rel.</summary>
-    private static bool trigPiOfWords(WideTrigPi fn, bool neg, ReadOnlySpan<ulong> o, int no, int sh, int rel,
+    private static bool trigPiOfWords(TrigPiFunction fn, bool neg, ReadOnlySpan<ulong> o, int no, int sh, int rel,
                                       Round rounding, context? ctxnull, out d128 result)
     {
         // sin pi g = sn / 2^(192 + zs), vers pi g = vs / 2^192
@@ -235,7 +236,7 @@ internal static class FixedPointTrig
         }
         int bits = 64 * top + bitLen_u64(o[top]); // g in [2^(bits - 1 - sh), 2^(bits - sh))
         int zg = sh - bits;                       // g = G 2^-zg, G in [1/2, 1)
-        if ((fn == WideTrigPi.WIDE_COS_PI) && (zg >= 61)) // 1 - (pi g)^2/2, below a tenth of a unit from 1
+        if ((fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) && (zg >= 61)) // 1 - (pi g)^2/2, below a tenth of a unit from 1
         {
             result = fixedNudge(neg, UInt128.One, 0, false, rounding, ctxnull);
             return true;
@@ -285,11 +286,11 @@ internal static class FixedPointTrig
         FixedThreeWords c = ((vs.w0 | vs.w1 | vs.w2) == 0) ? allOnes : fixedSubtract(zero, vs);
         switch (fn)
         {
-            case WideTrigPi.WIDE_SIN_PI:
+            case TrigPiFunction.TRIG_PI_FUNCTION_SIN:
                 return roundWords(sn, 192 + zs, 0, (cap < 62) ? cap : 62, neg, rounding, ctxnull, out result);
-            case WideTrigPi.WIDE_COS_PI:
+            case TrigPiFunction.TRIG_PI_FUNCTION_COS:
                 return roundWords(c, 192, 0, (cap < 72) ? cap : 72, neg, rounding, ctxnull, out result);
-            case WideTrigPi.WIDE_TAN_PI: // sin / cos = 2 sin (1/(2 cos))
+            case TrigPiFunction.TRIG_PI_FUNCTION_TAN: // sin / cos = 2 sin (1/(2 cos))
                 return roundWords(fixedMultiply(sn, halfReciprocal(c)), 191 + zs, 0, (cap < 62) ? cap : 62, neg,
                                   rounding, ctxnull, out result);
             default: // cos / sin, sin normalized to [1/2, 1) by z
@@ -352,8 +353,8 @@ internal static class FixedPointTrig
     /// <summary>fn of pi g for g = G / (2^(512 + a) 10^k), G of ten words, whose error is below
     /// 2^(128 + a) of its last places: G scaled by 10^-k as wordsDecimal does
     /// (FixedPointExpLog.cs), its relative error then 2^-250 more.</summary>
-    private static bool trigPiOfFraction(WideTrigPi fn, bool neg, ReadOnlySpan<ulong> g, int a, int k, Round rounding,
-                                         context? ctxnull, out d128 result)
+    private static bool trigPiOfFraction(TrigPiFunction fn, bool neg, ReadOnlySpan<ulong> g, int a, int k,
+                                         Round rounding, context? ctxnull, out d128 result)
     {
         int top = 9;
         while ((top >= 0) && (g[top] == 0))
@@ -395,8 +396,8 @@ internal static class FixedPointTrig
     /// 10^q below 2^128: |x| / pi with 512 bits of 1/pi, its integer part split off exactly and its
     /// fraction folded as fixedPointTrigPi's caller does, then the same kernels. The bits a
     /// fraction loses near a multiple of pi/2 narrow the rounding window, so that a result it
-    /// cannot decide goes to the wide-precision kernel (widePrecisionTrig).</summary>
-    internal static bool fixedPointTrig(WideTrig fn, bool xneg, UInt128 c, int q, Round rounding, context? ctxnull,
+    /// cannot decide goes to the base-2 float kernel (base2FloatTrig).</summary>
+    internal static bool fixedPointTrig(TrigFunction fn, bool xneg, UInt128 c, int q, Round rounding, context? ctxnull,
                                         out d128 result)
     {
         // |x| / pi = c 10^q / pi = y / (2^512 10^k): y low by below X 2^-512 of a unit, below 2^128 last
@@ -413,10 +414,11 @@ internal static class FixedPointTrig
         wordsMultiply(y, TRIG_INV_PI, 8, xw, 2);
         if (k > 34) // |x| below 1/10: g = |x| / pi
         {
-            WideTrigPi kn0 = (fn == WideTrig.WIDE_SIN) ? WideTrigPi.WIDE_SIN_PI
-                             : (fn == WideTrig.WIDE_COS) ? WideTrigPi.WIDE_COS_PI : WideTrigPi.WIDE_TAN_PI;
-            return trigPiOfFraction(kn0, (fn == WideTrig.WIDE_COS) ? false : xneg, y, 0, k, rounding, ctxnull,
-                                    out result);
+            TrigPiFunction kn0 = (fn == TrigFunction.TRIG_FUNCTION_SIN) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
+                                 : (fn == TrigFunction.TRIG_FUNCTION_COS) ? TrigPiFunction.TRIG_PI_FUNCTION_COS
+                                 : TrigPiFunction.TRIG_PI_FUNCTION_TAN;
+            return trigPiOfFraction(kn0, (fn == TrigFunction.TRIG_FUNCTION_COS) ? false : xneg, y, 0, k, rounding,
+                                    ctxnull, out result);
         }
         // |x| / pi = m + N / D, D = 10^k 2^512, m odd or even: the integer part of y, below 2^112,
         // split exactly by 10^k
@@ -437,30 +439,31 @@ internal static class FixedPointTrig
         Span<ulong> n4 = stackalloc ulong[10];
         Span<ulong> g = stackalloc ulong[10];
         // sin pi (m + f) = (-1)^m sin pi f, cos likewise; tan has the period 1
-        bool neg = (fn == WideTrig.WIDE_SIN) ? (xneg != odd) : (fn == WideTrig.WIDE_COS) ? odd : xneg;
+        bool neg = (fn == TrigFunction.TRIG_FUNCTION_SIN) ? (xneg != odd)
+                   : (fn == TrigFunction.TRIG_FUNCTION_COS) ? odd : xneg;
         tenWordsShiftLeft1(n2, n);
         if (tenWordsLess(d, n2)) // f above 1/2: sin pi (1 - f) = sin pi f, cos and tan change sign
         {
             tenWordsSubtract(n, d, n);
             tenWordsShiftLeft1(n2, n);
-            if (fn != WideTrig.WIDE_SIN)
+            if (fn != TrigFunction.TRIG_FUNCTION_SIN)
             {
                 neg = !neg;
             }
         }
         tenWordsShiftLeft1(n4, n2);
         bool near = !tenWordsLess(d, n4); // f at most 1/4
-        WideTrigPi kn;
+        TrigPiFunction kn;
         switch (fn)
         {
-            case WideTrig.WIDE_SIN:
-                kn = near ? WideTrigPi.WIDE_SIN_PI : WideTrigPi.WIDE_COS_PI;
+            case TrigFunction.TRIG_FUNCTION_SIN:
+                kn = near ? TrigPiFunction.TRIG_PI_FUNCTION_SIN : TrigPiFunction.TRIG_PI_FUNCTION_COS;
                 break;
-            case WideTrig.WIDE_COS:
-                kn = near ? WideTrigPi.WIDE_COS_PI : WideTrigPi.WIDE_SIN_PI;
+            case TrigFunction.TRIG_FUNCTION_COS:
+                kn = near ? TrigPiFunction.TRIG_PI_FUNCTION_COS : TrigPiFunction.TRIG_PI_FUNCTION_SIN;
                 break;
             default:
-                kn = near ? WideTrigPi.WIDE_TAN_PI : WideTrigPi.WIDE_COT_PI;
+                kn = near ? TrigPiFunction.TRIG_PI_FUNCTION_TAN : TrigPiFunction.TRIG_PI_FUNCTION_COT;
                 break;
         }
         if (near)
@@ -474,26 +477,27 @@ internal static class FixedPointTrig
     /// <summary>The same for |x| from 10^-20 to below 10^-3, in a 4-word binary floating point and
     /// a window of 130 bits, for the short x whose series' first terms are exact in 34 digits and so
     /// leave the result too near a rounding boundary for fixedPointTrig.</summary>
-    internal static bool fixedPointTrigNearZero(WideTrig fn, bool xneg, UInt128 c, int q, Round rounding,
+    internal static bool fixedPointTrigNearZero(TrigFunction fn, bool xneg, UInt128 c, int q, Round rounding,
                                                 context? ctxnull, out d128 result)
     {
         // The series in x itself, each 4-word step within 2^-252 of it: R above 244, so the window
         // can be 130, as for the hyperbolic functions near 0. It must be that wide for a short x,
         // whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
-        Wf x = W.pow10(W.of128(c), q), x2 = W.sqr(x), v;
+        Base2Float256 x = W.pow10(W.of128(c), q), x2 = W.sqr(x), v;
         switch (fn)
         {
-            case WideTrig.WIDE_SIN:
+            case TrigFunction.TRIG_FUNCTION_SIN:
                 v = W.mul(x, sinOverT(x2));
                 break;
-            case WideTrig.WIDE_COS:
+            case TrigFunction.TRIG_FUNCTION_COS:
                 v = cosSeries(x2);
                 break;
             default:
                 v = W.div(W.mul(x, sinOverT(x2)), cosSeries(x2));
                 break;
         }
-        return roundValue(v, 0, 130, (fn == WideTrig.WIDE_COS) ? false : xneg, rounding, ctxnull, out result);
+        return roundValue(v, 0, 130, (fn == TrigFunction.TRIG_FUNCTION_COS) ? false : xneg, rounding, ctxnull,
+                          out result);
     }
 
     // ---- The inverse functions: the angle of a point (x, y), from atan((2j + 1)/128) and one division.
@@ -750,7 +754,7 @@ internal static class FixedPointTrig
         // be exact in 34 digits (asin 6E-16 = 6E-16 + 3.6E-47 + ...). t below 10^-3: 13 terms leave out
         // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the window
         // 130.
-        Wf t = W.div(W.pow10(W.of128(yc), q), W.of128(xc)), t2 = W.sqr(t), one = W.of(1), s;
+        Base2Float256 t = W.div(W.pow10(W.of128(yc), q), W.of128(xc)), t2 = W.sqr(t), one = W.of(1), s;
         if (asin) // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
         {
             s = one;
