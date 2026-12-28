@@ -86,18 +86,18 @@ internal static class FixedPointTrig
     }
 
     /// <summary>The 192-bit fraction a shifted left by 2, its top 2 bits being 0.</summary>
-    private static FixedThreeWords shiftLeft2(FixedThreeWords a)
+    private static FixedThreeWords fixedShiftLeft2(FixedThreeWords a)
     {
         return new FixedThreeWords(a.w0 << 2, (a.w1 << 2) | (a.w0 >> 62), (a.w2 << 2) | (a.w1 >> 62));
     }
 
-    private static FixedThreeWords shiftLeft1(FixedThreeWords a)
+    private static FixedThreeWords fixedShiftLeft1(FixedThreeWords a)
     {
         return new FixedThreeWords(a.w0 << 1, (a.w1 << 1) | (a.w0 >> 63), (a.w2 << 1) | (a.w1 >> 63));
     }
 
     /// <summary>a shifted left by z, 0 &lt;= z &lt; 64, its top z bits being 0.</summary>
-    private static FixedThreeWords shiftLeft(FixedThreeWords a, int z)
+    private static FixedThreeWords fixedShiftLeft(FixedThreeWords a, int z)
     {
         if (z == 0)
         {
@@ -107,7 +107,7 @@ internal static class FixedPointTrig
     }
 
     /// <summary>a shifted right by s, s at least 0 (the C's f3_shr).</summary>
-    private static FixedThreeWords shiftRight(FixedThreeWords a, int s)
+    private static FixedThreeWords fixedShiftRight(FixedThreeWords a, int s)
     {
         Span<ulong> aw = stackalloc ulong[3] { a.w0, a.w1, a.w2 };
         Span<ulong> r = stackalloc ulong[3];
@@ -128,11 +128,11 @@ internal static class FixedPointTrig
             FixedThreeWords p = fixedMultiply(d, r);
             if ((p.w2 >> 63) != 0)
             {
-                r = fixedSubtract(r, shiftLeft1(fixedMultiply(r, fixedSubtract(p, half))));
+                r = fixedSubtract(r, fixedShiftLeft1(fixedMultiply(r, fixedSubtract(p, half))));
             }
             else
             {
-                r = fixedAdd(r, shiftLeft1(fixedMultiply(r, fixedSubtract(half, p))), out _);
+                r = fixedAdd(r, fixedShiftLeft1(fixedMultiply(r, fixedSubtract(half, p))), out _);
             }
         }
         return r;
@@ -246,7 +246,7 @@ internal static class FixedPointTrig
             Span<ulong> gw = stackalloc ulong[3];
             wordsShiftRight(gw, 3, o, no, bits - 192); // G's 192 bits, low by below 1
             FixedThreeWords t = fixedMultiply(fixedLoad(TRIG_PI_OVER_4, 0), new FixedThreeWords(gw[0], gw[1], gw[2]));
-            FixedThreeWords t2 = shiftRight(fixedSquare(t), 2 * zg - 4); // t^2 = tt 2^(4 - 2 zg), 2 zg - 4 at least 22
+            FixedThreeWords t2 = fixedShiftRight(fixedSquare(t), 2 * zg - 4); // t^2 = tt 2^(4 - 2 zg), 2 zg - 4 at least 22
             sinVersSeries(t2, out p, out q);
             sn = fixedSubtract(t, fixedMultiply(t, fixedMultiply(t2, p)));
             vs = fixedMultiply(t2, q);
@@ -259,7 +259,7 @@ internal static class FixedPointTrig
             wordsShiftRight(f, 4, o, no, sh - 256); // g's 256 fraction bits
             int j = (int)(f[3] >> 54);
             FixedThreeWords h = new FixedThreeWords(f[1], f[2], f[3] & ((1UL << 54) - 1));
-            FixedThreeWords s = fixedMultiply(fixedLoad(TRIG_PI_OVER_4, 0), shiftLeft2(h)), s2 = fixedSquare(s);
+            FixedThreeWords s = fixedMultiply(fixedLoad(TRIG_PI_OVER_4, 0), fixedShiftLeft2(h)), s2 = fixedSquare(s);
             sinVersSeries(s2, out p, out q);
             sn = fixedSubtract(s, fixedMultiply(s, fixedMultiply(s2, p)));
             vs = fixedMultiply(s2, q);
@@ -296,7 +296,7 @@ internal static class FixedPointTrig
             default: // cos / sin, sin normalized to [1/2, 1) by z
             {
                 int z = 64 - bitLen_u64(sn.w2);
-                return roundWords(fixedMultiply(c, halfReciprocal(shiftLeft(sn, z))), 191 - z - zs, 0,
+                return roundWords(fixedMultiply(c, halfReciprocal(fixedShiftLeft(sn, z))), 191 - z - zs, 0,
                                   (cap < 62) ? cap : 62, neg, rounding, ctxnull, out result);
             }
         }
@@ -593,10 +593,10 @@ internal static class FixedPointTrig
         int s = 1;
         if ((den.w2 >> 63) == 0)
         {
-            den = shiftLeft1(den);
+            den = fixedShiftLeft1(den);
             s = 2;
         }
-        FixedThreeWords r = shiftLeft(fixedMultiply(num, halfReciprocal(den)), s);
+        FixedThreeWords r = fixedShiftLeft(fixedMultiply(num, halfReciprocal(den)), s);
         FixedThreeWords a = atanSeries(r, fixedSquare(r), ATAN_TABLE_TERMS);
         return below ? fixedSubtract(fixedLoad(TRIG_ATAN_MID, (int)j), a)
                      : fixedAdd(fixedLoad(TRIG_ATAN_MID, (int)j), a, out _);
@@ -622,13 +622,13 @@ internal static class FixedPointTrig
         {
             FixedThreeWords t = fixedMultiply(ym, halfReciprocal(xm)); // ym / (2 xm) in (1/4, 1)
             int s = ((t.w2 >> 63) != 0) ? 0 : 1;
-            t = shiftLeft(t, s);
+            t = fixedShiftLeft(t, s);
             zt = s - d - 1; // y/x = t 2^-zt, zt at least 11
-            phi = atanSeries(t, shiftRight(fixedSquare(t), 2 * zt), ATAN_SMALL_TERMS);
+            phi = atanSeries(t, fixedShiftRight(fixedSquare(t), 2 * zt), ATAN_SMALL_TERMS);
         }
         else
         {
-            phi = atanOfTable(shiftRight(ym, 1 - d), shiftRight(xm, 1));
+            phi = atanOfTable(fixedShiftRight(ym, 1 - d), fixedShiftRight(xm, 1));
             zt = 0;
         }
         FixedThreeWords v;
@@ -640,8 +640,8 @@ internal static class FixedPointTrig
         }
         else // 190 fraction bits: TRIG_PI_OVER_4 is pi in them
         {
-            FixedThreeWords pi190 = fixedLoad(TRIG_PI_OVER_4, 0), p = shiftRight(phi, zt + 2);
-            v = swap ? fixedSubtract(shiftRight(pi190, 1), p) : p;
+            FixedThreeWords pi190 = fixedLoad(TRIG_PI_OVER_4, 0), p = fixedShiftRight(phi, zt + 2);
+            v = swap ? fixedSubtract(fixedShiftRight(pi190, 1), p) : p;
             if (left)
             {
                 v = fixedSubtract(pi190, v);
@@ -683,11 +683,11 @@ internal static class FixedPointTrig
             FixedThreeWords e = fixedSubtract(fixedMultiply(v, fixedSquare(s)), quarter); // v s^2 - 1/4, small
             if ((e.w2 >> 63) != 0)
             {
-                s = fixedAdd(s, shiftLeft1(fixedMultiply(s, fixedSubtract(zero, e))), out _);
+                s = fixedAdd(s, fixedShiftLeft1(fixedMultiply(s, fixedSubtract(zero, e))), out _);
             }
             else
             {
-                s = fixedSubtract(s, shiftLeft1(fixedMultiply(s, e)));
+                s = fixedSubtract(s, fixedShiftLeft1(fixedMultiply(s, e)));
             }
         }
         return s;
@@ -711,28 +711,28 @@ internal static class FixedPointTrig
             ev = eu + ew;
             if ((vm.w2 >> 63) == 0)
             {
-                vm = shiftLeft1(vm);
+                vm = fixedShiftLeft1(vm);
                 ev--;
             }
         }
         else // a below 1/10, a^2 below 1/100; for an a below about 2^-96, a^2 is 0 in 192 bits, and
              // 1 - 2^-192 stands for 1
         {
-            FixedThreeWords a2 = shiftRight(fixedSquare(am), -2 * ea);
+            FixedThreeWords a2 = fixedShiftRight(fixedSquare(am), -2 * ea);
             vm = ((a2.w0 | a2.w1 | a2.w2) == 0) ? allOnes : fixedSubtract(zero, a2);
             ev = 0;
         }
         // its root, rm 2^(er - 192): v in [1/4, 1) times 2^(an even power)
         if ((ev & 1) != 0)
         {
-            vm = shiftRight(vm, 1);
+            vm = fixedShiftRight(vm, 1);
             ev++;
         }
-        FixedThreeWords rm = shiftLeft1(fixedMultiply(vm, halfRootReciprocal(vm))); // 2 v / (2 sqrt v), in [1/2, 1)
+        FixedThreeWords rm = fixedShiftLeft1(fixedMultiply(vm, halfRootReciprocal(vm))); // 2 v / (2 sqrt v), in [1/2, 1)
         int er = ev / 2;
         if ((rm.w2 >> 63) == 0) // only for a v of 1/4 less its last bits
         {
-            rm = shiftLeft1(rm);
+            rm = fixedShiftLeft1(rm);
             er--;
         }
         // asin a = atan2(a, root), acos a = atan2(root, a)
