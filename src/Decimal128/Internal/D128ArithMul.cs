@@ -59,22 +59,11 @@ internal static class D128ArithMul
         return finalize_256_ctxnull(prodSignFlag, prodQExp, prod, Residue.RESIDUE_EXACT, rounding, ctxnull);
     }
 
-    // Cold handler for the specials gate: every IEEE special and every Case B
-    // pattern. The classifier lives here (this arm and mulLargeCoeff are
-    // d128_canonicalized's homes on the multiply path). A Case B operand
-    // canonicalizes to a finite zero, so a pair that is finite after
-    // classification re-enters the finite line directly — never the public
-    // entry, whose window gate would send an out-of-window quantum straight
-    // back here.
+    // The canonical specials, from the D8 cold block: at least one operand is an
+    // infinity or a NaN (decimal128-c-bid's mulSpecials_ctxnull).
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 mulSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    private static d128 mulSpecials_ctxnull(d128 x, d128 y, context? ctxnull)
     {
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
-        if (d128_bothFinite(x, y))
-        {
-            return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
-        }
         if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
@@ -87,23 +76,19 @@ internal static class D128ArithMul
         return d128_infinity(d128_signFlag(x) != d128_signFlag(y));
     }
 
-    // Fold-fail arm, mirror of addLargeCoeff: finite Case A with a coefficient
-    // ≥ 2^112 on either side. The exact compare disambiguates the fold's
-    // conservative fail set — oversized (≥ 10^34) reads as zero at its encoded
-    // quantum, the canonical top of the 34-digit range passes through — then
-    // rejoins the finite line directly (re-entering would re-trip the fold).
+    // The D8 cold block of d128_multiply_slow_rnd_ctxnull, out of line (see add's
+    // addCanonicalEntry_rnd_ctxnull). It calls the slow entry again, never the public
+    // entry, whose exponent window would send an out-of-window quantum straight back.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 mulLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    private static d128 multiplyCanonicalEntry_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_bothFiniteCanonical(x, y))
         {
-            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
+            return d128_multiply_slow_rnd_ctxnull(x, y, rounding, ctxnull);
         }
-        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
-        {
-            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
-        }
-        return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
+        return mulSpecials_ctxnull(x, y, ctxnull);
     }
 
     // The ties-to-even multiply without a context: the compact product of the general
@@ -297,25 +282,13 @@ internal static class D128ArithMul
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 d128_multiply_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        // Proof-gated like add's (see d128_add_slow_rnd_ctxnull): the specials gate
-        // (isSpecialTerm on either sae -- every IEEE special and every Case B pattern)
-        // and the per-operand magnitude fold (hi49 < 2^48 => coefficient < 2^112 < 10^34
-        // => canonical) route the non-canonical and non-finite traffic to cold handlers,
-        // so the wide-product line runs on proven finite canonical operands: no
-        // d128_canonicalized calls, no d128_bothFinite test, and no 256-bit product computed
-        // for operands that turn out to be specials. x == y (square) makes both gate
-        // terms test one operand.
-        long xSae = d128_qExpAndSignBit(x);
-        long ySae = d128_qExpAndSignBit(y);
-        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
+        // The D8 gate (decimal128-c-bid): canonical finite operands fall through to the
+        // wide-product line, with no d128_canonicalized calls and no 256-bit product
+        // computed for operands that turn out to be specials. x == y (square) tests one
+        // operand twice.
+        if (!d128_bothFiniteCanonical(x, y))
         {
-            return mulSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
-        }
-        long xHi49 = d128_hi49(x);
-        long yHi49 = d128_hi49(y);
-        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
-        {
-            return mulLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
+            return multiplyCanonicalEntry_rnd_ctxnull(x, y, rounding, ctxnull);
         }
         return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }

@@ -33,17 +33,13 @@ namespace Decimal128.Internal;
 
 internal static class D128ArithSub
 {
-    // Cold handler for the specials gate — sub-specific because NaN
-    // propagation must see y VERBATIM (sign and payload; negating first would
-    // corrupt exactly the case this handler exists for). Everything else is
-    // the negate-then-add identity: canonical specials and the finite zeros a
-    // Case B pattern canonicalizes to re-enter through add's public entry,
-    // whose own gates cannot re-trip on canonical non-NaN operands this way.
+    // x - y with an infinity or a NaN among the canonical operands (decimal128-c-bid's
+    // subtractNonFinite_rnd_ctxnull): a NaN operand propagates as subtract's own NaN
+    // rule says, with y verbatim (negating it first would change the NaN's sign);
+    // otherwise add with y negated.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 subSpecials_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    private static d128 subtractNonFinite_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        x = d128_canonicalized(x);
-        y = d128_canonicalized(y);
         if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
@@ -51,22 +47,18 @@ internal static class D128ArithSub
         return d128_add_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
     }
 
-    // Fold-fail arm, mirror of addLargeCoeff: exact-compare disambiguation
-    // (oversized reads as zero at its encoded quantum), then negate y and
-    // rejoin the finite ladder DIRECTLY — never re-enter, a canonical-large
-    // operand would re-trip the fold gate forever.
+    // The D8 cold block of d128_subtract_slow_rnd_ctxnull, out of line (see add's
+    // addCanonicalEntry_rnd_ctxnull).
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static d128 subLargeCoeff_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    private static d128 subtractCanonicalEntry_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        if (!isLt_pow10_34_bool_128(d128_coeffLo64(x), d128_hi49(x)))
+        x = d128_canonicalized(x);
+        y = d128_canonicalized(y);
+        if (d128_bothFiniteCanonical(x, y))
         {
-            x = d128_zero(d128_signFlag(x), d128_qExpFinite(x));
+            return d128_subtract_slow_rnd_ctxnull(x, y, rounding, ctxnull);
         }
-        if (!isLt_pow10_34_bool_128(d128_coeffLo64(y), d128_hi49(y)))
-        {
-            y = d128_zero(d128_signFlag(y), d128_qExpFinite(y));
-        }
-        return addFiniteCanonical_rnd_ctxnull(x, d128_negate(y), rounding, ctxnull);
+        return subtractNonFinite_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
     // The ties-to-even subtract without a context: d128_add_tte with y's sign flipped
@@ -157,25 +149,19 @@ internal static class D128ArithSub
     [MethodImpl(MethodImplOptions.NoInlining)]
     internal static d128 d128_subtract_slow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        // Proof-gated like add's (see d128_add_slow_rnd_ctxnull): the specials and
-        // per-operand magnitude-fold gates route every non-canonical and special pattern
-        // to the cold handlers, so the finite line runs on proven-canonical operands
-        // with no classifier call -- negate y and rejoin add's finite ladder (NaN, the
-        // one exception, never reaches the finite line). An aligned arm comes first;
-        // the aligned leftovers it does not take (zero-diff, magnitude-add overflow)
-        // fall through the kernels' shift-0 arm correctly.
+        // The D8 gate, as in add's slow entry: canonical finite operands fall through,
+        // so the finite line negates y and rejoins add's finite ladder with no
+        // classifier call. An aligned arm comes first; the aligned leftovers it does
+        // not take (zero difference, magnitude-add overflow) fall through the kernels'
+        // shift-0 arm correctly.
+        if (!d128_bothFiniteCanonical(x, y))
+        {
+            return subtractCanonicalEntry_rnd_ctxnull(x, y, rounding, ctxnull);
+        }
         long xSae = d128_qExpAndSignBit(x);
         long ySae = d128_qExpAndSignBit(y);
-        if ((d128_isSpecialTerm(xSae) | d128_isSpecialTerm(ySae)) != 0)
-        {
-            return subSpecials_rnd_ctxnull(x, y, rounding, ctxnull);
-        }
         long xHi49 = d128_hi49(x);
         long yHi49 = d128_hi49(y);
-        if (ushr_64_64(xHi49 | yHi49, 48) != 0)
-        {
-            return subLargeCoeff_rnd_ctxnull(x, y, rounding, ctxnull);
-        }
         // Aligned arm: coefficients summing below 2^112 at one exponent.
         // Opposite signs add the magnitudes (x's sae carries through); same signs
         // subtract them unless the difference is zero.
