@@ -63,6 +63,14 @@ internal static class MsDispatch
         if (c.Src == Source.Fptest && c.Result == "#")
             return (Verdict.SkipExcluded, "fptest flag-only vector (# result — no value to check)");
 
+        // Cairo has no trap column and no `#` result (CairoVectorsWorkOrder.md C-3), so a
+        // cairo case showing either is a failure, as in the port's own Rosetta runner.
+        if (c.Src == Source.Cairo)
+        {
+            if (c.Traps.Length != 0) return (Verdict.Fail, $"cairo: unexpected trap column '{c.Traps}'");
+            if (c.Result == "#") return (Verdict.Fail, "cairo: unexpected '#' result");
+        }
+
         string op = c.Operation;
 
         // ---- included, value-producing (binary): compare bit-exact via the bridge ----
@@ -73,6 +81,10 @@ internal static class MsDispatch
             case "d128_multiply_ctx": case "multiply":  return valueBinary(c, static (a, b) => a * b, Nan.Oracle);
             case "d128_divide_ctx": case "divide":      return valueBinary(c, static (a, b) => a / b, Nan.Oracle);
             case "d128_fma_ctx": case "fma":            return valueTernary(c, static (a, b, x) => Sys.FusedMultiplyAdd(a, b, x));
+            // Cairo `*-`, the fused a*b - c: MS FusedMultiplyAdd with the addend negated, except
+            // that a NaN c propagates unchanged (CairoVectorsWorkOrder.md D-1 (a), as the port's
+            // runners compose it). Negation is exact, so the result is still one rounding.
+            case "d128_fms_ctx": case "fms":            return valueTernary(c, static (a, b, x) => Sys.FusedMultiplyAdd(a, b, x), fmsAddend);
             case "d128_copySign": case "copysign":      return valueBinary(c, static (a, b) => Sys.CopySign(a, b), Nan.Direct);
 
             // ---- unary/binary arithmetic new in preview.7.26376.106 (IFloatingPointIeee754) ----
@@ -84,6 +96,9 @@ internal static class MsDispatch
             case "d128_square_ctx":                     return valueUnary(c, static a => a * a, Nan.Oracle); // square == single-rounded x·x
             case "d128_exp_ctx": case "exp":            return valueUnary(c, static a => Sys.Exp(a), Nan.Oracle, rec92: true);
             case "d128_exp10_ctx":                      return valueUnary(c, static a => Sys.Exp10(a), Nan.Oracle, rec92: true);
+            case "d128_exp2_ctx":                       return valueUnary(c, static a => Sys.Exp2(a), Nan.Oracle, rec92: true);
+            case "d128_log2_ctx":                       return valueUnary(c, static a => Sys.Log2(a), Nan.Oracle, rec92: true);
+            case "d128_hypot_ctx":                      return valueBinary(c, static (a, b) => Sys.Hypot(a, b), Nan.Oracle, rec92: true);
             case "d128_log_ctx": case "ln":              return valueUnary(c, static a => Sys.Log(a), Nan.Oracle, rec92: true);
             case "d128_log10_ctx": case "log10":        return valueUnary(c, static a => Sys.Log10(a), Nan.Oracle, rec92: true);
             // §9.2 near-1 family (LogP1ExpM1WorkOrder.md LP-8): .NET 11's LogP1 / Log2P1 /
@@ -93,6 +108,7 @@ internal static class MsDispatch
             case "d128_log10p1_ctx":                    return valueUnary(c, static a => Sys.Log10P1(a), Nan.Oracle, rec92: true);
             case "d128_expm1_ctx":                      return valueUnary(c, static a => Sys.ExpM1(a), Nan.Oracle, rec92: true);
             case "d128_exp10m1_ctx":                    return valueUnary(c, static a => Sys.Exp10M1(a), Nan.Oracle, rec92: true);
+            case "d128_exp2m1_ctx":                     return valueUnary(c, static a => Sys.Exp2M1(a), Nan.Oracle, rec92: true);
             case "d128_pow_ctx": case "power":          return valueBinary(c, static (a, b) => Sys.Pow(a, b), Nan.Oracle, rec92: true);
             case "d128_pown_ctx":                       return intExpArm(c, static (a, n) => Sys.Pow(a, n), rec92: true); // int→Decimal128 implicit, exact
             case "d128_rootn_ctx":                      return intExpArm(c, static (a, n) => Sys.RootN(a, n), rec92: true);
@@ -336,12 +352,19 @@ internal static class MsDispatch
     // (probed: F(NaN7,2,NaN3)→NaN3, F(NaN7,NaN5,2)→NaN5, F(sNaN2,2,NaN3)→NaN3 — purely
     // positional, no sNaN priority), quieted, sign+payload preserved; invalid with no NaN
     // input (0×Inf) → +qNaN0. Note this differs from MS's own binary ops (a-first).
-    private static (Verdict, string) valueTernary(RosettaCase c, System.Func<Sys, Sys, Sys, Sys> op)
+    // The addend that turns fma into the cairo `*-` (a*b - c): -c, except that a NaN c
+    // propagates unchanged (754-2019 §6.3 leaves a NaN result's sign unspecified, and the
+    // corpus expects the operand's).
+    private static d128 fmsAddend(d128 z) => d128.d128_isNAN(z) ? z : D128NonComputational.d128_negate(z);
+
+    private static (Verdict, string) valueTernary(RosettaCase c, System.Func<Sys, Sys, Sys, Sys> op,
+                                                  System.Func<d128, d128>? addend = null)
     {
         if (c.Operands.Count != 3) return (Verdict.SkipUnsupported, "bad operand count");
         d128 x = SerdeXchk.decode(c.Operands[0]);
         d128 y = SerdeXchk.decode(c.Operands[1]);
         d128 z = SerdeXchk.decode(c.Operands[2]);
+        if (addend != null) z = addend(z);
         d128 expected = unwrapTrap(c, SerdeXchk.decode(c.Result));
         if (d128.d128_isNAN(expected))
         {
@@ -602,6 +625,8 @@ internal static class MsDispatch
     // and the specific missing ops below).
     private const string RNoCompound = "no compound API (IPowerFunctions is pow-only)";
     private const string RNoDivInt = "no divide-integer API";
+    private const string RNoPowr = "no powr API (Pow is pow: powr differs on special cases, e.g. powr(1, inf) is NaN)";
+    private const string RNoRSqrt = "no correctly rounded rSqrt API (only ReciprocalSqrtEstimate, which may be imprecise)";
     private const string RNoReduce = "no reduce/stripTrailingZeros API";
     private const string RNoEng = "no engineering-notation format (MS has no exponent-multiple-of-3 spelling)";
     private const string RNoFmtPortSpelling = "port-specific spelling (toExpString/toRawString/toIntelLibbidString), not a GDAS op";
@@ -618,6 +643,8 @@ internal static class MsDispatch
     {
         // specific ops with no MS analog
         ["d128_compound_ctx"] = RNoCompound,
+        ["d128_powr_ctx"] = RNoPowr,
+        ["d128_rSqrt_ctx"] = RNoRSqrt,
         ["d128_divideInteger_ctx"] = RNoDivInt, ["divideint"] = RNoDivInt,
         ["d128_stripTrailingZeros"] = RNoReduce, ["reduce"] = RNoReduce,
         // formatting: to-scientific-string is now driven (see toSciArm). What stays excluded is

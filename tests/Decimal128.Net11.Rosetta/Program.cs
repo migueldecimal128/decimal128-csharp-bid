@@ -8,7 +8,7 @@ namespace Decimal128.Net11.Rosetta;
 
 // Rosetta conformance DIFF against .NET 11 System.Numerics.Decimal128 — Pass 1.
 //
-// Drives the same four corpora Rosetta runs against the port, through MsDispatch
+// Drives the same five corpora Rosetta runs against the port, through MsDispatch
 // (value-only, ties-to-even-only). Reports pass / fail / undecided and skips
 // broken down by reason. GREEN for Pass 1 == 0 undecided AND 0 fail; the large
 // skip buckets (non-TTE, NaN-result, no-MS-API) are expected and counted.
@@ -24,6 +24,7 @@ internal static class Program
         grand.Merge(runCorpus("dectest", loadDectest(res)));
         grand.Merge(runCorpus("fptest", loadFptest(res)));
         grand.Merge(runCorpus("intel", loadIntel(res)));
+        grand.Merge(runCorpus("cairo", loadCairo(res)));
 
         Console.WriteLine("\n================ GRAND TOTAL ================");
         grand.Print("all corpora");
@@ -94,7 +95,7 @@ internal static class Program
         return t;
     }
 
-    // ---- corpus loading (mirrors the four [Fact] loaders, via the shared front-end) ----
+    // ---- corpus loading (mirrors the five [Fact] loaders, via the shared front-end) ----
 
     private static List<RosettaCase> loadNative(string res)
     {
@@ -121,6 +122,18 @@ internal static class Program
             foreach (string line in File.ReadLines(Path.Combine(res, "fptest", f)))
             {
                 RosettaCase? c = FrontEnd.parseFptestLine(line);
+                if (c != null) all.Add(c);
+            }
+        return all;
+    }
+
+    private static List<RosettaCase> loadCairo(string res)
+    {
+        var all = new List<RosettaCase>();
+        foreach (string f in FrontEnd.sharedFiles("cairo"))
+            foreach (string line in File.ReadLines(Path.Combine(res, "cairo", f)))
+            {
+                RosettaCase? c = FrontEnd.parseCairoLine(line);
                 if (c != null) all.Add(c);
             }
         return all;
