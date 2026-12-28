@@ -98,7 +98,7 @@ internal static class DivPow10RecipMul192
     }
 
     // True iff any of the low `n` bits (0 <= n < 256) of x are set.
-    private static bool lowBitsNonZero_192(long d0, long d1, long d2, long d3, int n)
+    private static bool loBitsNonZero_192(long d0, long d1, long d2, long d3, int n)
     {
         if (n <= 0)
         {
@@ -154,7 +154,7 @@ internal static class DivPow10RecipMul192
 
         // Strip k-1 low bits (the 2^(k-1) factor of 10^k); track them as sticky.
         U256 a = U256.shr_256_256(x.dw0, x.dw1, x.dw2, x.dw3, sh);
-        bool stickyAlfa = lowBitsNonZero_192(x.dw0, x.dw1, x.dw2, x.dw3, sh);
+        bool stickyAlfa = loBitsNonZero_192(x.dw0, x.dw1, x.dw2, x.dw3, sh);
 
         // P = A * M  (384-bit), M = m2:m1:m0.
         var (pLo, pHi) = mul384_192x192((ulong)a.dw0, (ulong)a.dw1, (ulong)a.dw2,
@@ -167,9 +167,9 @@ internal static class DivPow10RecipMul192
 
         // stickyBeta = (P mod 2^S192) >= M: low s192 bits of pHi nonzero
         // (fraction >= 2^192 > M), else compare the low 192 bits (pLo) against M.
-        bool highFrac = lowBitsNonZero_192(pHi.dw0, pHi.dw1, pHi.dw2, pHi.dw3, s192);
+        bool hiFrac = loBitsNonZero_192(pHi.dw0, pHi.dw1, pHi.dw2, pHi.dw3, s192);
         bool pLoGeM = U256AddSub.cmp_int_256x256(pLo.dw0, pLo.dw1, pLo.dw2, pLo.dw3, m0, m1, m2, 0) >= 0;
-        bool sticky = stickyAlfa || highFrac || pLoGeM;
+        bool sticky = stickyAlfa || hiFrac || pLoGeM;
 
         Residue res = Residue.RESIDUE_EXACT;
         if (roundBit && sticky)

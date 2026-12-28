@@ -121,8 +121,8 @@ internal static class DivPow10RecipMul128
         {
             U128 one = shl_128_128(1, 0, s128);
             U128 fracMask = sub_128_128x128(one.dw0, one.dw1, 1, 0);
-            U128 highFrac = and_128_128x128(pHi.dw0, pHi.dw1, fracMask.dw0, fracMask.dw1);
-            stickyBeta = !isZero_bool_128(highFrac.dw0, highFrac.dw1);
+            U128 hiFrac = and_128_128x128(pHi.dw0, pHi.dw1, fracMask.dw0, fracMask.dw1);
+            stickyBeta = !isZero_bool_128(hiFrac.dw0, hiFrac.dw1);
         }
         if (!stickyBeta && cmp_int_128x128(pLo.dw0, pLo.dw1, mDw0, mDw1) >= 0)
         {

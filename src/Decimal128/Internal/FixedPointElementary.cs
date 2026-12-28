@@ -592,8 +592,8 @@ internal static class FixedPointElementary
             }
         }
         // x = 10^q 2^e (1 + v)
-        ulong cHigh = (ulong)(a.c >> 64);
-        int e = ((cHigh != 0) ? 64 + bitLen_u64(cHigh) : bitLen_u64((ulong)a.c)) - 1;
+        ulong cHi = (ulong)(a.c >> 64);
+        int e = ((cHi != 0) ? 64 + bitLen_u64(cHi) : bitLen_u64((ulong)a.c)) - 1;
         UInt128 cf = (e == 0) ? UInt128.Zero : a.c << (128 - e);
         Span<ulong> v = stackalloc ulong[3] { 0, (ulong)cf, (ulong)(cf >> 64) };
         Span<ulong> s = stackalloc ulong[4];

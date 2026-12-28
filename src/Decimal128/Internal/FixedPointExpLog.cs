@@ -275,8 +275,8 @@ internal static class FixedPointExpLog
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static UInt128 divPow10_q128r64_128(UInt128 a, int k, out ulong rem)
     {
-        udiv128by64_pow10((ulong)(a >> 64), (ulong)a, k, out ulong quotientHigh, out ulong quotientLow, out rem);
-        return pack_128_64x64(quotientHigh, quotientLow);
+        udiv128by64_pow10((ulong)(a >> 64), (ulong)a, k, out ulong quotientHi, out ulong quotientLo, out rem);
+        return pack_128_64x64(quotientHi, quotientLo);
     }
 
     /// <summary>floor((2^128 - 1) / 10^m), m from 1 to 38: 10^-m in 128 fraction bits, low

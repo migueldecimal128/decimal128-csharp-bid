@@ -304,16 +304,16 @@ internal static class D128ArithCompare
     // exponent. The BID form of d128_add_tte's inline test in the UBD ports; the 11
     // prefix (an infinity, a NaN or a Case B pattern) sets bit 62 of xh & (xh << 1).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool sameHighWordOneWord(d128 x, d128 y)
+    private static bool sameHi64_coeff64(d128 x, d128 y)
     {
         ulong xh = (ulong)d128_rawHi64(x);
         return ((xh ^ (ulong)d128_rawHi64(y)) | (xh << 15) | (xh & (xh << 1) & (1UL << 62))) == 0;
     }
 
-    // -1, 0 or 1 for x and y that pass `sameHighWordOneWord`. The coefficients compare
+    // -1, 0 or 1 for x and y that pass `sameHi64_coeff64`. The coefficients compare
     // as they are, reversed for a negative sign (two zeros of one sign are equal).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int cmpSameHighWord(d128 x, d128 y)
+    private static int cmp_sameHi64(d128 x, d128 y)
     {
         ulong xCoefficient = (ulong)d128_coeffLo64(x), yCoefficient = (ulong)d128_coeffLo64(y);
         int order = (xCoefficient > yCoefficient ? 1 : 0) - (xCoefficient < yCoefficient ? 1 : 0);
@@ -345,9 +345,9 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int cmp754QuietWithWordPath(d128 x, d128 y)
     {
-        if (sameHighWordOneWord(x, y))
+        if (sameHi64_coeff64(x, y))
         {
-            return cmpSameHighWord(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp_sameHi64(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         if (bothOneWord(x, y))
         {
@@ -360,9 +360,9 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static int cmp754SignalingWithWordPath(d128 x, d128 y)
     {
-        if (sameHighWordOneWord(x, y))
+        if (sameHi64_coeff64(x, y))
         {
-            return cmpSameHighWord(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp_sameHi64(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         if (bothOneWord(x, y))
         {
