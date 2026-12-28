@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // In-process head-to-head: the native decimal128 C# port vs .NET 11's built-in
 // System.Numerics.Decimal128 (BenchmarkMatrix.md §3 taxonomy).
 //

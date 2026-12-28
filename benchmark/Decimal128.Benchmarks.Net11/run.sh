@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
+# SPDX-License-Identifier: MIT
+
 # Runs the port-vs-System.Numerics.Decimal128 benchmark under the .NET 11 preview SDK.
 # The repo's default `dotnet` is SDK 10 (Homebrew) and CANNOT target net11.0, so this
 # pins the isolated preview SDK. It lives at ~/dotnet/11.0-preview with a ~/dotnet/current

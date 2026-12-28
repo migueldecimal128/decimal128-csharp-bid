@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // The D128 value type — raw BID128 (IEEE 754-2019 §3.5.2), stored as two int64
 // dword limbs. Layout: bit 127 sign; bits 126..110 the 17-bit G combination
 // field; bits 109..0 the 110-bit trailing significand T. Case A finite values

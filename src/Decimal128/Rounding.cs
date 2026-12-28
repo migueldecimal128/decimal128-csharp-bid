@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Extension methods for the public Rounding enum to support modifier-as-receiver arithmetic.
 
 using Decimal128.Internal;

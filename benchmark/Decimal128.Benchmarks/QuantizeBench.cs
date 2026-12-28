@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Quantize to a coarser quantum: the public entry (Rounding.Quantize, which takes
 // the exact-division path) against the general body it falls back on
 // (d128_quantize_general_rnd_ctxnull), on the mortgagemath row -- the 34-digit

@@ -1,4 +1,7 @@
 #!/usr/bin/env bash
+# SPDX-FileCopyrightText: 2026 MiguelDecimal128
+# SPDX-License-Identifier: MIT
+
 # Runs the Rosetta conformance DIFF against .NET 11's System.Numerics.Decimal128.
 # This is a sibling tool, NOT part of the port's test suite: it is excluded from
 # Decimal128.slnx and needs the .NET 11 preview SDK (SDK 10 cannot target net11.0).

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Transcendental microbenchmark (D48CsharpWorkOrder.md CS-12): exp, exp10, log, log10,
 // pow, pown and compound (CompoundD48OnePlusXWorkOrder.md) through the public
 // ties-to-even methods, each over its 64-input pool from the transcendental benchmark

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Ported from the reference TestFinanceWrapper: the TestFinance checks through the
 // public Finance API, tolerance-based like the core test.
 

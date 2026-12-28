@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 //
 // Financial functions built on the decimal128 Core ops. They live in Core (not the

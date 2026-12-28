@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // The public user-facing Decimal128 value type (CrossPlatformArchitecture.md §4.1).
 // This is an immutable value-type struct wrapping the core's internal d128 representation.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Public enumerations for the Decimal128 library (CrossPlatformArchitecture.md §6).
 // These define the public API contracts and conform to C# naming guidelines.
 

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Division of a two-word numerator by 10^k, k in [0, 19], without a hardware divide: one
 // Moller & Granlund DIV2BY1 step (ReciprocalDivMg.divRem_q64r64_128x64x64_v_mg, written out)
 // against a precomputed reciprocal of the normalized 10^k. The same quotient and remainder as

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Shared test helpers: the BigInteger oracle conversions, U128 construction from limbs,
 // and an equality assertion that carries a message.
 

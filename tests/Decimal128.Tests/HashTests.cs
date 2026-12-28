@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Exercises Decimal128's Equals/GetHashCode and the canonical hash key they are
 // built on: values equal under == are equal and hash equal (cohort members, both
 // zeros), every NaN equals and hashes alike, d128_hash64 is a fixed function of the

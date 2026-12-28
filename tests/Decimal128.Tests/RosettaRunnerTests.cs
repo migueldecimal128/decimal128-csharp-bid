@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 using System.Collections.Generic;
 using Xunit;
 using Xunit.Abstractions;

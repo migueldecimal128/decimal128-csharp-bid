@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Binary floating point of BN 64-bit words: add, multiply, divide, square root and times a power
 // of ten, each right to a few last bits. Used at 4 words by FixedPointHyperbolic.cs and at 6 and
 // 12 by WidePrecisionKernel.cs. A number is (-1)^neg * 0.w * 2^e, with the top bit of w set, or

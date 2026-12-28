@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // The identity-ingress contract, swept: for every computational operator f and
 // every non-canonical operand pattern m, f applied to the RAW pattern must
 // equal f applied to its canonical equivalent — i.e. the slow-path classifiers

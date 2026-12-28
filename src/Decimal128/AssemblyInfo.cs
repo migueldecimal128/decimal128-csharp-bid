@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 using System.Runtime.CompilerServices;
 
 [assembly: InternalsVisibleTo("Decimal128.Tests")]

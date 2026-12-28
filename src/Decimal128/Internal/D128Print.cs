@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // decimal128 to-string formatting, from decimal128-c's D128Print.c in
 // decimal128-c-bid's BID form, rendered as UTF-16. Its style codes are the canonical
 // package-boundary values, consistent with the Int-only Core boundary: FORMAT_AUTO,

@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // The fixed-point constants of the trigonometric functions (FixedPointTrig.cs), least
 // significant word first, 192 fraction bits, rounded to nearest, and the decimal constants
 // of the special values of atan and atan2.

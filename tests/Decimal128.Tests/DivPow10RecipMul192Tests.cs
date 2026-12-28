@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Conformance for divPow10_q128res_192_recipmul (the 3x3 narrowed kernel: x/10^k
 // when A = x>>(k-1) < 2^191, pow10 1..77 -> 128-bit quotient;
 // DivPow10RecipMul192WorkOrder.md), checked against System.Numerics.BigInteger

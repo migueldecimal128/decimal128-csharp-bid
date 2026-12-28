@@ -1,3 +1,4 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
 // UTF16_2_DIGIT_TABLE[n] is the two UTF-16 digits of n < 100 with a leading zero, the
 // tens in the low half, so that one 4-byte store writes both into a char span on a

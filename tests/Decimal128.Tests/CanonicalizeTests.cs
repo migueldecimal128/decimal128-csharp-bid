@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // d128_canonicalized / d128_qExpFinite: the §3.5.2 classifier over raw BID128
 // patterns. Identity on canonical encodings; oversized coefficients (Case A
 // ≥ 10^34, every Case B pattern) read as zero at the encoding's quantum;

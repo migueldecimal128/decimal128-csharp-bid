@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Test-corpus operand hex parsers. These decode the *dialects* the test
 // corpora are written in — Intel BID readtest hex ("[hi,lo]") and IBM dectest
 // DPD hex ("#" + 32 or 16 nibbles) — not a core codec concern, so they live in the

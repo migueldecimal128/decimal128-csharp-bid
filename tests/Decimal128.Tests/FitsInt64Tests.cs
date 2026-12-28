@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Range predicates d128_fitsInt64 / d128_fitsUInt64 (rounding-independent,
 // finite-and-in-range checks used to guard convertToInt64 / UInt64). These
 // mirror the Swift TestFitsInt64 boundary cases. Values are built via the core

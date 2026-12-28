@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // sinh, cosh and tanh on the fixed-point e^x of FixedPointExpLog.cs (expCore), asinh, acosh and
 // atanh on its ln(1 + v) (lnCore), with short series near 0 and a 4-word binary floating point
 // (WidePrecisionArithmetic.cs) between them. Like FixedPointElementary.cs's functions, each

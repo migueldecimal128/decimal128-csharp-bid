@@ -1,3 +1,6 @@
+// SPDX-FileCopyrightText: 2026 MiguelDecimal128
+// SPDX-License-Identifier: MIT
+
 // Trap probe: `Decimal128.TrapProbe <kernel> <arg>...` makes one primitive kernel call
 // with the given 64-bit limbs (decimal, two's complement). A kernel that traps aborts the
 // process through Verify.impossible (Environment.FailFast); one that returns exits 0.
