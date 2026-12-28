@@ -17,7 +17,7 @@
 using System.Runtime.CompilerServices;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 using static Decimal128.Internal.MultiPrecisionElementary;
 // A 128-bit fraction: the value is n / 2^128. The same type as UInt128, which stays the name for
 // whole numbers (coefficients, powers of ten).
@@ -246,7 +246,7 @@ internal static class FixedPointExpLog
         ulong t0hi = mul64((ulong)c, m, out ulong t0lo);
         ulong th = mulAdd_128_64x64((ulong)(c >> 64), m, t0hi, 0, out ulong tl);
         Span<ulong> cw = stackalloc ulong[3] { t0lo, tl, th };
-        mul_u64Array(p, cw, 3, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
+        mul_u64Array(p, cw, 3, FIXED_P10.Slice(FIXED_P10_ROW_U64_COUNT * j, FIXED_P10_ROW_U64_COUNT), 4);
         return FIXED_P10_SHIFT[j];
     }
 

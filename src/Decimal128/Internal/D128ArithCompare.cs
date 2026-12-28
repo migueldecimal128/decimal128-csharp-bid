@@ -88,9 +88,9 @@ internal static class D128ArithCompare
         {
             return fast;
         }
-        if (bothOneWord(x, y))
+        if (both_coeff64(x, y))
         {
-            return cmp754OneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp754Coeff64Pair(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; the others
         // go to the out-of-line canonicalizing entry.
@@ -110,9 +110,9 @@ internal static class D128ArithCompare
         {
             return fast;
         }
-        if (bothOneWord(x, y))
+        if (both_coeff64(x, y))
         {
-            return cmp754OneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp754Coeff64Pair(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; the others
         // go to the out-of-line canonicalizing entry.
@@ -238,11 +238,11 @@ internal static class D128ArithCompare
 
     // --- one-word operands ---
 
-    // x and y one-word (bothOneWord): a zero or differing signs decide by the signs
-    // alone, x's signed sense (-1, 0 or 1) against y's; otherwise cmpOneWord.
-    // Returns -1, 0 or 1 (decimal128-c-bid's cmp754OneWordPair).
+    // x and y one-word (both_coeff64): a zero or differing signs decide by the signs
+    // alone, x's signed sense (-1, 0 or 1) against y's; otherwise cmp_coeff64.
+    // Returns -1, 0 or 1 (decimal128-c-bid's cmp754Coeff64Pair).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int cmp754OneWordPair(d128 x, d128 y)
+    private static int cmp754Coeff64Pair(d128 x, d128 y)
     {
         ulong xCoefficient = (ulong)d128_coeffLo64(x), yCoefficient = (ulong)d128_coeffLo64(y);
         int xNegative = (int)((ulong)d128_rawHi64(x) >> 63);
@@ -253,7 +253,7 @@ internal static class D128ArithCompare
             int ySense = yCoefficient == 0 ? 0 : 1 - 2 * yNegative;
             return (xSense > ySense ? 1 : 0) - (xSense < ySense ? 1 : 0);
         }
-        return cmpOneWord(x, y);
+        return cmp_coeff64(x, y);
     }
 
     // Whether x and y are both finite with one-word coefficients: Case A encodings whose
@@ -261,20 +261,20 @@ internal static class D128ArithCompare
     // pattern has the 11 prefix (isSpecialTerm); a Case A coefficient of 10^34 or more
     // (non-canonical, a zero) has high coefficient bits, and goes to the cores.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool bothOneWord(d128 x, d128 y)
+    private static bool both_coeff64(d128 x, d128 y)
     {
         return (d128_hi49(x) | d128_hi49(y)
             | d128_isSpecialTerm(d128_qExpAndSignBit(x)) | d128_isSpecialTerm(d128_qExpAndSignBit(y))) == 0;
     }
 
-    // `cmpOneWord` (Go's ubdCmpWord) returns -1, 0 or 1 as x is below, equal to or
-    // above y, for x and y that pass `bothOneWord`. The coefficient of the operand with
+    // `cmp_coeff64` (Go's ubdCmpWord) returns -1, 0 or 1 as x is below, equal to or
+    // above y, for x and y that pass `both_coeff64`. The coefficient of the operand with
     // the larger exponent is scaled by 10^gap, gap capped at 19 (a larger gap with a
     // nonzero coefficient decides by itself), and compared with the other after one
     // 64-by-64-bit multiply; the result is chosen without branches. The exponents are
     // the biased E fields: the bias cancels in the gap.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int cmpOneWord(d128 x, d128 y)
+    private static int cmp_coeff64(d128 x, d128 y)
     {
         ulong xCoefficient = (ulong)d128_coeffLo64(x), yCoefficient = (ulong)d128_coeffLo64(y);
         // The sign that counts: a zero is not negative.
@@ -339,34 +339,34 @@ internal static class D128ArithCompare
 
     // The quiet core for the entries without a context: inline, the same sign and
     // exponent with one-word coefficients, then any other pair of one-word coefficients
-    // (cmpOneWord); every other pair goes to cmp754QuietSlow. Taking the
+    // (cmp_coeff64); every other pair goes to cmp754QuietSlow. Taking the
     // second one-word case inline keeps a call off it (in decimal128-c it cost POWER9
     // taxi_trips and tax_preparation time).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int cmp754QuietWithWordPath(d128 x, d128 y)
+    private static int cmp754QuietWithCoeff64Path(d128 x, d128 y)
     {
         if (sameHi64_coeff64(x, y))
         {
             return cmp_sameHi64(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
-        if (bothOneWord(x, y))
+        if (both_coeff64(x, y))
         {
-            return cmpOneWord(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp_coeff64(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         return cmp754QuietSlow(x, y);
     }
 
     // The signaling core for the entries without a context, as the quiet one.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int cmp754SignalingWithWordPath(d128 x, d128 y)
+    private static int cmp754SignalingWithCoeff64Path(d128 x, d128 y)
     {
         if (sameHi64_coeff64(x, y))
         {
             return cmp_sameHi64(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
-        if (bothOneWord(x, y))
+        if (both_coeff64(x, y))
         {
-            return cmpOneWord(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp_coeff64(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         return cmp754SignalingSlow(x, y);
     }
@@ -378,7 +378,7 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int d128_cmp754Quiet(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y);
+        return cmp754QuietWithCoeff64Path(x, y);
     }
 
     // IEEE 754 signaling compare. As `d128_cmp754Quiet`, but signals invalid on any
@@ -386,7 +386,7 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static int d128_cmp754Signaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y);
+        return cmp754SignalingWithCoeff64Path(x, y);
     }
 
     // Magnitude compare of two finite-nonzero values: -1 / 0 / +1. Shared with the
@@ -460,51 +460,51 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isEqual(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) == CMP754_EQ;
+        return cmp754QuietWithCoeff64Path(x, y) == CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isNotEqual(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) != CMP754_EQ;
+        return cmp754QuietWithCoeff64Path(x, y) != CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isLess(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) == CMP754_LT;
+        return cmp754QuietWithCoeff64Path(x, y) == CMP754_LT;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isLessEqual(d128 x, d128 y)
     {
-        int r = cmp754QuietWithWordPath(x, y);
+        int r = cmp754QuietWithCoeff64Path(x, y);
         return r == CMP754_LT || r == CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isGreater(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) == CMP754_GT;
+        return cmp754QuietWithCoeff64Path(x, y) == CMP754_GT;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isGreaterEqual(d128 x, d128 y)
     {
-        int r = cmp754QuietWithWordPath(x, y);
+        int r = cmp754QuietWithCoeff64Path(x, y);
         return r == CMP754_GT || r == CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isUnordered(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) == CMP754_UNORDERED;
+        return cmp754QuietWithCoeff64Path(x, y) == CMP754_UNORDERED;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isOrdered(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) != CMP754_UNORDERED;
+        return cmp754QuietWithCoeff64Path(x, y) != CMP754_UNORDERED;
     }
 
     // `not(x > y)` -- true when `x <= y` or unordered. Distinct from
@@ -513,21 +513,21 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isNotGreater(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) != CMP754_GT;
+        return cmp754QuietWithCoeff64Path(x, y) != CMP754_GT;
     }
 
     // `not(x < y)` -- true when `x >= y` or unordered.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isNotLess(d128 x, d128 y)
     {
-        return cmp754QuietWithWordPath(x, y) != CMP754_LT;
+        return cmp754QuietWithCoeff64Path(x, y) != CMP754_LT;
     }
 
     // True when `x > y` or unordered.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isGreaterUnordered(d128 x, d128 y)
     {
-        int r = cmp754QuietWithWordPath(x, y);
+        int r = cmp754QuietWithCoeff64Path(x, y);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
@@ -535,7 +535,7 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isLessUnordered(d128 x, d128 y)
     {
-        int r = cmp754QuietWithWordPath(x, y);
+        int r = cmp754QuietWithCoeff64Path(x, y);
         return r == CMP754_LT || r == CMP754_UNORDERED;
     }
 
@@ -544,76 +544,76 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isEqualSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) == CMP754_EQ;
+        return cmp754SignalingWithCoeff64Path(x, y) == CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isNotEqualSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) != CMP754_EQ;
+        return cmp754SignalingWithCoeff64Path(x, y) != CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isLessSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) == CMP754_LT;
+        return cmp754SignalingWithCoeff64Path(x, y) == CMP754_LT;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isLessEqualSignaling(d128 x, d128 y)
     {
-        int r = cmp754SignalingWithWordPath(x, y);
+        int r = cmp754SignalingWithCoeff64Path(x, y);
         return r == CMP754_LT || r == CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isGreaterSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) == CMP754_GT;
+        return cmp754SignalingWithCoeff64Path(x, y) == CMP754_GT;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isGreaterEqualSignaling(d128 x, d128 y)
     {
-        int r = cmp754SignalingWithWordPath(x, y);
+        int r = cmp754SignalingWithCoeff64Path(x, y);
         return r == CMP754_GT || r == CMP754_EQ;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isUnorderedSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) == CMP754_UNORDERED;
+        return cmp754SignalingWithCoeff64Path(x, y) == CMP754_UNORDERED;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isOrderedSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) != CMP754_UNORDERED;
+        return cmp754SignalingWithCoeff64Path(x, y) != CMP754_UNORDERED;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isNotGreaterSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) != CMP754_GT;
+        return cmp754SignalingWithCoeff64Path(x, y) != CMP754_GT;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isNotLessSignaling(d128 x, d128 y)
     {
-        return cmp754SignalingWithWordPath(x, y) != CMP754_LT;
+        return cmp754SignalingWithCoeff64Path(x, y) != CMP754_LT;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isGreaterUnorderedSignaling(d128 x, d128 y)
     {
-        int r = cmp754SignalingWithWordPath(x, y);
+        int r = cmp754SignalingWithCoeff64Path(x, y);
         return r == CMP754_GT || r == CMP754_UNORDERED;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static bool d128_isLessUnorderedSignaling(d128 x, d128 y)
     {
-        int r = cmp754SignalingWithWordPath(x, y);
+        int r = cmp754SignalingWithCoeff64Path(x, y);
         return r == CMP754_LT || r == CMP754_UNORDERED;
     }
 
@@ -702,9 +702,9 @@ internal static class D128ArithCompare
         {
             return fast;
         }
-        if (bothOneWord(x, y))
+        if (both_coeff64(x, y))
         {
-            return cmp754OneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp754Coeff64Pair(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; the others
         // go to the out-of-line canonicalizing entry.
@@ -722,9 +722,9 @@ internal static class D128ArithCompare
         {
             return fast;
         }
-        if (bothOneWord(x, y))
+        if (both_coeff64(x, y))
         {
-            return cmp754OneWordPair(x, y) + 1; // CMP754_LT, _EQ or _GT
+            return cmp754Coeff64Pair(x, y) + 1; // CMP754_LT, _EQ or _GT
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; the others
         // go to the out-of-line canonicalizing entry.

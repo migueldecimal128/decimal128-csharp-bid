@@ -13,7 +13,7 @@ using static Decimal128.Internal.Tier0;
 using static Decimal128.Internal.U128Arith;
 using static Decimal128.Internal.U128DivRem;
 using static Decimal128.Internal.CalcBitLenDigitLen;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 

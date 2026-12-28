@@ -148,7 +148,7 @@ internal static class D128PowFixedPoint
             Span<ulong> s = stackalloc ulong[7];
             w.Slice(1, 7).CopyTo(s);
             shift -= 64;
-            mul_u64Array(w, s, 7, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
+            mul_u64Array(w, s, 7, FIXED_P10.Slice(FIXED_P10_ROW_U64_COUNT * j, FIXED_P10_ROW_U64_COUNT), 4);
             shift += FIXED_P10_SHIFT[j];
         }
         shr_u64Array(o, 5, w, 11, shift - 256);

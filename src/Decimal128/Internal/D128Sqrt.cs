@@ -21,7 +21,7 @@ using static Decimal128.Internal.U256DivMG;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 

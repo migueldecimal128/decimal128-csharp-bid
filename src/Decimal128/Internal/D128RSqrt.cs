@@ -25,7 +25,7 @@ using static Decimal128.Internal.U256Sqrt;
 using static Decimal128.Internal.D128StripTrailingZeros;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 
@@ -138,9 +138,9 @@ internal static class D128RSqrt
         mul_u64Array(n, t1, 4, t2, 4);
         int nn = wordCount(n, 8), nc = wordCount(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
-        Span<ulong> quotient = stackalloc ulong[MultiPrecisionElementary.WORD_STRING_MAX_WORDS];
+        Span<ulong> quotient = stackalloc ulong[MultiPrecisionElementary.U64_STRING_MAX_COUNT];
         quotient.Clear();
-        bool fraction = MultiPrecisionElementary.divideWordStrings(quotient, n, nn, c, nc);
+        bool fraction = MultiPrecisionElementary.divideU64Strings(quotient, n, nn, c, nc);
         Span<ulong> r = stackalloc ulong[4] { quotient[0], quotient[1], quotient[2], quotient[3] };
         U256 bigR = new U256((long)r[0], (long)r[1], (long)r[2], (long)r[3]);
         U256 sU = isqrtFloor(bigR); // s^2 <= R < (s + 1)^2

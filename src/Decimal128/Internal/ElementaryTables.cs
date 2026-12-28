@@ -31,7 +31,7 @@ internal static class ElementaryTables
     internal static ReadOnlySpan<ulong> FIXED_INVLN10_512 => [0x37d15c696466d3daUL, 0x8c671decfe9c6e5eUL, 0x4911aac96323250aUL, 0x3aa1277d0a0179f9UL, 0x1d1f96a27bc7529eUL, 0x1f71a30122e4d101UL, 0x9aadd557d699ee19UL, 0x6f2dec549b9438caUL];
 
     // 10^-(16 j) is the row / 2^the shift, rounded down
-    internal const int FIXED_P10_ROW_WORDS = 4; // 6 rows
+    internal const int FIXED_P10_ROW_U64_COUNT = 4; // 6 rows
     internal static ReadOnlySpan<ulong> FIXED_P10 => [
         0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL, 0x8000000000000000UL,
         0x23ccd3484db670aaUL, 0xbf716c1add27f085UL, 0x4c2ebe687989a9b3UL, 0xe69594bec44de15bUL,

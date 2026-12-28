@@ -32,7 +32,7 @@ using static Decimal128.Internal.FixedPointTrigTables;
 using static Decimal128.Internal.Base2FloatTables;
 using W = Decimal128.Internal.Base2FloatArithmetic<Decimal128.Internal.WideWords4>;
 using Base2Float256 = Decimal128.Internal.Base2Float<Decimal128.Internal.WideWords4>;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 
@@ -219,12 +219,12 @@ internal static class FixedPointTrig
         }
         Span<ulong> o = stackalloc ulong[7];
         int sh = ofDecimal_u64Array(o, n, -k) + a; // g = o / 2^sh, o at least 2^255
-        return trigPiOfWords(fn, neg, o, 7, sh, 250, rounding, ctxnull, out result);
+        return trigPiOfU64Array(fn, neg, o, 7, sh, 250, rounding, ctxnull, out result);
     }
 
     /// <summary>fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least
     /// 2^255, its relative error below 2^-rel.</summary>
-    private static bool trigPiOfWords(TrigPiFunction fn, bool neg, ReadOnlySpan<ulong> o, int no, int sh, int rel,
+    private static bool trigPiOfU64Array(TrigPiFunction fn, bool neg, ReadOnlySpan<ulong> o, int no, int sh, int rel,
                                       Round rounding, context? ctxnull, out d128 result)
     {
         // sin pi g = sn / 2^(192 + zs), vers pi g = vs / 2^192
@@ -382,15 +382,15 @@ internal static class FixedPointTrig
         shr_u64Array(a4, 4, g, 10, bits - 256); // the top 256 bits, low by below 2^-255 of them
         if (k == 0)
         {
-            return trigPiOfWords(fn, neg, a4, 4, 768 + a - bits, rel, rounding, ctxnull, out result);
+            return trigPiOfU64Array(fn, neg, a4, 4, 768 + a - bits, rel, rounding, ctxnull, out result);
         }
         int j = (15 + k) >> 4;
         Span<ulong> m = stackalloc ulong[1] { p10lo(16 * j - k) };
         Span<ulong> t5 = stackalloc ulong[5];
         Span<ulong> o = stackalloc ulong[9];
         mul_u64Array(t5, a4, 4, m, 1);
-        mul_u64Array(o, t5, 5, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
-        return trigPiOfWords(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull, out result);
+        mul_u64Array(o, t5, 5, FIXED_P10.Slice(FIXED_P10_ROW_U64_COUNT * j, FIXED_P10_ROW_U64_COUNT), 4);
+        return trigPiOfU64Array(fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull, out result);
     }
 
     /// <summary>sin, cos or tan of x = (-1)^xneg c 10^q, |x| at least 10^-20 and, for q above 0, c

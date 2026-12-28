@@ -36,7 +36,7 @@ using System.Runtime.CompilerServices;
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.ElementaryTables;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 
@@ -1039,12 +1039,12 @@ internal static class MultiPrecisionElementary
         return z;
     }
 
-    /// <summary>shiftWordStringLeft sets shifted to words shifted left by shift bits (shift
+    /// <summary>shiftU64StringLeft sets shifted to words shifted left by shift bits (shift
     /// &lt; 64), both of the same length, and returns the bits shifted out of the top word.
     /// The bits from the word below come from a shift by 64 - shift done in two steps, which
     /// gives 0 for shift 0.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong shiftWordStringLeft(Span<ulong> shifted, ReadOnlySpan<ulong> words, int shift)
+    private static ulong shiftU64StringLeft(Span<ulong> shifted, ReadOnlySpan<ulong> words, int shift)
     {
         ulong below = 0;
         for (int i = 0; i < words.Length; i++)
@@ -1056,16 +1056,16 @@ internal static class MultiPrecisionElementary
         return (below >> 1) >> (63 - shift);
     }
 
-    /// <summary>The most words divideWordStrings takes in its dividend or its
+    /// <summary>The most words divideU64Strings takes in its dividend or its
     /// divisor.</summary>
-    internal const int WORD_STRING_MAX_WORDS = 24;
+    internal const int U64_STRING_MAX_COUNT = 24;
 
-    /// <summary>divideWordStrings sets quotient to floor(dividend / divisor), where both are
+    /// <summary>divideU64Strings sets quotient to floor(dividend / divisor), where both are
     /// unsigned integers stored as words, least significant first, and returns whether the
     /// remainder is nonzero. divisor's top word is not zero, divisorCount &lt;=
-    /// dividendCount &lt;= WORD_STRING_MAX_WORDS, and quotient has room for dividendCount -
+    /// dividendCount &lt;= U64_STRING_MAX_COUNT, and quotient has room for dividendCount -
     /// divisorCount + 2 words, the top ones zero.</summary>
-    internal static bool divideWordStrings(Span<ulong> quotient, ReadOnlySpan<ulong> dividend, int dividendCount,
+    internal static bool divideU64Strings(Span<ulong> quotient, ReadOnlySpan<ulong> dividend, int dividendCount,
                                            ReadOnlySpan<ulong> divisor, int divisorCount)
     {
         if (divisorCount == 1)
@@ -1087,12 +1087,12 @@ internal static class MultiPrecisionElementary
         }
         // Knuth's algorithm D (divideWords) on the operands shifted so that the divisor's top
         // bit is set, with a zero word on top of the dividend.
-        Span<ulong> shiftedDivisor = stackalloc ulong[WORD_STRING_MAX_WORDS];
-        Span<ulong> shiftedDividend = stackalloc ulong[WORD_STRING_MAX_WORDS + 2];
+        Span<ulong> shiftedDivisor = stackalloc ulong[U64_STRING_MAX_COUNT];
+        Span<ulong> shiftedDividend = stackalloc ulong[U64_STRING_MAX_COUNT + 2];
         int sh = leadingZeros64(divisor[divisorCount - 1]);
-        shiftWordStringLeft(shiftedDivisor.Slice(0, divisorCount), divisor.Slice(0, divisorCount), sh);
+        shiftU64StringLeft(shiftedDivisor.Slice(0, divisorCount), divisor.Slice(0, divisorCount), sh);
         shiftedDividend[dividendCount] =
-            shiftWordStringLeft(shiftedDividend.Slice(0, dividendCount), dividend.Slice(0, dividendCount), sh);
+            shiftU64StringLeft(shiftedDividend.Slice(0, dividendCount), dividend.Slice(0, dividendCount), sh);
         shiftedDividend[dividendCount + 1] = 0;
         int dividendWords = dividendCount + 2;
         divideWords(quotient, dividendWords - divisorCount, shiftedDividend, shiftedDivisor, divisorCount);

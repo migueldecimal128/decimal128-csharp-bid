@@ -27,7 +27,7 @@ using static Decimal128.Internal.D128ArithMul;
 using static Decimal128.Internal.D128ArithDiv;
 using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.Round05Up;
-using static Decimal128.Internal.DivPow10WordReciprocal;
+using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 
@@ -38,7 +38,7 @@ internal static class D128Pown
     /// <summary>The exact path keeps c^|n| whole when it fits in this many bits (16
     /// words).</summary>
     private const int EXACT_POWER_MAX_BITS = 1024;
-    private const int EXACT_POWER_MAX_WORDS = EXACT_POWER_MAX_BITS / 64;
+    private const int EXACT_POWER_MAX_U64_COUNT = EXACT_POWER_MAX_BITS / 64;
 
     /// <summary>The digits the exact path hands to the rounding: the format's 34 and 3 more,
     /// as the multiple-precision path does, so a nonzero remainder below them only needs to
@@ -47,11 +47,11 @@ internal static class D128Pown
 
     // The stack buffer's parts: the two power buffers (a product of two 16-word strings
     // takes 32), the quotient (dividend words - divisor words + 2) and the power of ten.
-    private const int POWER_BUFFER_WORDS = 2 * EXACT_POWER_MAX_WORDS;
-    private const int KEPT_WORDS = WORD_STRING_MAX_WORDS + 2;
-    private const int EXACT_PATH_WORDS = 2 * POWER_BUFFER_WORDS + KEPT_WORDS + WORD_STRING_MAX_WORDS;
+    private const int POWER_BUFFER_U64_COUNT = 2 * EXACT_POWER_MAX_U64_COUNT;
+    private const int KEPT_U64_COUNT = U64_STRING_MAX_COUNT + 2;
+    private const int EXACT_PATH_U64_COUNT = 2 * POWER_BUFFER_U64_COUNT + KEPT_U64_COUNT + U64_STRING_MAX_COUNT;
 
-    private static int trimmedWordCount(ReadOnlySpan<ulong> words)
+    private static int trimmedU64Count(ReadOnlySpan<ulong> words)
     {
         int count = words.Length;
         while (count > 0 && words[count - 1] == 0)
@@ -61,16 +61,16 @@ internal static class D128Pown
         return count;
     }
 
-    private static int wordStringBitLength(ReadOnlySpan<ulong> words)
+    private static int u64StringBitLength(ReadOnlySpan<ulong> words)
     {
         return (words.Length == 0) ? 0 : 64 * (words.Length - 1) + bitLen_u64(words[words.Length - 1]);
     }
 
-    /// <summary>multiplyWordStrings sets product[..a.Length + b.Length] to a * b, for a
+    /// <summary>multiplyU64Strings sets product[..a.Length + b.Length] to a * b, for a
     /// nonempty a, and returns its word count without leading zero words. The first row is
     /// stored, not added, so product needs no clearing. A word times a word plus two words
     /// fits in 128 bits.</summary>
-    private static int multiplyWordStrings(Span<ulong> product, ReadOnlySpan<ulong> a, ReadOnlySpan<ulong> b)
+    private static int multiplyU64Strings(Span<ulong> product, ReadOnlySpan<ulong> a, ReadOnlySpan<ulong> b)
     {
         Span<ulong> whole = product.Slice(0, a.Length + b.Length);
         ref ulong p = ref MemoryMarshal.GetReference(whole);
@@ -108,12 +108,12 @@ internal static class D128Pown
             }
             Unsafe.Add(ref row, nb) = carry;
         }
-        return trimmedWordCount(whole);
+        return trimmedU64Count(whole);
     }
 
-    /// <summary>multiplyWordStringBySmall multiplies words[..count] (room for one more word)
+    /// <summary>multiplyU64StringBySmall multiplies words[..count] (room for one more word)
     /// by factor in place and returns the new count.</summary>
-    private static int multiplyWordStringBySmall(Span<ulong> words, int count, ulong factor)
+    private static int multiplyU64StringBySmall(Span<ulong> words, int count, ulong factor)
     {
         Span<ulong> span = words.Slice(0, count + 1);
         ref ulong w = ref MemoryMarshal.GetReference(span);
@@ -128,22 +128,22 @@ internal static class D128Pown
             carry = hi;
         }
         Unsafe.Add(ref w, count) = carry;
-        return (carry != 0) ? count + 1 : trimmedWordCount(span.Slice(0, count));
+        return (carry != 0) ? count + 1 : trimmedU64Count(span.Slice(0, count));
     }
 
-    /// <summary>powerOfTenWords sets words (room for WORD_STRING_MAX_WORDS) to 10^digits and
+    /// <summary>powerOfTenU64String sets words (room for U64_STRING_MAX_COUNT) to 10^digits and
     /// returns its word count.</summary>
-    private static int powerOfTenWords(Span<ulong> words, int digits)
+    private static int powerOfTenU64String(Span<ulong> words, int digits)
     {
         words[0] = 1;
         int count = 1;
         for (; digits >= 19; digits -= 19)
         {
-            count = multiplyWordStringBySmall(words, count, p10lo(19));
+            count = multiplyU64StringBySmall(words, count, p10lo(19));
         }
         if (digits > 0)
         {
-            count = multiplyWordStringBySmall(words, count, p10lo(digits));
+            count = multiplyU64StringBySmall(words, count, p10lo(digits));
         }
         return count;
     }
@@ -157,26 +157,26 @@ internal static class D128Pown
     {
         Span<ulong> current = first, next = second;
         coefficient.CopyTo(current);
-        int currentWords = coefficient.Length;
+        int currentU64Count = coefficient.Length;
         inSecond = false;
         for (int bit = bitLen_u64(count) - 2; bit >= 0; bit--)
         {
-            ReadOnlySpan<ulong> square = current.Slice(0, currentWords);
-            currentWords = multiplyWordStrings(next, square, square);
+            ReadOnlySpan<ulong> square = current.Slice(0, currentU64Count);
+            currentU64Count = multiplyU64Strings(next, square, square);
             Span<ulong> swap = current;
             current = next;
             next = swap;
             inSecond = !inSecond;
             if (((count >> bit) & 1) != 0)
             {
-                currentWords = multiplyWordStrings(next, current.Slice(0, currentWords), coefficient);
+                currentU64Count = multiplyU64Strings(next, current.Slice(0, currentU64Count), coefficient);
                 swap = current;
                 current = next;
                 next = swap;
                 inSecond = !inSecond;
             }
         }
-        return currentWords;
+        return currentU64Count;
     }
 
     /// <summary>decimalDigitsAtMost returns a lower bound on the number of decimal digits of
@@ -209,7 +209,7 @@ internal static class D128Pown
             exponent++;
         }
         ulong count = (n < 0) ? 0UL - (ulong)(long)n : (ulong)n;
-        int coefficientWords = ((c >> 64) != 0) ? 2 : 1;
+        int coefficientU64Count = ((c >> 64) != 0) ? 2 : 1;
         ulong coefficientBits = (ulong)(128 - (int)UInt128.LeadingZeroCount(c));
         if (count > EXACT_POWER_MAX_BITS || coefficientBits * count > EXACT_POWER_MAX_BITS)
         {
@@ -222,16 +222,16 @@ internal static class D128Pown
             return false;
         }
         bool negative = d128_signFlag(x) && (n & 1) != 0;
-        Span<ulong> exactPathWords = stackalloc ulong[EXACT_PATH_WORDS];
-        Span<ulong> first = exactPathWords.Slice(0, POWER_BUFFER_WORDS);
-        Span<ulong> second = exactPathWords.Slice(POWER_BUFFER_WORDS, POWER_BUFFER_WORDS);
-        Span<ulong> kept = exactPathWords.Slice(2 * POWER_BUFFER_WORDS, KEPT_WORDS);
-        Span<ulong> ten = exactPathWords.Slice(2 * POWER_BUFFER_WORDS + KEPT_WORDS, WORD_STRING_MAX_WORDS);
+        Span<ulong> exactPathU64Count = stackalloc ulong[EXACT_PATH_U64_COUNT];
+        Span<ulong> first = exactPathU64Count.Slice(0, POWER_BUFFER_U64_COUNT);
+        Span<ulong> second = exactPathU64Count.Slice(POWER_BUFFER_U64_COUNT, POWER_BUFFER_U64_COUNT);
+        Span<ulong> kept = exactPathU64Count.Slice(2 * POWER_BUFFER_U64_COUNT, KEPT_U64_COUNT);
+        Span<ulong> ten = exactPathU64Count.Slice(2 * POWER_BUFFER_U64_COUNT + KEPT_U64_COUNT, U64_STRING_MAX_COUNT);
         Span<ulong> coefficient = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
-        int powerWords = exactCoefficientPower(first, second, coefficient.Slice(0, coefficientWords), count,
+        int powerU64Count = exactCoefficientPower(first, second, coefficient.Slice(0, coefficientU64Count), count,
                                                out bool inSecond);
-        ReadOnlySpan<ulong> power = (inSecond ? second : first).Slice(0, powerWords);
-        int powerBits = wordStringBitLength(power);
+        ReadOnlySpan<ulong> power = (inSecond ? second : first).Slice(0, powerU64Count);
+        int powerBits = u64StringBitLength(power);
         long powerExponent = (long)exponent * (long)count;
         bool remainderNonzero;
         long keptExponent;
@@ -243,8 +243,8 @@ internal static class D128Pown
             }
             // Drop all but the first 37 or 38 digits: power / 10^dropped.
             int dropped = decimalDigitsAtMost(powerBits) - EXACT_POWER_KEPT_DIGITS;
-            int tenWords = powerOfTenWords(ten, dropped);
-            remainderNonzero = divideWordStrings(kept, power, powerWords, ten, tenWords);
+            int tenU64Count = powerOfTenU64String(ten, dropped);
+            remainderNonzero = divideU64Strings(kept, power, powerU64Count, ten, tenU64Count);
             keptExponent = powerExponent + dropped;
         }
         else
@@ -252,8 +252,8 @@ internal static class D128Pown
             // 1 / (power * 10^powerExponent) = (10^scale / power) * 10^(-scale -
             // powerExponent), with scale such that the quotient has 36 or 37 digits.
             int scale = decimalDigitsAtMost(powerBits) + EXACT_POWER_KEPT_DIGITS - 1;
-            int tenWords = powerOfTenWords(ten, scale);
-            remainderNonzero = divideWordStrings(kept, ten, tenWords, power, powerWords);
+            int tenU64Count = powerOfTenU64String(ten, scale);
+            remainderNonzero = divideU64Strings(kept, ten, tenU64Count, power, powerU64Count);
             keptExponent = -(long)scale - powerExponent;
         }
         if (!remainderNonzero)

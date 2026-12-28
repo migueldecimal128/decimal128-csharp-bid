@@ -470,7 +470,7 @@ internal static class FixedPointElementary
             Span<ulong> scaled = stackalloc ulong[4];
             Span<ulong> w = stackalloc ulong[8];
             mul_u64Array(scaled, yw, 3, unit, 1);
-            mul_u64Array(w, scaled, 4, FIXED_P10.Slice(FIXED_P10_ROW_WORDS * j, FIXED_P10_ROW_WORDS), 4);
+            mul_u64Array(w, scaled, 4, FIXED_P10.Slice(FIXED_P10_ROW_U64_COUNT * j, FIXED_P10_ROW_U64_COUNT), 4);
             shr_u64Array(m, 3, w, 8, 188 + FIXED_P10_SHIFT[j] - 192);
             ulong b = 0;
             for (int i = 0; i < 3; i++)
