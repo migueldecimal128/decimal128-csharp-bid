@@ -29,12 +29,6 @@ namespace Decimal128.Internal;
 
 internal static class D128TrigPi
 {
-    private enum TrigPi
-    {
-        TRIG_SIN_PI,
-        TRIG_COS_PI,
-        TRIG_TAN_PI
-    }
 
     private static d128 kernel(TrigPiFunction fn, bool neg, UInt128 n, int k, int a, Round rounding, context? ctxnull)
     {
@@ -55,7 +49,7 @@ internal static class D128TrigPi
         return D128LogBScaleB.d128_fromInt64QExp_ctxnull(neg ? -1 : 1, 0, ctxnull);
     }
 
-    private static d128 trigPi(TrigPi fn, d128 x, Round rounding, context? ctxnull)
+    private static d128 trigPi(TrigPiFunction fn, d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -88,32 +82,29 @@ internal static class D128TrigPi
         if ((c == UInt128.Zero) || (k <= 0)) // an integer: its multiples of 10 are even
         {
             bool isOdd = (k == 0) && (((ulong)c & 1) != 0);
-            if (fn == TrigPi.TRIG_COS_PI)
+            if (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS)
             {
                 return one(isOdd, ctxnull);
             }
-            return d128.d128_zero((fn == TrigPi.TRIG_TAN_PI) ? (xneg != isOdd) : xneg, 0); // 9.2.1
+            return d128.d128_zero((fn == TrigPiFunction.TRIG_PI_FUNCTION_TAN) ? (xneg != isOdd) : xneg, 0); // 9.2.1
         }
         if (k > 34) // |x| below 1/10
         {
-            TrigPiFunction kn = (fn == TrigPi.TRIG_SIN_PI) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
-                                : (fn == TrigPi.TRIG_COS_PI) ? TrigPiFunction.TRIG_PI_FUNCTION_COS
-                                : TrigPiFunction.TRIG_PI_FUNCTION_TAN;
-            return kernel(kn, (fn == TrigPi.TRIG_COS_PI) ? false : xneg, c, k, 0, rounding, ctxnull);
+            return kernel(fn, (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) ? false : xneg, c, k, 0, rounding, ctxnull);
         }
         // |x| = m + lo / 10^k, m odd or even
         UInt128 d = fixedTen(k), lo = fixedFractionOfTen(c, k, out bool odd);
         if (lo == UInt128.Zero)
         {
-            if (fn == TrigPi.TRIG_COS_PI)
+            if (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS)
             {
                 return one(odd, ctxnull);
             }
-            return d128.d128_zero((fn == TrigPi.TRIG_TAN_PI) ? (xneg != odd) : xneg, 0);
+            return d128.d128_zero((fn == TrigPiFunction.TRIG_PI_FUNCTION_TAN) ? (xneg != odd) : xneg, 0);
         }
         UInt128 lo2 = lo + lo;
         UInt128 lo4;
-        if (fn == TrigPi.TRIG_TAN_PI)
+        if (fn == TrigPiFunction.TRIG_PI_FUNCTION_TAN)
         {
             if (lo2 == d)
             {
@@ -138,23 +129,23 @@ internal static class D128TrigPi
             return kernel(TrigPiFunction.TRIG_PI_FUNCTION_COT, tneg, d - lo2, k, 1, rounding, ctxnull); // tan pi f = cot pi (1/2 - f)
         }
         // sin pi (m + f) = (-1)^m sin pi f, cos pi (m + f) = (-1)^m cos pi f
-        bool neg = (fn == TrigPi.TRIG_SIN_PI) ? (xneg != odd) : odd;
+        bool neg = (fn == TrigPiFunction.TRIG_PI_FUNCTION_SIN) ? (xneg != odd) : odd;
         if (d < lo2) // sin pi (1 - f) = sin pi f, cos pi (1 - f) = -cos pi f
         {
             lo = d - lo;
             lo2 = lo + lo;
-            if (fn == TrigPi.TRIG_COS_PI)
+            if (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS)
             {
                 neg = !neg;
             }
         }
         if (!(lo2 < d)) // f = 1/2
         {
-            return (fn == TrigPi.TRIG_SIN_PI) ? one(neg, ctxnull) : d128.d128_zero(false, 0);
+            return (fn == TrigPiFunction.TRIG_PI_FUNCTION_SIN) ? one(neg, ctxnull) : d128.d128_zero(false, 0);
         }
         lo4 = lo2 + lo2;
         bool near = !(d < lo4); // f at most 1/4: the kernel of the function itself
-        TrigPiFunction kf = ((fn == TrigPi.TRIG_SIN_PI) == near) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
+        TrigPiFunction kf = ((fn == TrigPiFunction.TRIG_PI_FUNCTION_SIN) == near) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
                             : TrigPiFunction.TRIG_PI_FUNCTION_COS;
         if (near)
         {
@@ -167,56 +158,56 @@ internal static class D128TrigPi
 
     internal static d128 d128_sinPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trigPi(TrigPi.TRIG_SIN_PI, x, rounding, ctxnull);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, rounding, ctxnull);
     }
     internal static d128 d128_sinPi_tte(d128 x)
     {
-        return trigPi(TrigPi.TRIG_SIN_PI, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_sinPi_rnd(d128 x, Round rnd)
     {
-        return trigPi(TrigPi.TRIG_SIN_PI, x, rnd, null);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, rnd, null);
     }
     internal static d128 d128_sinPi_ctx(d128 x, context ctx)
     {
-        return trigPi(TrigPi.TRIG_SIN_PI, x, ctx.round, ctx);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, ctx.round, ctx);
     }
 
     // --- cosPi ---
 
     internal static d128 d128_cosPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trigPi(TrigPi.TRIG_COS_PI, x, rounding, ctxnull);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, rounding, ctxnull);
     }
     internal static d128 d128_cosPi_tte(d128 x)
     {
-        return trigPi(TrigPi.TRIG_COS_PI, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_cosPi_rnd(d128 x, Round rnd)
     {
-        return trigPi(TrigPi.TRIG_COS_PI, x, rnd, null);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, rnd, null);
     }
     internal static d128 d128_cosPi_ctx(d128 x, context ctx)
     {
-        return trigPi(TrigPi.TRIG_COS_PI, x, ctx.round, ctx);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, ctx.round, ctx);
     }
 
     // --- tanPi ---
 
     internal static d128 d128_tanPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trigPi(TrigPi.TRIG_TAN_PI, x, rounding, ctxnull);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, rounding, ctxnull);
     }
     internal static d128 d128_tanPi_tte(d128 x)
     {
-        return trigPi(TrigPi.TRIG_TAN_PI, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_tanPi_rnd(d128 x, Round rnd)
     {
-        return trigPi(TrigPi.TRIG_TAN_PI, x, rnd, null);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, rnd, null);
     }
     internal static d128 d128_tanPi_ctx(d128 x, context ctx)
     {
-        return trigPi(TrigPi.TRIG_TAN_PI, x, ctx.round, ctx);
+        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, ctx.round, ctx);
     }
 }
