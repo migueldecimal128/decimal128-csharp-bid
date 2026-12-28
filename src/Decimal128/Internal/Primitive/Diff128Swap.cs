@@ -16,11 +16,11 @@ namespace Decimal128.Internal;
 // verified escape analysis, with measured fallback to fill-in.
 internal readonly struct diff128Swap
 {
-    public readonly long diffDw0;
-    public readonly long diffDw1;
-    public readonly bool swap;
+    internal readonly long diffDw0;
+    internal readonly long diffDw1;
+    internal readonly bool swap;
 
-    public diff128Swap(long diffDw0, long diffDw1, bool swap)
+    internal diff128Swap(long diffDw0, long diffDw1, bool swap)
     {
         this.diffDw0 = diffDw0;
         this.diffDw1 = diffDw1;

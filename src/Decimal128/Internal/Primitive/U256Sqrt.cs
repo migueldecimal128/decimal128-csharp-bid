@@ -18,11 +18,11 @@ namespace Decimal128.Internal;
 
 internal struct sqrtFloor
 {
-    public int resultQExp;
-    public U256 s;
-    public Residue residue;
+    internal int resultQExp;
+    internal U256 s;
+    internal Residue residue;
 
-    public sqrtFloor(int resultQExp, U256 s, Residue residue)
+    internal sqrtFloor(int resultQExp, U256 s, Residue residue)
     {
         this.resultQExp = resultQExp;
         this.s = s;
@@ -32,7 +32,7 @@ internal struct sqrtFloor
 
 internal static class U256Sqrt
 {
-    public static sqrtFloor sqrtFloorScaled(U128 coeff, int qExp, int digitLen)
+    internal static sqrtFloor sqrtFloorScaled(U128 coeff, int qExp, int digitLen)
     {
         int scaleUp = 76 - digitLen;
         if (((scaleUp - qExp) & 1) != 0)

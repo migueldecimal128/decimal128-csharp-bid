@@ -99,7 +99,7 @@ internal static class D128ArithAdd
 
     // The ties-to-even add without a context: the general fast entry's one-word sum, then
     // d128_add_slow_tte.
-    public static d128 d128_add_tte(d128 x, d128 y)
+    internal static d128 d128_add_tte(d128 x, d128 y)
     {
         // One test: (xHi ^ yHi) | xHi << 15 == 0 holds exactly when the high words
         // are equal (same sign and exponent field) and hold no coefficient bits.
@@ -124,7 +124,7 @@ internal static class D128ArithAdd
     // The ties-to-even add past its first path: the word paths of the shared body
     // addSub_slow_tte, in a frameless leaf. Everything else goes on to d128_add_rest_tte.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static d128 d128_add_slow_tte(d128 x, d128 y)
+    internal static d128 d128_add_slow_tte(d128 x, d128 y)
     {
         return addSub_slow_tte(x, y, false);
     }
@@ -132,7 +132,7 @@ internal static class D128ArithAdd
     // The ties-to-even add past its word paths, in one frame: the shared body
     // addSub_rest_tte.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static d128 d128_add_rest_tte(d128 x, d128 y)
+    internal static d128 d128_add_rest_tte(d128 x, d128 y)
     {
         return addSub_rest_tte(x, y, false);
     }
@@ -466,12 +466,12 @@ internal static class D128ArithAdd
                      : d128_add_slow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
     }
 
-    public static d128 d128_add_rnd(d128 x, d128 y, Round rnd)
+    internal static d128 d128_add_rnd(d128 x, d128 y, Round rnd)
     {
         return d128_add_rnd_ctxnull(x, y, rnd, null);
     }
 
-    public static d128 d128_add_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_add_ctx(d128 x, d128 y, context ctx)
     {
         return d128_add_rnd_ctxnull(x, y, ctx.round, ctx);
     }
@@ -479,7 +479,7 @@ internal static class D128ArithAdd
     // Fast entry: same sign and exponent, and both coefficients below 2^64,
     // returns directly (no rounding, no flags). Every other case tail-calls the
     // out-of-line d128_add_slow_rnd_ctxnull.
-    public static d128 d128_add_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_add_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // One test: (xHi ^ yHi) | xHi << 15 == 0 holds exactly when the high words
         // are equal (same sign and exponent field) and hold no coefficient bits.
@@ -735,7 +735,7 @@ internal static class D128ArithAdd
     // Lowers x's exponent toward otherExp by scaling its coefficient up into the
     // free digits, exactly (the value is unchanged). Returns x unchanged when
     // there is no headroom or otherExp >= qExp(x). Shared with fma.
-    public static d128 preferMinimumQExp_exact(d128 x, int otherExp)
+    internal static d128 preferMinimumQExp_exact(d128 x, int otherExp)
     {
         bool xSign = d128_signFlag(x);
         int xQ = d128_qExp(x);

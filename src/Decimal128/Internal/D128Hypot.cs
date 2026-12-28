@@ -29,20 +29,20 @@ internal static class D128Hypot
 
     // --- ladder ---
 
-    public static d128 d128_hypot_tte(d128 x, d128 y)
+    internal static d128 d128_hypot_tte(d128 x, d128 y)
     {
         return d128_hypot_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_hypot_rnd(d128 x, d128 y, Round rnd)
+    internal static d128 d128_hypot_rnd(d128 x, d128 y, Round rnd)
     {
         return d128_hypot_rnd_ctxnull(x, y, rnd, null);
     }
-    public static d128 d128_hypot_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_hypot_ctx(d128 x, d128 y, context ctx)
     {
         return d128_hypot_rnd_ctxnull(x, y, ctx.round, ctx);
     }
 
-    public static d128 d128_hypot_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_hypot_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {

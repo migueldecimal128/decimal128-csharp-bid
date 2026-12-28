@@ -83,7 +83,7 @@ internal static class DivPow10RecipMul128
     // 1..38, returning the quotient and the classified residue. One 128*128->256
     // multiply plus a shift, uniform across the whole range. Backs Core's divPow10
     // dispatch for pow10 >= 2 (pow10 == 1 keeps the divide-by-10 magic).
-    public static quot128Residue divPow10_q128res_128_recipmul(long xDw0, long xDw1, int pow10)
+    internal static quot128Residue divPow10_q128res_128_recipmul(long xDw0, long xDw1, int pow10)
     {
         demand("recipmul: pow10 outside [1, 38]", pow10 > 0 && pow10 <= 38);
         int k = pow10;

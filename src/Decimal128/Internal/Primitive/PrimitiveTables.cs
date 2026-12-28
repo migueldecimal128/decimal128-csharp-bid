@@ -19,14 +19,14 @@ namespace Decimal128.Internal;
 internal static class PrimitiveTables
 {
     // --- Masks from primitive_tables.go ---
-    public const long mask16L = 0xFFFFL;
-    public const long mask32L = 0xFFFF_FFFFL;
-    public const long mask48L = 0xFFFF_FFFF_FFFFL;
-    public const long mask54L = 0x003F_FFFF_FFFF_FFFFL;
+    internal const long mask16L = 0xFFFFL;
+    internal const long mask32L = 0xFFFF_FFFFL;
+    internal const long mask48L = 0xFFFF_FFFF_FFFFL;
+    internal const long mask54L = 0x003F_FFFF_FFFF_FFFFL;
 
-    public const int POW10_BCE = 0x7F;
-    public const int POW10_QUAD_BASE = 39;
-    public const int POW5_BCE = 0xF;
+    internal const int POW10_BCE = 0x7F;
+    internal const int POW10_QUAD_BASE = 39;
+    internal const int POW5_BCE = 0xF;
 
     // --- Pow10 tables from primitive_pow10_tables.go ---
     private static readonly UInt128[] POW10 = new UInt128[128]
@@ -175,14 +175,14 @@ internal static class PrimitiveTables
     // in a large caller such as addSub_slow_tte the JIT's inline budget otherwise runs
     // out and leaves these as calls on the word paths.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static long pow10_128_dw0(int p)
+    internal static long pow10_128_dw0(int p)
     {
         verify("", p <= 38);
         return (long)(ulong)POW10[p & POW10_BCE];
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static long pow10_128_dw1(int p)
+    internal static long pow10_128_dw1(int p)
     {
         verify("", p <= 38);
         return (long)(ulong)(POW10[p & POW10_BCE] >> 64);
@@ -190,31 +190,31 @@ internal static class PrimitiveTables
 
     // Region B -- 10^(39+i) as its four dwords dw0..dw3, ascending. `i` is the
     // 0-based index into the region (i = p - 39), so core call sites need no edits.
-    public static long pow10_256_dw0(int i)
+    internal static long pow10_256_dw0(int i)
     {
         // Storage: a (lo128, hi128) UInt128 pair at POW10_QUAD_BASE + (i << 1); dw0/dw1
         // are the lo128 halves, dw2/dw3 the hi128 halves.
         return (long)(ulong)POW10[(POW10_QUAD_BASE + (i << 1)) & POW10_BCE];
     }
 
-    public static long pow10_256_dw1(int i)
+    internal static long pow10_256_dw1(int i)
     {
         return (long)(ulong)(POW10[(POW10_QUAD_BASE + (i << 1)) & POW10_BCE] >> 64);
     }
 
-    public static long pow10_256_dw2(int i)
+    internal static long pow10_256_dw2(int i)
     {
         return (long)(ulong)POW10[(POW10_QUAD_BASE + (i << 1) + 1) & POW10_BCE];
     }
 
-    public static long pow10_256_dw3(int i)
+    internal static long pow10_256_dw3(int i)
     {
         return (long)(ulong)(POW10[(POW10_QUAD_BASE + (i << 1) + 1) & POW10_BCE] >> 64);
     }
 
     // POW5_64 region -- 5^p (p <= 13) as a single long limb (5^13 < 2^31, so the
     // sign bit is always clear).
-    public static long pow5_64(int p)
+    internal static long pow5_64(int p)
     {
         verify("", p <= 13);
         return POW5_64[p & POW5_BCE];
@@ -222,7 +222,7 @@ internal static class PrimitiveTables
 
     // Whole-value read of table ENTRY e as a U128. Region-A entries are 10^e;
     // Region-B entries are the lo128/hi128 halves of 10^(39 + (e - 39)/2).
-    public static U128 pow10U128(int p)
+    internal static U128 pow10U128(int p)
     {
         return new U128(POW10[p & POW10_BCE]);
     }
@@ -231,12 +231,12 @@ internal static class PrimitiveTables
     // Core's `coeff < 10^34` / `coeff >= 10^34`. Naming follows isZero_bool_128. Non-verify Core reads the dword
     // surface, so the body does too. No fixed _38 pair was added: the general
     // cmp_int_128x128_pow10 (below) serves the 10^38 and variable-power compares (D40).
-    public static bool isLt_pow10_34_bool_128(long dw0, long dw1)
+    internal static bool isLt_pow10_34_bool_128(long dw0, long dw1)
     {
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(34), pow10_128_dw1(34)) < 0;
     }
 
-    public static bool isGe_pow10_34_bool_128(long dw0, long dw1)
+    internal static bool isGe_pow10_34_bool_128(long dw0, long dw1)
     {
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(34), pow10_128_dw1(34)) >= 0;
     }
@@ -244,7 +244,7 @@ internal static class PrimitiveTables
     // Core's `cmp(coeff, 10^p)` against the POW10 table, with both dword lookups
     // folded into the Primitive layer so Core carries no table reads. Returns the
     // cmp_int_128x128 sign code (<0 / 0 / >0); Core applies the relational test.
-    public static int cmp_int_128x128_pow10(long dw0, long dw1, int p)
+    internal static int cmp_int_128x128_pow10(long dw0, long dw1, int p)
     {
         return cmp_int_128x128(dw0, dw1, pow10_128_dw0(p), pow10_128_dw1(p));
     }
@@ -335,14 +335,14 @@ internal static class PrimitiveTables
     /// <summary>The reciprocal m = floor(2^(128+s) / 10^j) as dwords: index (j&lt;&lt;1) is the low dword,
     /// (j&lt;&lt;1)|1 the high, for j in [1, 76].</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong recip10_128_m(int i)
+    internal static ulong recip10_128_m(int i)
     {
         return RECIP10_128_M[i & 255];
     }
 
     /// <summary>The shift s of recip10_128_m's entry j.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int recip10_128_s(int j)
+    internal static int recip10_128_s(int j)
     {
         return RECIP10_128_S[j & 127];
     }
@@ -394,14 +394,14 @@ internal static class PrimitiveTables
 
     /// <summary>The reciprocal of 5^k for the one-word quotient by 10^k, k in [1, 19].</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong recip5_64_m(int k)
+    internal static ulong recip5_64_m(int k)
     {
         return RECIP5_64_M[k & 31];
     }
 
     /// <summary>The shift s of recip5_64_m's entry k.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static int recip5_64_s(int k)
+    internal static int recip5_64_s(int k)
     {
         return RECIP5_64_S[k & 31];
     }
@@ -469,14 +469,14 @@ internal static class PrimitiveTables
 
     /// <summary>The inverse of 5^s modulo 2^128 as dwords: index (s<<1) low, (s<<1)|1 high, s in [0, 34].</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong inv5pow_128(int i)
+    internal static ulong inv5pow_128(int i)
     {
         return INV5POW_128[i & 127];
     }
 
     /// <summary>The Moller &amp; Granlund Alg. 2 seed floor((2^19 - 3*2^8) / (256 + i)), i in [0, 255].</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong recip_v0(int i)
+    internal static ulong recip_v0(int i)
     {
         return RECIP_V0[i & 255];
     }

@@ -26,65 +26,65 @@ namespace Decimal128.Internal;
 
 internal class context
 {
-    public readonly Round round;
-    public readonly flags flags;
+    internal readonly Round round;
+    internal readonly flags flags;
 
-    public context(Round round, flags flags)
+    internal context(Round round, flags flags)
     {
         this.round = round;
         this.flags = flags;
     }
 
-    public static context newContext()
+    internal static context newContext()
     {
         return new context(Round.ROUND_TIES_TO_EVEN, new flags());
     }
 
-    public static context newContextRound(Round r)
+    internal static context newContextRound(Round r)
     {
         return new context(r, new flags());
     }
 
     // IEEE 754 default context. Equivalent to `Context()`.
-    public static context ieee754()
+    internal static context ieee754()
     {
         return new context(Round.ROUND_TIES_TO_EVEN, new flags());
     }
 
     // Returns a new context with the given rounding direction.
     // The returned context shares the same `flags` reference as `self`.
-    public context withRounding(Round newRounding)
+    internal context withRounding(Round newRounding)
     {
         return new context(newRounding, this.flags);
     }
 
     // Returns a new context with the given rounding direction and a
     // fresh, empty `Flags` sink.
-    public context withRoundingAndNewFlags(Round newRounding)
+    internal context withRoundingAndNewFlags(Round newRounding)
     {
         return new context(newRounding, new flags());
     }
 
     // Whether the given exception flag is currently set.
-    public bool isSet(Exception754 exception)
+    internal bool isSet(Exception754 exception)
     {
         return flags.isSet(exception);
     }
 
     // Convenience predicate for the `overflow` flag.
-    public bool isOverflow()
+    internal bool isOverflow()
     {
         return isSet(Exception754.OVERFLOW);
     }
 
     // Convenience predicate for the `underflow` flag.
-    public bool isUnderflow()
+    internal bool isUnderflow()
     {
         return isSet(Exception754.UNDERFLOW);
     }
 
     // Canonical letter rendering of the signaled exceptions (see `Flags`).
-    public string exceptionLetters()
+    internal string exceptionLetters()
     {
         return flags.exceptionLetters();
     }
@@ -93,20 +93,20 @@ internal class context
     // `Exception754` (`INVALID_OPERATION=0 ... INEXACT=4`). This is the Int-typed
     // boundary the wrapper reads to build its public `DecimalFlags` OptionSet
     // (CrossPlatformArchitecture.md Section 6.4); only the low 5 bits are ever set.
-    public int exceptionFlagsInt()
+    internal int exceptionFlagsInt()
     {
         return (int)flags.raw();
     }
 
     // Whether this context's rounding direction is `towardNegative`.
-    public static bool isRoundTowardNegative(context? ctx)
+    internal static bool isRoundTowardNegative(context? ctx)
     {
         return ctx != null && ctx.round == Round.ROUND_TOWARD_NEGATIVE;
     }
 
     // The context-free counterpart of isRoundTowardNegative, used where no context
     // is threaded: always false (the default rounding is ties-to-even).
-    public static bool isRoundTowardNegative_quiet()
+    internal static bool isRoundTowardNegative_quiet()
     {
         return false;
     }
@@ -114,21 +114,21 @@ internal class context
     // --- Signals & NaN propagation ---
 
     // Signals inexact and returns d.
-    public static d128 ctxSignalInexact_ctxnull(context ctx, d128 d)
+    internal static d128 ctxSignalInexact_ctxnull(context ctx, d128 d)
     {
         ctx.flags.set(Exception754.INEXACT);
         return d;
     }
 
     // Signals overflow and inexact, and returns d.
-    public static d128 ctxSignalInexactOverflow_ctxnull(context ctx, d128 d)
+    internal static d128 ctxSignalInexactOverflow_ctxnull(context ctx, d128 d)
     {
         ctx.flags.set(Exception754.OVERFLOW);
         ctx.flags.set(Exception754.INEXACT);
         return d;
     }
 
-    public static d128 ctxSignalInexactUnderflow_ctxnull(context ctx, d128 d)
+    internal static d128 ctxSignalInexactUnderflow_ctxnull(context ctx, d128 d)
     {
         ctx.flags.set(Exception754.UNDERFLOW);
         ctx.flags.set(Exception754.INEXACT);
@@ -137,7 +137,7 @@ internal class context
 
     // Signals divisionByZero (when ctxnull is non-nil) and returns the infinity of
     // the given sign.
-    public static d128 ctxSignalDivByZero_ctxnull(context? ctxnull, bool sign)
+    internal static d128 ctxSignalDivByZero_ctxnull(context? ctxnull, bool sign)
     {
         if (ctxnull != null)
         {
@@ -147,7 +147,7 @@ internal class context
     }
 
     // Signals invalidOperation (when ctxnull is non-nil) and returns result.
-    public static d128 ctxSignalInvalidOperation_ctxnull(context? ctxnull, InvalidCause cause, d128 result)
+    internal static d128 ctxSignalInvalidOperation_ctxnull(context? ctxnull, InvalidCause cause, d128 result)
     {
         if (ctxnull != null)
         {
@@ -159,7 +159,7 @@ internal class context
     // Returns nan quieted and signals invalidOperation (when ctxnull is non-nil).
     // The operand must be a NaN; callers pass one only when an operand was
     // signaling.
-    public static d128 ctxSignalSNanOperandFound_ctxnull(context? ctxnull, d128 nan)
+    internal static d128 ctxSignalSNanOperandFound_ctxnull(context? ctxnull, d128 nan)
     {
         verify("", d128.d128_isNAN(nan));
         d128 quietedNaN = nan;
@@ -177,7 +177,7 @@ internal class context
     // Selects and propagates the NaN of a two-operand operation: x's, unless only
     // y is a NaN or only y is signaling. If either operand is signaling, the
     // result is quieted and invalidOperation is signaled.
-    public static d128 ctxNanOperand2_ctxnull(context? ctxnull, d128 x, d128 y)
+    internal static d128 ctxNanOperand2_ctxnull(context? ctxnull, d128 x, d128 y)
     {
         verify("", d128.d128_isNAN(x) || d128.d128_isNAN(y));
         bool takeY = !d128.d128_isNAN(x) || (d128.d128_isSNAN(y) && !d128.d128_isSNAN(x));
@@ -193,7 +193,7 @@ internal class context
 
     // Propagates a single NaN operand: a quiet NaN unchanged; a signaling NaN
     // quieted, with invalidOperation signaled.
-    public static d128 ctxNanOperand1_ctxnull(context? ctxnull, d128 x)
+    internal static d128 ctxNanOperand1_ctxnull(context? ctxnull, d128 x)
     {
         verify("", d128.d128_isNAN(x));
         if (d128.d128_isQNAN(x))
@@ -203,28 +203,28 @@ internal class context
         return ctxSignalSNanOperandFound_ctxnull(ctxnull, x);
     }
 
-    public static d128 signalDivByZero_quiet(bool resultSign)
+    internal static d128 signalDivByZero_quiet(bool resultSign)
     {
         return resultSign ? d128.D128_NEG_INFINITY : d128.D128_POS_INFINITY;
     }
 
-    public static d128 signalInexactOverflow_quiet(d128 dec)
+    internal static d128 signalInexactOverflow_quiet(d128 dec)
     {
         return dec;
     }
 
-    public static d128 signalInexactUnderflow_quiet(d128 dec)
+    internal static d128 signalInexactUnderflow_quiet(d128 dec)
     {
         return dec;
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void signalInvalidCompare_quiet()
+    internal static void signalInvalidCompare_quiet()
     {
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static d128 signalSNanOperandFound_quiet(d128 theNaN)
+    internal static d128 signalSNanOperandFound_quiet(d128 theNaN)
     {
         verify("", d128.d128_isNAN(theNaN));
         d128 quieted = d128.d128_quieted(theNaN);

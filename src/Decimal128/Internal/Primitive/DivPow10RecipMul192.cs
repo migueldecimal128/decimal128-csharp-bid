@@ -139,7 +139,7 @@ internal static class DivPow10RecipMul192
     // 4x4's 16 (PrimitiveLayer.md D52). Same 128-bit quotient and classified
     // residue. Backs Core's div_256_pow10_q128res dispatch when bitLen(x) <= 190 +
     // pow10.
-    public static quot128Residue divPow10_q128res_192_recipmul(U256 x, int pow10)
+    internal static quot128Residue divPow10_q128res_192_recipmul(U256 x, int pow10)
     {
         demand("recipmul192: pow10 outside [1, 77]", pow10 > 0 && pow10 <= 77);
         int k = pow10;

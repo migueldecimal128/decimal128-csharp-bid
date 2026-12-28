@@ -21,7 +21,7 @@ internal static class U256Double
     // Renders the top (at most) 53 bits of `x`, scaled by their bit position --
     // i.e. `x` floored to double precision. Used only to seed the Newton
     // iteration, so discarding the low bits is immaterial.
-    public static double u256ToFloorDouble(U256 x)
+    internal static double u256ToFloorDouble(U256 x)
     {
         int bitLen = CalcBitLenDigitLen.bitLen_int_256(x.dw0, x.dw1, x.dw2, x.dw3);
         if (bitLen == 0)
@@ -38,7 +38,7 @@ internal static class U256Double
     // Widens a finite, non-negative double's integer value to a 128-bit
     // unsigned integer, truncating any fraction. The seed value -- `sqrt` of a
     // ~48-digit radicand -- is <= ~24 digits ~= 80 bits, so it always fits U128.
-    public static U128 u128FromDouble(double d)
+    internal static U128 u128FromDouble(double d)
     {
         ulong b = BitConverter.DoubleToUInt64Bits(d);
         int exp = (int)((b >> 52) & 0x7FF) - 1023;

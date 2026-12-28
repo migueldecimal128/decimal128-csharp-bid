@@ -49,12 +49,12 @@ internal enum UnpackedKind
 /// 10^exponent.</summary>
 internal struct UnpackedDecimal
 {
-    public UnpackedKind kind;
-    public bool negative;
-    public UInt128 coefficient;
-    public long exponent;
+    internal UnpackedKind kind;
+    internal bool negative;
+    internal UInt128 coefficient;
+    internal long exponent;
 
-    public UnpackedDecimal(UnpackedKind kind, bool negative, UInt128 coefficient, long exponent)
+    internal UnpackedDecimal(UnpackedKind kind, bool negative, UInt128 coefficient, long exponent)
     {
         this.kind = kind;
         this.negative = negative;
@@ -68,10 +68,10 @@ internal struct UnpackedDecimal
 /// between 0 and 1.</summary>
 internal struct UnroundedResult
 {
-    public UnpackedDecimal value;
-    public bool sticky;
+    internal UnpackedDecimal value;
+    internal bool sticky;
 
-    public UnroundedResult(UnpackedDecimal value, bool sticky)
+    internal UnroundedResult(UnpackedDecimal value, bool sticky)
     {
         this.value = value;
         this.sticky = sticky;
@@ -167,12 +167,12 @@ internal static class MultiPrecisionElementary
     /// read.</summary>
     private struct MultiWordFloat
     {
-        public int words;
-        public int wordCount;
-        public long binaryExponent;
-        public bool negative;
+        internal int words;
+        internal int wordCount;
+        internal long binaryExponent;
+        internal bool negative;
 
-        public MultiWordFloat(int words, int wordCount, long binaryExponent, bool negative)
+        internal MultiWordFloat(int words, int wordCount, long binaryExponent, bool negative)
         {
             this.words = words;
             this.wordCount = wordCount;
@@ -210,9 +210,9 @@ internal static class MultiPrecisionElementary
     /// precisions so that this does not happen; it is the backstop).</summary>
     private ref struct WordArena
     {
-        public Span<ulong> words;
-        public int used;
-        public bool overflowed;
+        internal Span<ulong> words;
+        internal int used;
+        internal bool overflowed;
     }
 
     /// <summary>arenaTakeWords is Go's arenaWords: the index of k words of the
@@ -503,9 +503,9 @@ internal static class MultiPrecisionElementary
     /// three-word products, held in registers rather than in the store.</summary>
     private struct ThreeWords
     {
-        public ulong w0, w1, w2;
+        internal ulong w0, w1, w2;
 
-        public ThreeWords(ulong w0, ulong w1, ulong w2)
+        internal ThreeWords(ulong w0, ulong w1, ulong w2)
         {
             this.w0 = w0;
             this.w1 = w1;
@@ -516,7 +516,7 @@ internal static class MultiPrecisionElementary
     /// <summary>Six words, least significant first: a product of two ThreeWords.</summary>
     private struct SixWords
     {
-        public ulong w0, w1, w2, w3, w4, w5;
+        internal ulong w0, w1, w2, w3, w4, w5;
     }
 
     /// <summary>topThreeWordsOfProduct (Go's top3) sets z to the first 192 bits of w, the
@@ -2110,21 +2110,21 @@ internal static class MultiPrecisionElementary
     /// <summary>A value for evaluateWithRisingPrecision to compute (Go's eval).</summary>
     private struct Evaluation
     {
-        public EvaluationKind kind;
-        public UInt128 baseCoefficient;           // the base of a power, the operand of exp, log or rootn:
-        public long baseExponent;                 // baseCoefficient * 10^baseExponent, without trailing zeros
-        public long power;                        // the count of a power or a root
-        public UnpackedDecimal compoundOperand;   // the operand of a compound or of ln(1 + x)
-        public long farBit;                       // CompoundOfHuge (Go's evalCompoundFar): 2|n|/x is below 2^farBit
-        public bool farExact;                     // CompoundOfHuge: x^n is a short decimal
-        public bool negative;                     // the sign of exp's argument or of pow's y
-        public UInt128 exponentCoefficient;       // pow's |y| = exponentCoefficient * 10^exponentExponent
-        public long exponentExponent;
-        public long logBase;                      // LogOnePlus and ExpMinusOne: 0 (e), 2 or 10
-        public long operandBitsAbove;             // LogOnePlus, ExpMinusOne: |x| < 2^operandBitsAbove
-        public long tenPower;                     // LogOnePlus, base 10: k > 0 when x = 10^k, else 0
+        internal EvaluationKind kind;
+        internal UInt128 baseCoefficient;           // the base of a power, the operand of exp, log or rootn:
+        internal long baseExponent;                 // baseCoefficient * 10^baseExponent, without trailing zeros
+        internal long power;                        // the count of a power or a root
+        internal UnpackedDecimal compoundOperand;   // the operand of a compound or of ln(1 + x)
+        internal long farBit;                       // CompoundOfHuge (Go's evalCompoundFar): 2|n|/x is below 2^farBit
+        internal bool farExact;                     // CompoundOfHuge: x^n is a short decimal
+        internal bool negative;                     // the sign of exp's argument or of pow's y
+        internal UInt128 exponentCoefficient;       // pow's |y| = exponentCoefficient * 10^exponentExponent
+        internal long exponentExponent;
+        internal long logBase;                      // LogOnePlus and ExpMinusOne: 0 (e), 2 or 10
+        internal long operandBitsAbove;             // LogOnePlus, ExpMinusOne: |x| < 2^operandBitsAbove
+        internal long tenPower;                     // LogOnePlus, base 10: k > 0 when x = 10^k, else 0
 
-        public Evaluation(EvaluationKind kind)
+        internal Evaluation(EvaluationKind kind)
         {
             this = default;
             this.kind = kind;

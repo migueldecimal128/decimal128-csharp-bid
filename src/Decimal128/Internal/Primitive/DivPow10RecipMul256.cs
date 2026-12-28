@@ -126,7 +126,7 @@ internal static class DivPow10RecipMul256
     // Full 256x256 -> 512 product, M supplied as its two 128-bit limbs. A comba
     // whose column accumulator never loses the carry of up to four 64x64 products:
     // columns 0..3 of a 4-limb M = A*Mlo, columns 4..7 = A*Mhi, summed in place.
-    public static (U256, U256) mul512_256x256(
+    internal static (U256, U256) mul512_256x256(
         ulong a0, ulong a1, ulong a2, ulong a3,
         ulong m0, ulong m1, ulong m2, ulong m3)
     {
@@ -199,7 +199,7 @@ internal static class DivPow10RecipMul256
     }
 
     // True iff any of the low `n` bits (0 <= n < 256) of x are set.
-    public static bool lowBitsNonZero_256(long d0, long d1, long d2, long d3, int n)
+    internal static bool lowBitsNonZero_256(long d0, long d1, long d2, long d3, int n)
     {
         if (n <= 0)
         {
@@ -241,7 +241,7 @@ internal static class DivPow10RecipMul256
     // the classified residue. One 256*256->512 multiply plus a shift, uniform
     // across the whole range (PrimitiveLayer.md D47). Backs Core's
     // div_256_pow10_q128res dispatch when the high half is nonzero.
-    public static quot128Residue divPow10_q128res_256_recipmul(U256 x, int pow10)
+    internal static quot128Residue divPow10_q128res_256_recipmul(U256 x, int pow10)
     {
         demand("recipmul256: pow10 outside [1, 77]", pow10 > 0 && pow10 <= 77);
         int k = pow10;

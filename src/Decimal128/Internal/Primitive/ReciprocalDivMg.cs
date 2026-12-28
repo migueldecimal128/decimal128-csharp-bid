@@ -18,7 +18,7 @@ internal static class ReciprocalDivMg
     // Single-word reciprocal `v` of a normalized 1-word divisor `d` (top bit set):
     // `v = floor((2^128 - 1) / d) - 2^64`. The value DIV2BY1 (Alg. 4) consumes.
     // One 128/64 divide. Precondition: `d` normalized (`d >= 2^63`).
-    public static long vReciprocal_64_64_mg(long d)
+    internal static long vReciprocal_64_64_mg(long d)
     {
         ulong dd = (ulong)d;
         ulong x = (0UL - dd) - 1UL;
@@ -34,7 +34,7 @@ internal static class ReciprocalDivMg
     // top bit set): extends the Alg. 3 single-word reciprocal of `d1` to the
     // two-word divisor. Returns the value DIV3BY2 (Alg. 5) consumes. One 128/64
     // divide. Precondition: `d1 >= 2^63`.
-    public static long vReciprocal_64_128_mg(long d1, long d0)
+    internal static long vReciprocal_64_128_mg(long d1, long d0)
     {
         ulong D1 = (ulong)d1;
         ulong D0 = (ulong)d0;
@@ -67,7 +67,7 @@ internal static class ReciprocalDivMg
     // Divide the 2-word numerator `(u1:u0)` by the normalized 1-word divisor `d`
     // (top bit set) using the precomputed reciprocal `v`. Requires `u1 < d`.
     // Returns the 64-bit quotient and the `< d` remainder. No hardware divide.
-    public static quot64Rem64 divRem_q64r64_128x64x64_v_mg(long u1, long u0, long d, long v)
+    internal static quot64Rem64 divRem_q64r64_128x64x64_v_mg(long u1, long u0, long d, long v)
     {
         ulong U1 = (ulong)u1;
         ulong U0 = (ulong)u0;
@@ -102,7 +102,7 @@ internal static class ReciprocalDivMg
     // Divide the 3-word numerator `(n2:n1:n0)` by the normalized 2-word divisor
     // `(d1:d0)` using the precomputed reciprocal `v`. Requires `(n2:n1) < (d1:d0)`.
     // Returns the 64-bit quotient and the `< d` 128-bit remainder. No hardware divide.
-    public static quot64Rem128 divRem_q64r128_192x128x64_v_mg(long n2, long n1, long n0, long d1, long d0, long v)
+    internal static quot64Rem128 divRem_q64r128_192x128x64_v_mg(long n2, long n1, long n0, long d1, long d0, long v)
     {
         ulong N2 = (ulong)n2;
         ulong N1 = (ulong)n1;
@@ -176,7 +176,7 @@ internal static class ReciprocalDivMg
     // seed and three Newton steps, then one adjustment). The same value as
     // vReciprocal_64_64_mg, whose 128/64 divide is a software routine on arm64.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong vReciprocal_64_64_mgNewton(ulong d)
+    internal static ulong vReciprocal_64_64_mgNewton(ulong d)
     {
         ulong d0 = d & 1;
         ulong d40 = (d >> 24) + 1;
@@ -195,7 +195,7 @@ internal static class ReciprocalDivMg
     // vReciprocal_64_128_mg for the normalized 2-word divisor (d1:d0), started from the
     // divide-free vReciprocal_64_64_mgNewton: the same value, no 128/64 divide.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong vReciprocal_64_128_mgNewton(ulong d1, ulong d0)
+    internal static ulong vReciprocal_64_128_mgNewton(ulong d1, ulong d0)
     {
         ulong v = vReciprocal_64_64_mgNewton(d1);
         ulong p = d1 * v + d0;

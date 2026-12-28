@@ -23,21 +23,21 @@ internal static class D128Exp
 {
     // --- exp ladder ---
 
-    public static d128 d128_exp_tte(d128 x)
+    internal static d128 d128_exp_tte(d128 x)
     {
         return d128_exp_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_exp_rnd(d128 x, Round rnd)
+    internal static d128 d128_exp_rnd(d128 x, Round rnd)
     {
         return d128_exp_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_exp_ctx(d128 x, context ctx)
+    internal static d128 d128_exp_ctx(d128 x, context ctx)
     {
         return d128_exp_rnd_ctxnull(x, ctx.round, ctx);
     }
     // IEEE 754-2019 Section 9.2 exp(x) = e^x, computed in fixed point or else in multiple
     // precision, and rounded once: correctly rounded in every rounding direction.
-    public static d128 d128_exp_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_exp_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -51,21 +51,21 @@ internal static class D128Exp
 
     // --- exp2 ladder ---
 
-    public static d128 d128_exp2_tte(d128 x)
+    internal static d128 d128_exp2_tte(d128 x)
     {
         return d128_exp2_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_exp2_rnd(d128 x, Round rnd)
+    internal static d128 d128_exp2_rnd(d128 x, Round rnd)
     {
         return d128_exp2_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_exp2_ctx(d128 x, context ctx)
+    internal static d128 d128_exp2_ctx(d128 x, context ctx)
     {
         return d128_exp2_rnd_ctxnull(x, ctx.round, ctx);
     }
     // IEEE 754-2019 Section 9.2 exp2(x) = 2^x, correctly rounded: 2^n for a whole number n is
     // pown(2, n), exact when 34 digits hold it; any other non-special result is irrational.
-    public static d128 d128_exp2_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_exp2_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -79,19 +79,19 @@ internal static class D128Exp
 
     // --- exp10 ladder ---
 
-    public static d128 d128_exp10_tte(d128 x)
+    internal static d128 d128_exp10_tte(d128 x)
     {
         return d128_exp10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_exp10_rnd(d128 x, Round rnd)
+    internal static d128 d128_exp10_rnd(d128 x, Round rnd)
     {
         return d128_exp10_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_exp10_ctx(d128 x, context ctx)
+    internal static d128 d128_exp10_ctx(d128 x, context ctx)
     {
         return d128_exp10_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_exp10_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_exp10_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {

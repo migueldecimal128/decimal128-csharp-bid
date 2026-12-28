@@ -35,7 +35,7 @@ internal static class D128CodecDpd
     // The trailing significand bits are decoded from 11 DPD declets into a
     // binary integer, which is then combined with the leading digit to form
     // the full coefficient.
-    public static d128 dpd128Decode(long dpdHi, long dpdLo)
+    internal static d128 dpd128Decode(long dpdHi, long dpdLo)
     {
         const int bias = 6176;
         const int w = 12;  // exponent continuation width
@@ -122,7 +122,7 @@ internal static class D128CodecDpd
     // Returned as a `U128`:
     // - High 64 bits: sign bit, 17-bit combination field G, and upper 46 bits of T
     // - Low 64 bits: lower 64 bits of T
-    public static U128 dpd128Encode(d128 d)
+    internal static U128 dpd128Encode(d128 d)
     {
         // DPD is a genuine re-encoding: classify first (work order §2), then
         // emit canonical declets from the canonical parts.
@@ -279,7 +279,7 @@ internal static class D128CodecDpd
     // Decode a 10-bit IEEE-754 DPD declet (bits 9..0) into 0..999.
     // Mapping: bit9..bit0 -> p q r s t u v w x y
     // Equations: Cowlishaw's dpd2bcd (handles canonical and non-canonical forms).
-    public static long dpdDecodeDeclet(long declet)
+    internal static long dpdDecodeDeclet(long declet)
     {
         verify("", ucmp_int_64x64(declet, 1023) <= 0);
         if (declet == 0)
@@ -329,7 +329,7 @@ internal static class D128CodecDpd
     }
 
     // Encode 0..999 into a 10-bit IEEE-754 DPD declet.
-    public static long dpdEncodeDeclet(long n)
+    internal static long dpdEncodeDeclet(long n)
     {
         verify("", ucmp_int_64x64(n, 999) <= 0);
         if (n == 0)
@@ -379,19 +379,19 @@ internal static class D128CodecDpd
     }
 
     // Decode a D128 from a 128-bit DPD-encoded value.
-    public static d128 d128_from_dpd128(U256 dpd)
+    internal static d128 d128_from_dpd128(U256 dpd)
     {
         return dpd128Decode(dpd.dw1, dpd.dw0);
     }
 
     // Decode a D128 from a 128-bit DPD-encoded value.
-    public static d128 d128_from_dpd128(U128 dpd)
+    internal static d128 d128_from_dpd128(U128 dpd)
     {
         return dpd128Decode(dpd.dw1, dpd.dw0);
     }
 
     // Encode this `D128` into a 128-bit DPD-encoded value.
-    public static U128 d128_to_dpd128(d128 x)
+    internal static U128 d128_to_dpd128(d128 x)
     {
         return dpd128Encode(x);
     }
@@ -416,7 +416,7 @@ internal static class D128CodecDpd
     // Non-canonical finite coefficients and NaN payloads cannot arise from DPD (every
     // declet decodes to 0..999), so d0 + 5 declets tops out at exactly 10^16 - 1;
     // canonicalization is handled by the D128 factories.
-    public static d128 dpd64Decode(long dpd64)
+    internal static d128 dpd64Decode(long dpd64)
     {
         const int bias = 398;
         const int w = 8;   // exponent continuation width
@@ -482,7 +482,7 @@ internal static class D128CodecDpd
 
     // Decode a `D128` from a 64-bit DPD-encoded decimal64 value, its bit pattern
     // taken as one 64-bit word, mirroring the seam of `d128_from_bid64`.
-    public static d128 d128_from_dpd64(ulong dpd64)
+    internal static d128 d128_from_dpd64(ulong dpd64)
     {
         return dpd64Decode(unchecked((long)dpd64));
     }

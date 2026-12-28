@@ -30,15 +30,15 @@ namespace Decimal128.Internal;
 internal static class D128Print
 {
     // Format-style selector codes for d128_format.
-    public const int FORMAT_AUTO = 0;             // GDAS auto: plain within [-6,0], scientific otherwise
-    public const int FORMAT_EXPONENTIAL = 1;      // always exponential
-    public const int FORMAT_ENGINEERING = 2;      // scientific, exponent a multiple of 3
-    public const int FORMAT_COEFFICIENT_QEXP = 3; // raw coefficient × 10^qExp
-    public const int FORMAT_INTEL_LIBBID = 4;     // bid128_to_string's text: +123E-2, +Inf, +NaN, +SNaN
+    internal const int FORMAT_AUTO = 0;             // GDAS auto: plain within [-6,0], scientific otherwise
+    internal const int FORMAT_EXPONENTIAL = 1;      // always exponential
+    internal const int FORMAT_ENGINEERING = 2;      // scientific, exponent a multiple of 3
+    internal const int FORMAT_COEFFICIENT_QEXP = 3; // raw coefficient × 10^qExp
+    internal const int FORMAT_INTEL_LIBBID = 4;     // bid128_to_string's text: +123E-2, +Inf, +NaN, +SNaN
 
     // The room `d128_formatInto` needs in `dst`, in chars: every rendering is at most 42
     // chars, and the digit stores write only inside the text.
-    public const int FORMAT_INTO_ROOM = 64;
+    internal const int FORMAT_INTO_ROOM = 64;
 
     private const char CH_MINUS = '-';
     private const char CH_PLUS = '+';
@@ -69,7 +69,7 @@ internal static class D128Print
     // Renders `x` as text in `formatStyle`, one of the `FORMAT_*` styles. The stack
     // buffer is not zeroed (SkipLocalsInit): only the chars written are read.
     [SkipLocalsInit]
-    public static string d128_format(d128 x, int formatStyle)
+    internal static string d128_format(d128 x, int formatStyle)
     {
         // An integer 0..15 at qExp 0 (sign either way), in the styles that print it
         // plain: a cached string, no allocation.
@@ -94,7 +94,7 @@ internal static class D128Print
     // many chars it wrote: the same text as `d128_format`. dst must hold at least
     // FORMAT_INTO_ROOM chars; chars past the returned length may be overwritten. No
     // terminator is written.
-    public static int d128_formatInto(d128 x, int formatStyle, Span<char> dst)
+    internal static int d128_formatInto(d128 x, int formatStyle, Span<char> dst)
     {
         verify("d128_formatInto: dst needs FORMAT_INTO_ROOM chars", (dst.Length >= FORMAT_INTO_ROOM));
         // Plain text of a one-word canonical finite coefficient (AUTO and ENGINEERING

@@ -86,57 +86,57 @@ internal static class D128Trig
 
     // --- sin ---
 
-    public static d128 d128_sin_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_sin_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return trig(WideTrig.WIDE_SIN, x, rounding, ctxnull);
     }
-    public static d128 d128_sin_tte(d128 x)
+    internal static d128 d128_sin_tte(d128 x)
     {
         return trig(WideTrig.WIDE_SIN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_sin_rnd(d128 x, Round rnd)
+    internal static d128 d128_sin_rnd(d128 x, Round rnd)
     {
         return trig(WideTrig.WIDE_SIN, x, rnd, null);
     }
-    public static d128 d128_sin_ctx(d128 x, context ctx)
+    internal static d128 d128_sin_ctx(d128 x, context ctx)
     {
         return trig(WideTrig.WIDE_SIN, x, ctx.round, ctx);
     }
 
     // --- cos ---
 
-    public static d128 d128_cos_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_cos_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return trig(WideTrig.WIDE_COS, x, rounding, ctxnull);
     }
-    public static d128 d128_cos_tte(d128 x)
+    internal static d128 d128_cos_tte(d128 x)
     {
         return trig(WideTrig.WIDE_COS, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_cos_rnd(d128 x, Round rnd)
+    internal static d128 d128_cos_rnd(d128 x, Round rnd)
     {
         return trig(WideTrig.WIDE_COS, x, rnd, null);
     }
-    public static d128 d128_cos_ctx(d128 x, context ctx)
+    internal static d128 d128_cos_ctx(d128 x, context ctx)
     {
         return trig(WideTrig.WIDE_COS, x, ctx.round, ctx);
     }
 
     // --- tan ---
 
-    public static d128 d128_tan_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_tan_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return trig(WideTrig.WIDE_TAN, x, rounding, ctxnull);
     }
-    public static d128 d128_tan_tte(d128 x)
+    internal static d128 d128_tan_tte(d128 x)
     {
         return trig(WideTrig.WIDE_TAN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_tan_rnd(d128 x, Round rnd)
+    internal static d128 d128_tan_rnd(d128 x, Round rnd)
     {
         return trig(WideTrig.WIDE_TAN, x, rnd, null);
     }
-    public static d128 d128_tan_ctx(d128 x, context ctx)
+    internal static d128 d128_tan_ctx(d128 x, context ctx)
     {
         return trig(WideTrig.WIDE_TAN, x, ctx.round, ctx);
     }

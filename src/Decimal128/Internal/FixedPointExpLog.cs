@@ -25,9 +25,9 @@ internal static class FixedPointExpLog
     /// otherwise (the C's F3).</summary>
     internal readonly struct FixedThreeWords
     {
-        public readonly ulong w0, w1, w2;
+        internal readonly ulong w0, w1, w2;
 
-        public FixedThreeWords(ulong w0, ulong w1, ulong w2)
+        internal FixedThreeWords(ulong w0, ulong w1, ulong w2)
         {
             this.w0 = w0;
             this.w1 = w1;

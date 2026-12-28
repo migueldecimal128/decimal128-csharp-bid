@@ -70,9 +70,9 @@ internal struct WideProduct
 /// wf).</summary>
 internal struct WideFloat<TWords> where TWords : struct, IWideWords
 {
-    public TWords w;
-    public int e;
-    public bool neg;
+    internal TWords w;
+    internal int e;
+    internal bool neg;
 }
 
 internal abstract class WidePrecisionArithmetic<TWords> where TWords : struct, IWideWords

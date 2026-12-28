@@ -9,12 +9,12 @@ namespace Decimal128.Internal;
 
 internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
 {
-    public readonly long dw0;
-    public readonly long dw1;
-    public readonly long dw2;
-    public readonly long dw3;
+    internal readonly long dw0;
+    internal readonly long dw1;
+    internal readonly long dw2;
+    internal readonly long dw3;
 
-    public U256(long dw0, long dw1, long dw2, long dw3)
+    internal U256(long dw0, long dw1, long dw2, long dw3)
     {
         this.dw0 = dw0;
         this.dw1 = dw1;
@@ -22,38 +22,38 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
         this.dw3 = dw3;
     }
 
-    public static U256 @new(long dw0, long dw1, long dw2, long dw3)
+    internal static U256 @new(long dw0, long dw1, long dw2, long dw3)
     {
         return new U256(dw0, dw1, dw2, dw3);
     }
 
     // UInt128 half view (reconstructed from limbs)
-    public UInt128 lo
+    internal UInt128 lo
     {
         get => U128Arith.fromLoHi_128_64x64(dw0, dw1).Value;
     }
 
-    public UInt128 hi
+    internal UInt128 hi
     {
         get => U128Arith.fromLoHi_128_64x64(dw2, dw3).Value;
     }
 
-    public static U256 from_hi_lo(UInt128 hi, UInt128 lo)
+    internal static U256 from_hi_lo(UInt128 hi, UInt128 lo)
     {
         return new U256((long)(ulong)lo, (long)(ulong)(lo >> 64), (long)(ulong)hi, (long)(ulong)(hi >> 64));
     }
 
-    public static U256 from_lo(UInt128 lo)
+    internal static U256 from_lo(UInt128 lo)
     {
         return new U256((long)(ulong)lo, (long)(ulong)(lo >> 64), 0, 0);
     }
 
-    public static U256 zero()
+    internal static U256 zero()
     {
         return new U256(0, 0, 0, 0);
     }
 
-    public static U256 one()
+    internal static U256 one()
     {
         return from_lo(1);
     }
@@ -94,19 +94,19 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
     }
 
     // Primitive-interior sugar (Section 3.4); internal -- core uses bitLen_int_256.
-    public int bitLen()
+    internal int bitLen()
     {
         return CalcBitLenDigitLen.bitLen_int_256(dw0, dw1, dw2, dw3);
     }
 
     // Primitive-interior sugar (Section 3.4); internal -- core uses digitLen_int_256.
-    public int digitLen()
+    internal int digitLen()
     {
         return CalcBitLenDigitLen.digitLen_int_256(dw0, dw1, dw2, dw3);
     }
 
     // Returns `x` shifted left by exactly 1 bit.
-    public static U256 shl1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
+    internal static U256 shl1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         UInt128 lo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
         UInt128 hi = U128Arith.fromLoHi_128_64x64(xDw2, xDw3).Value;
@@ -117,7 +117,7 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
 
     // Returns `x` shifted right by exactly 1 bit.
     // The bottom bit of `hi` flows into the top bit of the new `lo`.
-    public static U256 shr1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
+    internal static U256 shr1_256_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         UInt128 lo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
         UInt128 hi = U128Arith.fromLoHi_128_64x64(xDw2, xDw3).Value;
@@ -127,7 +127,7 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
     }
 
     // Returns `x` shifted right by `n` bits; `n` in `0..<256`.
-    public static U256 shr_256_256(long xDw0, long xDw1, long xDw2, long xDw3, long n)
+    internal static U256 shr_256_256(long xDw0, long xDw1, long xDw2, long xDw3, long n)
     {
         Verify.verify("", n >= 0 && n < 256);
         UInt128 lo = U128Arith.fromLoHi_128_64x64(xDw0, xDw1).Value;
@@ -146,7 +146,7 @@ internal readonly struct U256 : IEquatable<U256>, IComparable<U256>
         return U256.from_hi_lo(0, hi >> ((int)n - 128));
     }
 
-    public static U256 shr_256_256_typed(U256 x, long n)
+    internal static U256 shr_256_256_typed(U256 x, long n)
     {
         return U256.shr_256_256(x.dw0, x.dw1, x.dw2, x.dw3, n);
     }

@@ -14,24 +14,24 @@ namespace Decimal128.Internal;
 
 internal readonly struct U128 : IEquatable<U128>
 {
-    public readonly UInt128 Value;
+    internal readonly UInt128 Value;
 
-    public U128(UInt128 value)
+    internal U128(UInt128 value)
     {
         Value = value;
     }
 
-    public long dw0
+    internal long dw0
     {
         get => (long)(ulong)Value;
     }
 
-    public long dw1
+    internal long dw1
     {
         get => (long)(ulong)(Value >> 64);
     }
 
-    public static U128 u128FromU64(ulong dw0, ulong dw1)
+    internal static U128 u128FromU64(ulong dw0, ulong dw1)
     {
         return new U128(((UInt128)dw1 << 64) | dw0);
     }

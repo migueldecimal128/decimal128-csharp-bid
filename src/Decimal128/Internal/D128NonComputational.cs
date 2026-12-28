@@ -14,22 +14,22 @@ namespace Decimal128.Internal;
 
 internal static class D128NonComputational
 {
-    public static d128 d128_negate(d128 x)
+    internal static d128 d128_negate(d128 x)
     {
         return new d128(x.bidLo64, x.bidHi64 ^ (1L << 63));
     }
 
-    public static d128 d128_abs(d128 x)
+    internal static d128 d128_abs(d128 x)
     {
         return new d128(x.bidLo64, x.bidHi64 & ~(1L << 63));
     }
 
-    public static d128 d128_copy(d128 x)
+    internal static d128 d128_copy(d128 x)
     {
         return x;
     }
 
-    public static d128 d128_copySign(d128 x, d128 signDonor)
+    internal static d128 d128_copySign(d128 x, d128 signDonor)
     {
         const long signBit = 1L << 63;
         return new d128(x.bidLo64, (x.bidHi64 & ~signBit) | (signDonor.bidHi64 & signBit));

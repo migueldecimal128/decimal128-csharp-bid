@@ -37,7 +37,7 @@ internal static class Round05Up
     // Round-05up from the toward-zero result: adds one unit in the last place when
     // inexact is set and the finite result's last digit is 0 or 5; otherwise returns
     // truncated unchanged.
-    public static d128 round05Up_fromTowardZero(d128 truncated, bool inexact)
+    internal static d128 round05Up_fromTowardZero(d128 truncated, bool inexact)
     {
         if (!inexact || !d128.d128_isFIN(truncated))
         {
@@ -59,7 +59,7 @@ internal static class Round05Up
     }
 
     // Adds every flag in local to ctxnull's sink (no-op for a null context).
-    public static void round05Up_mergeFlags_ctxnull(flags local, context? ctxnull)
+    internal static void round05Up_mergeFlags_ctxnull(flags local, context? ctxnull)
     {
         if (ctxnull != null)
         {
@@ -69,7 +69,7 @@ internal static class Round05Up
 
     // Finishes the route: merges the local flags into ctxnull and applies
     // round05Up_fromTowardZero with the local inexact flag.
-    public static d128 round05Up_finish_ctxnull(d128 truncated, flags local, context? ctxnull)
+    internal static d128 round05Up_finish_ctxnull(d128 truncated, flags local, context? ctxnull)
     {
         round05Up_mergeFlags_ctxnull(local, ctxnull);
         return round05Up_fromTowardZero(truncated, local.isSet(Exception754.INEXACT));

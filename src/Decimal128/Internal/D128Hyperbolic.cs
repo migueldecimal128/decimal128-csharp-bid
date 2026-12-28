@@ -125,114 +125,114 @@ internal static class D128Hyperbolic
 
     // --- sinh ---
 
-    public static d128 d128_sinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_sinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return hyperbolic(WideHyperbolic.WIDE_SINH, x, rounding, ctxnull);
     }
-    public static d128 d128_sinh_tte(d128 x)
+    internal static d128 d128_sinh_tte(d128 x)
     {
         return hyperbolic(WideHyperbolic.WIDE_SINH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_sinh_rnd(d128 x, Round rnd)
+    internal static d128 d128_sinh_rnd(d128 x, Round rnd)
     {
         return hyperbolic(WideHyperbolic.WIDE_SINH, x, rnd, null);
     }
-    public static d128 d128_sinh_ctx(d128 x, context ctx)
+    internal static d128 d128_sinh_ctx(d128 x, context ctx)
     {
         return hyperbolic(WideHyperbolic.WIDE_SINH, x, ctx.round, ctx);
     }
 
     // --- cosh ---
 
-    public static d128 d128_cosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_cosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return hyperbolic(WideHyperbolic.WIDE_COSH, x, rounding, ctxnull);
     }
-    public static d128 d128_cosh_tte(d128 x)
+    internal static d128 d128_cosh_tte(d128 x)
     {
         return hyperbolic(WideHyperbolic.WIDE_COSH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_cosh_rnd(d128 x, Round rnd)
+    internal static d128 d128_cosh_rnd(d128 x, Round rnd)
     {
         return hyperbolic(WideHyperbolic.WIDE_COSH, x, rnd, null);
     }
-    public static d128 d128_cosh_ctx(d128 x, context ctx)
+    internal static d128 d128_cosh_ctx(d128 x, context ctx)
     {
         return hyperbolic(WideHyperbolic.WIDE_COSH, x, ctx.round, ctx);
     }
 
     // --- tanh ---
 
-    public static d128 d128_tanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_tanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return hyperbolic(WideHyperbolic.WIDE_TANH, x, rounding, ctxnull);
     }
-    public static d128 d128_tanh_tte(d128 x)
+    internal static d128 d128_tanh_tte(d128 x)
     {
         return hyperbolic(WideHyperbolic.WIDE_TANH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_tanh_rnd(d128 x, Round rnd)
+    internal static d128 d128_tanh_rnd(d128 x, Round rnd)
     {
         return hyperbolic(WideHyperbolic.WIDE_TANH, x, rnd, null);
     }
-    public static d128 d128_tanh_ctx(d128 x, context ctx)
+    internal static d128 d128_tanh_ctx(d128 x, context ctx)
     {
         return hyperbolic(WideHyperbolic.WIDE_TANH, x, ctx.round, ctx);
     }
 
     // --- asinh ---
 
-    public static d128 d128_asinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_asinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return hyperbolic(WideHyperbolic.WIDE_ASINH, x, rounding, ctxnull);
     }
-    public static d128 d128_asinh_tte(d128 x)
+    internal static d128 d128_asinh_tte(d128 x)
     {
         return hyperbolic(WideHyperbolic.WIDE_ASINH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_asinh_rnd(d128 x, Round rnd)
+    internal static d128 d128_asinh_rnd(d128 x, Round rnd)
     {
         return hyperbolic(WideHyperbolic.WIDE_ASINH, x, rnd, null);
     }
-    public static d128 d128_asinh_ctx(d128 x, context ctx)
+    internal static d128 d128_asinh_ctx(d128 x, context ctx)
     {
         return hyperbolic(WideHyperbolic.WIDE_ASINH, x, ctx.round, ctx);
     }
 
     // --- acosh ---
 
-    public static d128 d128_acosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_acosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, rounding, ctxnull);
     }
-    public static d128 d128_acosh_tte(d128 x)
+    internal static d128 d128_acosh_tte(d128 x)
     {
         return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_acosh_rnd(d128 x, Round rnd)
+    internal static d128 d128_acosh_rnd(d128 x, Round rnd)
     {
         return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, rnd, null);
     }
-    public static d128 d128_acosh_ctx(d128 x, context ctx)
+    internal static d128 d128_acosh_ctx(d128 x, context ctx)
     {
         return hyperbolic(WideHyperbolic.WIDE_ACOSH, x, ctx.round, ctx);
     }
 
     // --- atanh ---
 
-    public static d128 d128_atanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_atanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return hyperbolic(WideHyperbolic.WIDE_ATANH, x, rounding, ctxnull);
     }
-    public static d128 d128_atanh_tte(d128 x)
+    internal static d128 d128_atanh_tte(d128 x)
     {
         return hyperbolic(WideHyperbolic.WIDE_ATANH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_atanh_rnd(d128 x, Round rnd)
+    internal static d128 d128_atanh_rnd(d128 x, Round rnd)
     {
         return hyperbolic(WideHyperbolic.WIDE_ATANH, x, rnd, null);
     }
-    public static d128 d128_atanh_ctx(d128 x, context ctx)
+    internal static d128 d128_atanh_ctx(d128 x, context ctx)
     {
         return hyperbolic(WideHyperbolic.WIDE_ATANH, x, ctx.round, ctx);
     }

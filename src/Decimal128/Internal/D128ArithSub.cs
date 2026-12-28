@@ -70,7 +70,7 @@ internal static class D128ArithSub
     // (x - y = x + (-y)). One exponent, opposite signs, coefficients of one word, x not
     // special: the sum of the magnitudes and its carry into x's high word. Everything else
     // goes to d128_subtract_slow_tte.
-    public static d128 d128_subtract_tte(d128 x, d128 y)
+    internal static d128 d128_subtract_tte(d128 x, d128 y)
     {
         long xHi = d128_rawHi64(x);
         if (((xHi ^ d128_rawHi64(y) ^ (1L << 63)) | (xHi << 15) | d128_isSpecialTerm(d128_qExpAndSignBit(x))) == 0)
@@ -85,7 +85,7 @@ internal static class D128ArithSub
     // addSub_slow_tte with y's sign flipped, in a frameless leaf. Everything else goes on to
     // d128_subtract_rest_tte.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static d128 d128_subtract_slow_tte(d128 x, d128 y)
+    internal static d128 d128_subtract_slow_tte(d128 x, d128 y)
     {
         return D128ArithAdd.addSub_slow_tte(x, y, true);
     }
@@ -93,17 +93,17 @@ internal static class D128ArithSub
     // The ties-to-even subtract past its word paths, in one frame: add's shared body
     // addSub_rest_tte with y's sign flipped.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static d128 d128_subtract_rest_tte(d128 x, d128 y)
+    internal static d128 d128_subtract_rest_tte(d128 x, d128 y)
     {
         return D128ArithAdd.addSub_rest_tte(x, y, true);
     }
 
-    public static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd)
+    internal static d128 d128_subtract_rnd(d128 x, d128 y, Round rnd)
     {
         return d128_subtract_rnd_ctxnull(x, y, rnd, null);
     }
 
-    public static d128 d128_subtract_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_subtract_ctx(d128 x, d128 y, context ctx)
     {
         return d128_subtract_rnd_ctxnull(x, y, ctx.round, ctx);
     }
@@ -112,7 +112,7 @@ internal static class D128ArithSub
     // effective subtraction), returns directly unless the difference is zero. A
     // zero difference, and every other case, tail-calls the out-of-line
     // d128_subtract_slow_rnd_ctxnull.
-    public static d128 d128_subtract_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_subtract_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // Add's one-test guard: same sign and exponent field, no coefficient
         // bits in either high word, and x not special (which covers y).

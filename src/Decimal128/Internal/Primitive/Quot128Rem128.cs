@@ -14,12 +14,12 @@ namespace Decimal128.Internal;
 // instance.
 internal readonly struct quot128Rem128
 {
-    public readonly long quotDw0;
-    public readonly long quotDw1;
-    public readonly long remDw0;
-    public readonly long remDw1;
+    internal readonly long quotDw0;
+    internal readonly long quotDw1;
+    internal readonly long remDw0;
+    internal readonly long remDw1;
 
-    public quot128Rem128(long quotDw0, long quotDw1, long remDw0, long remDw1)
+    internal quot128Rem128(long quotDw0, long quotDw1, long remDw0, long remDw1)
     {
         this.quotDw0 = quotDw0;
         this.quotDw1 = quotDw1;

@@ -22,7 +22,7 @@ internal static class Exception754Ops
 {
     /// The bit mask for this exception within an `Int64` flag word.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static long mask(this Exception754 x)
+    internal static long mask(this Exception754 x)
     {
         return 1L << (int)x;
     }

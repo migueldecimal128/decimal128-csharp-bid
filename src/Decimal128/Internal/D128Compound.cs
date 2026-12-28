@@ -17,22 +17,22 @@ internal static class D128Compound
 {
     // --- ladder ---
 
-    public static d128 d128_compound_tte(d128 x, int n)
+    internal static d128 d128_compound_tte(d128 x, int n)
     {
         return d128_compound_rnd_ctxnull(x, n, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_compound_rnd(d128 x, int n, Round rnd)
+    internal static d128 d128_compound_rnd(d128 x, int n, Round rnd)
     {
         return d128_compound_rnd_ctxnull(x, n, rnd, null);
     }
-    public static d128 d128_compound_ctx(d128 x, int n, context ctx)
+    internal static d128 d128_compound_ctx(d128 x, int n, context ctx)
     {
         return d128_compound_rnd_ctxnull(x, n, ctx.round, ctx);
     }
 
     // IEEE 754-2019 Section 9.2 compound(x, n) = (1 + x)^n for x >= -1 and integer n,
     // correctly rounded in every rounding direction.
-    public static d128 d128_compound_rnd_ctxnull(d128 x, int n, Round rounding, context? ctxnull)
+    internal static d128 d128_compound_rnd_ctxnull(d128 x, int n, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {

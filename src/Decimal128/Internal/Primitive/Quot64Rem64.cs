@@ -14,10 +14,10 @@ namespace Decimal128.Internal;
 // Quot128Rem64 for the 64-bit-quotient step.
 internal readonly struct quot64Rem64
 {
-    public readonly long quotDw0;
-    public readonly long remDw0;
+    internal readonly long quotDw0;
+    internal readonly long remDw0;
 
-    public quot64Rem64(long quotDw0, long remDw0)
+    internal quot64Rem64(long quotDw0, long remDw0)
     {
         this.quotDw0 = quotDw0;
         this.remDw0 = remDw0;

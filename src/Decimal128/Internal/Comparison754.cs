@@ -15,10 +15,10 @@ namespace Decimal128.Internal;
 internal static class Comparison754
 {
     // Comparison754 tri-state codes (the wrapper/core boundary value).
-    public const int CMP754_LT = 0;
-    public const int CMP754_EQ = 1;
-    public const int CMP754_GT = 2;
-    public const int CMP754_UNORDERED = 3;
+    internal const int CMP754_LT = 0;
+    internal const int CMP754_EQ = 1;
+    internal const int CMP754_GT = 2;
+    internal const int CMP754_UNORDERED = 3;
 
     internal static int comparison754FromSignum(int signum)
     {

@@ -26,12 +26,12 @@ internal static class D128StripTrailingZeros
     //
     // - Parameter maxToStrip: Upper bound on zeros to remove. Defaults
     //   to 99 which effectively means "strip all available".
-    public static d128 d128_stripTrailingZeros(d128 x, int maxToStrip)
+    internal static d128 d128_stripTrailingZeros(d128 x, int maxToStrip)
     {
         return stripTrailingZerosImpl(x, maxToStrip, null);
     }
 
-    public static d128 d128_stripTrailingZeros_ctx(d128 x, int maxToStrip, context ctx)
+    internal static d128 d128_stripTrailingZeros_ctx(d128 x, int maxToStrip, context ctx)
     {
         return stripTrailingZerosImpl(x, maxToStrip, ctx);
     }

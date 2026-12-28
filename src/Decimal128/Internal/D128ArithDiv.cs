@@ -52,7 +52,7 @@ internal static class D128ArithDiv
     //     2^32, and otherwise by the Moller-Granlund reciprocal (vReciprocal_64_64_mgNewton,
     //     no divide): a 128/64 divide is a software routine on arm64.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static d128 d128_divide_tte(d128 x, d128 y)
+    internal static d128 d128_divide_tte(d128 x, d128 y)
     {
         // Only plain canonical finite operands take the kernel. y needs only the Case A
         // test (decimal128-c-bid 222e15c): with hi49(y) == 0, tested next, its
@@ -422,7 +422,7 @@ internal static class D128ArithDiv
 
     // A caller whose rounding direction is a variable: ties to even takes
     // d128_divide_tte's word paths, every other direction the general body.
-    public static d128 d128_divide_rnd(d128 x, d128 y, Round rnd)
+    internal static d128 d128_divide_rnd(d128 x, d128 y, Round rnd)
     {
         if (rnd == Round.ROUND_TIES_TO_EVEN)
         {
@@ -431,7 +431,7 @@ internal static class D128ArithDiv
         return d128_divide_rnd_ctxnull(x, y, rnd, null);
     }
 
-    public static d128 d128_divide_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_divide_ctx(d128 x, d128 y, context ctx)
     {
         return d128_divide_rnd_ctxnull(x, y, ctx.round, ctx);
     }
@@ -492,17 +492,17 @@ internal static class D128ArithDiv
     // divideInteger never rounds -- `trunc(x/y)` is exact (or NaN/Inf), so there
     // is no `_rnd`/`_tte` rung. `_ctxnull` is the general body; `_ctx` forwards
     // with a flag sink, and the bare form forwards with none. Mirrors remainder.
-    public static d128 d128_divideInteger(d128 x, d128 y)
+    internal static d128 d128_divideInteger(d128 x, d128 y)
     {
         return d128_divideInteger_ctxnull(x, y, null);
     }
 
-    public static d128 d128_divideInteger_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_divideInteger_ctx(d128 x, d128 y, context ctx)
     {
         return d128_divideInteger_ctxnull(x, y, ctx);
     }
 
-    public static d128 d128_divide_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_divide_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -538,17 +538,17 @@ internal static class D128ArithDiv
 
     // Remainder never rounds: |r| < |y| (trunc) or |r| <= |y|/2 (near), exact or NaN.
 
-    public static d128 d128_remainderTrunc(d128 x, d128 y)
+    internal static d128 d128_remainderTrunc(d128 x, d128 y)
     {
         return d128_remainderTrunc_ctxnull(x, y, null);
     }
 
-    public static d128 d128_remainderTrunc_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_remainderTrunc_ctx(d128 x, d128 y, context ctx)
     {
         return d128_remainderTrunc_ctxnull(x, y, ctx);
     }
 
-    public static d128 d128_remainderTrunc_ctxnull(d128 x, d128 y, context? ctxnull)
+    internal static d128 d128_remainderTrunc_ctxnull(d128 x, d128 y, context? ctxnull)
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
@@ -584,17 +584,17 @@ internal static class D128ArithDiv
         return x;
     }
 
-    public static d128 d128_remainderNear(d128 x, d128 y)
+    internal static d128 d128_remainderNear(d128 x, d128 y)
     {
         return d128_remainderNear_ctxnull(x, y, null);
     }
 
-    public static d128 d128_remainderNear_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_remainderNear_ctx(d128 x, d128 y, context ctx)
     {
         return d128_remainderNear_ctxnull(x, y, ctx);
     }
 
-    public static d128 d128_remainderNear_ctxnull(d128 x, d128 y, context? ctxnull)
+    internal static d128 d128_remainderNear_ctxnull(d128 x, d128 y, context? ctxnull)
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.
@@ -630,7 +630,7 @@ internal static class D128ArithDiv
         return x;
     }
 
-    public static d128 d128_divideInteger_ctxnull(d128 x, d128 y, context? ctxnull)
+    internal static d128 d128_divideInteger_ctxnull(d128 x, d128 y, context? ctxnull)
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite set calls this entry again.

@@ -105,7 +105,7 @@ internal static class D128ArithMul
 
     // The ties-to-even multiply without a context: the compact product of the general
     // fast entry (this port's exponent window), then d128_multiply_slow_tte.
-    public static d128 d128_multiply_tte(d128 x, d128 y)
+    internal static d128 d128_multiply_tte(d128 x, d128 y)
     {
         // decimal128-c-bid's shape: the product first, then three tests folded into one
         // branch (both coefficients one word, the product below 2^112, both quanta in
@@ -136,7 +136,7 @@ internal static class D128ArithMul
     // that overflows or reaches the subnormal range) goes to
     // d128_multiply_slow_rnd_ctxnull, which gives the same value there and handles those.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static d128 d128_multiply_slow_tte(d128 x, d128 y)
+    internal static d128 d128_multiply_slow_tte(d128 x, d128 y)
     {
         // Only plain canonical finite operands take the kernel.
         if (!admit(x) || !admit(y))
@@ -240,12 +240,12 @@ internal static class D128ArithMul
         return canonical_tte((long)q0, ((long)exp << 49) | signBit | (long)q1);
     }
 
-    public static d128 d128_multiply_rnd(d128 x, d128 y, Round rnd)
+    internal static d128 d128_multiply_rnd(d128 x, d128 y, Round rnd)
     {
         return d128_multiply_rnd_ctxnull(x, y, rnd, null);
     }
 
-    public static d128 d128_multiply_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_multiply_ctx(d128 x, d128 y, context ctx)
     {
         return d128_multiply_rnd_ctxnull(x, y, ctx.round, ctx);
     }
@@ -254,7 +254,7 @@ internal static class D128ArithMul
     // fast-path window, and the 64*64 product fits in 112 bits (a canonical
     // coefficient): returns directly, no rounding, no flags. Every other case
     // tail-calls the out-of-line d128_multiply_slow_rnd_ctxnull.
-    public static d128 d128_multiply_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_multiply_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         // The window (work order Section 3.2) replaces the exponent-sum range check --
         // with both operands in-window the product exponent is always representable --
@@ -317,17 +317,17 @@ internal static class D128ArithMul
         return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
     }
 
-    public static d128 d128_square_tte(d128 x)
+    internal static d128 d128_square_tte(d128 x)
     {
         return d128_square_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
 
-    public static d128 d128_square_rnd(d128 x, Round rnd)
+    internal static d128 d128_square_rnd(d128 x, Round rnd)
     {
         return d128_square_rnd_ctxnull(x, rnd, null);
     }
 
-    public static d128 d128_square_ctx(d128 x, context ctx)
+    internal static d128 d128_square_ctx(d128 x, context ctx)
     {
         return d128_square_rnd_ctxnull(x, ctx.round, ctx);
     }
@@ -335,7 +335,7 @@ internal static class D128ArithMul
     // Square: x*x. The fast entry carries a square-specialized compact guard (one
     // operand to check; the sign is always non-negative) and tail-calls the
     // multiply slow entry for everything else.
-    public static d128 d128_square_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_square_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         // See d128_multiply_rnd_ctxnull: single-operand window gate — in-window
         // x makes 2·qExp always representable and excludes specials.

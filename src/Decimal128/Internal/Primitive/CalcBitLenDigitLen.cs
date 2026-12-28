@@ -18,7 +18,7 @@ namespace Decimal128.Internal;
 internal static class CalcBitLenDigitLen
 {
     // Bit length of a non-negative Int; calcBitLenInt(0) == 0.
-    public static int calcBitLenInt(int x)
+    internal static int calcBitLenInt(int x)
     {
         verify("", x >= 0);
         return 32 - BitOperations.LeadingZeroCount((uint)x);
@@ -26,7 +26,7 @@ internal static class CalcBitLenDigitLen
 
     // Decimal digit length of a small non-negative scalar (qExp etc.): the same
     // (bitLen * 1233) >> 12 estimate plus one POW10 compare as the 128-bit form.
-    public static int digitLen_int_32(int x)
+    internal static int digitLen_int_32(int x)
     {
         verify("", x >= 0);
         int bitLen = calcBitLenInt(x);
@@ -36,7 +36,7 @@ internal static class CalcBitLenDigitLen
 
     // Digit length of a 64-bit value given its bit length: the (bitLen * 1233) >>
     // 12 estimate plus one unsigned POW10 compare.
-    public static int calcDigitLen64(int bitLen, ulong x)
+    internal static int calcDigitLen64(int bitLen, ulong x)
     {
         int loDigitCount = (bitLen * 1233) >> 12;
         int hiDigitCount = loDigitCount + 1;
@@ -47,7 +47,7 @@ internal static class CalcBitLenDigitLen
         return hiDigitCount;
     }
 
-    public static int bitLen_int_128(long xDw0, long xDw1)
+    internal static int bitLen_int_128(long xDw0, long xDw1)
     {
         if (xDw1 != 0)
         {
@@ -56,12 +56,12 @@ internal static class CalcBitLenDigitLen
         return 64 - BitOperations.LeadingZeroCount((ulong)xDw0);
     }
 
-    public static int digitLen_int_128(long xDw0, long xDw1)
+    internal static int digitLen_int_128(long xDw0, long xDw1)
     {
         return digitLen_int_128_withBitLen(xDw0, xDw1, bitLen_int_128(xDw0, xDw1));
     }
 
-    public static int digitLen_int_128_withBitLen(long xDw0, long xDw1, int bitLen)
+    internal static int digitLen_int_128_withBitLen(long xDw0, long xDw1, int bitLen)
     {
         int loDigitCount = (bitLen * 1233) >> 12;
         int hiDigitCount = loDigitCount + 1;
@@ -72,7 +72,7 @@ internal static class CalcBitLenDigitLen
         return hiDigitCount;
     }
 
-    public static int bitLen_int_256(long xDw0, long xDw1, long xDw2, long xDw3)
+    internal static int bitLen_int_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         if ((xDw2 | xDw3) != 0)
         {
@@ -89,7 +89,7 @@ internal static class CalcBitLenDigitLen
         return 64 - BitOperations.LeadingZeroCount((ulong)xDw0);
     }
 
-    public static int digitLen_int_256(long xDw0, long xDw1, long xDw2, long xDw3)
+    internal static int digitLen_int_256(long xDw0, long xDw1, long xDw2, long xDw3)
     {
         if ((xDw2 | xDw3) != 0)
         {
@@ -98,7 +98,7 @@ internal static class CalcBitLenDigitLen
         return digitLen_int_128_withBitLen(xDw0, xDw1, bitLen_int_128(xDw0, xDw1));
     }
 
-    public static int digitLen_int_256_withBitLen(long xDw0, long xDw1, long xDw2, long xDw3, int bitLen)
+    internal static int digitLen_int_256_withBitLen(long xDw0, long xDw1, long xDw2, long xDw3, int bitLen)
     {
         if (bitLen <= 128)
         {
@@ -116,7 +116,7 @@ internal static class CalcBitLenDigitLen
         return loDigitCount + 1;
     }
 
-    public static bool less(U256 x, U256 y)
+    internal static bool less(U256 x, U256 y)
     {
         int ch = cmp_int_128x128(x.dw2, x.dw3, y.dw2, y.dw3);
         if (ch != 0)

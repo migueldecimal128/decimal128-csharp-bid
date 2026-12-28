@@ -30,7 +30,7 @@ internal enum Residue : int
 internal static class ResidueClassify
 {
     // Debug spelling of a residue value.
-    public static string residueName(Residue residue)
+    internal static string residueName(Residue residue)
     {
         if (residue == Residue.EXACT)
         {
@@ -58,7 +58,7 @@ internal static class ResidueClassify
 
     // Residue of a single discarded decimal digit: 0 -> EXACT, 1-4 -> LT_HALF, 5
     // -> HALF, 6-9 -> GT_HALF.
-    public static Residue residueFromDecimalDigit(int digit)
+    internal static Residue residueFromDecimalDigit(int digit)
     {
         verify("", digit < 10);
         return (Residue)((digitResidueMap >> (digit << 1)) & 3);
@@ -68,12 +68,12 @@ internal static class ResidueClassify
     // classify in place and return Quot*Residue directly (the D17 shape). The
     // _pow10 forms look up the 10^pow10 divisor; the _divisor forms take an
     // arbitrary divisor (also used by Core's general-division residue).
-    public static Residue residueFromRemainderPow10_64(long remainder, int pow10)
+    internal static Residue residueFromRemainderPow10_64(long remainder, int pow10)
     {
         return residueFromRemainderDivisor_64(remainder, PrimitiveTables.pow10_128_dw0(pow10));
     }
 
-    public static Residue residueFromRemainderDivisor_64(long remainder, long divisor)
+    internal static Residue residueFromRemainderDivisor_64(long remainder, long divisor)
     {
         if (ushr_64_64(remainder, 63) == 0)
         {
@@ -91,13 +91,13 @@ internal static class ResidueClassify
     }
 
     // Residue of a 128-bit remainder against 10^pow10.
-    public static Residue residueFromRemainderPow10_128(long remDw0, long remDw1, int pow10)
+    internal static Residue residueFromRemainderPow10_128(long remDw0, long remDw1, int pow10)
     {
         verify("", pow10 >= 0 && pow10 <= 38);
         return residueFromRemainderDivisor_128(remDw0, remDw1, PrimitiveTables.pow10_128_dw0(pow10), PrimitiveTables.pow10_128_dw1(pow10));
     }
 
-    public static Residue residueFromRemainderDivisor_128(long remDw0, long remDw1, long divDw0, long divDw1)
+    internal static Residue residueFromRemainderDivisor_128(long remDw0, long remDw1, long divDw0, long divDw1)
     {
         if ((remDw1 >> 63) == 0)
         {

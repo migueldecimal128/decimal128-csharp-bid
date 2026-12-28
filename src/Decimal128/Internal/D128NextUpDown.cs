@@ -29,7 +29,7 @@ internal static class D128NextUpDown
 {
     // The largest finite magnitude, (10^34 - 1) * 10^6111, with the given sign
     // (also finalize's overflow saturation value).
-    public static d128 maxFiniteMagnitude(bool sign)
+    internal static d128 maxFiniteMagnitude(bool sign)
     {
         U128 c = sub_128_128x128(pow10_128_dw0(34), pow10_128_dw1(34), 1, 0);
         return d128.decimalFNZ_128(sign, 6111, c.dw0, c.dw1);
@@ -37,7 +37,7 @@ internal static class D128NextUpDown
 
     // The smallest finite (subnormal) magnitude, 1 * 10^-6176, with the given
     // sign.
-    public static d128 minFiniteMagnitude(bool sign)
+    internal static d128 minFiniteMagnitude(bool sign)
     {
         return d128.decimalFNZ_64x64(sign, -6176, 1, 0);
     }
@@ -51,7 +51,7 @@ internal static class D128NextUpDown
     // - A quiet NaN is returned unchanged.
     // - A signaling NaN is quieted; under a context, `invalidOperation`
     //   is signaled. Under Quiet (`ctx == nil`), no flag is raised.
-    public static d128 d128_nextUp_ctxnull(d128 x, context? ctxnull)
+    internal static d128 d128_nextUp_ctxnull(d128 x, context? ctxnull)
     {
         return nextUpOrDown_ctxnull(x, true, ctxnull);
     }
@@ -65,7 +65,7 @@ internal static class D128NextUpDown
     // - A quiet NaN is returned unchanged.
     // - A signaling NaN is quieted; under a context, `invalidOperation`
     //   is signaled. Under Quiet (`ctx == nil`), no flag is raised.
-    public static d128 d128_nextDown_ctxnull(d128 x, context? ctxnull)
+    internal static d128 d128_nextDown_ctxnull(d128 x, context? ctxnull)
     {
         return nextUpOrDown_ctxnull(x, false, ctxnull);
     }

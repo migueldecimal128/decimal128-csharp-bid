@@ -27,7 +27,7 @@ internal static class U256DivMG
 {
     // M&G 256/128 division for the D128 divide: x > 2^128, y > 2^64,
     // quotient <= 2^128 (divide contract). One reciprocal build + two DIV3BY2 steps.
-    public static quot128Rem128 div_256_128_q128r128_mg(U256 x, U128 y)
+    internal static quot128Rem128 div_256_128_q128r128_mg(U256 x, U128 y)
     {
         verify("", y.dw1 != 0);
         int shift = BitOperations.LeadingZeroCount((ulong)y.dw1); // 0..63
@@ -92,7 +92,7 @@ internal static class U256DivMG
     // divide path's <=128-bit `div_256_128_q128r128_mg`). Schoolbook over the 5-limb
     // dividend / 2-limb divisor: the top two limbs give the 2^192 digit
     // (qh in {0,1}, normalized-divisor property), then one DIV3BY2 per lower limb.
-    public static quot256Rem128 div_256_128_q256r128_mg(U256 x, U128 y)
+    internal static quot256Rem128 div_256_128_q256r128_mg(U256 x, U128 y)
     {
         verify("", y.dw1 != 0);
         int shift = BitOperations.LeadingZeroCount((ulong)y.dw1);

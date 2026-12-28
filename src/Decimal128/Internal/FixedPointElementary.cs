@@ -154,11 +154,11 @@ internal static class FixedPointElementary
     /// digit of a finite x.</summary>
     private readonly struct FixedOperand
     {
-        public readonly bool neg;
-        public readonly UInt128 c;
-        public readonly int q, sci;
+        internal readonly bool neg;
+        internal readonly UInt128 c;
+        internal readonly int q, sci;
 
-        public FixedOperand(d128 x)
+        internal FixedOperand(d128 x)
         {
             neg = d128.d128_signFlag(x);
             c = d128.d128_u128(x).Value;

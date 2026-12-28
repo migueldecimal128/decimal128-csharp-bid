@@ -34,7 +34,7 @@ internal static class U256Div
     }
 
     // Returns `(x / y, x % y)`.
-    public static quot256Rem128 u256DivRem128(U256 x, U128 y)
+    internal static quot256Rem128 u256DivRem128(U256 x, U128 y)
     {
         if (y.dw1 == 0) // y < 2^64
         {
@@ -53,7 +53,7 @@ internal static class U256Div
         return div_256_128_q256r128_mg(x, y);
     }
 
-    public static quot128Rem128 u256DivRem_128(U256 x, U128 y)
+    internal static quot128Rem128 u256DivRem_128(U256 x, U128 y)
     {
         // The D128 divide path (quotient <= 128 bits by contract) routes a one-word
         // divisor through the 192/64 primitive (D54) and its class-N case
@@ -78,7 +78,7 @@ internal static class U256Div
 
     // x / y with the residue of the discarded remainder (128-bit divisor; the
     // quotient fits in 128 bits). The divider behind D128 divide.
-    public static quot128Residue u256DivResidue_128(U256 x, U128 y)
+    internal static quot128Residue u256DivResidue_128(U256 x, U128 y)
     {
         quot128Rem128 qr = u256DivRem_128(x, y);
         Residue res = residueFromRemainderDivisor_128(qr.remDw0, qr.remDw1, y.dw0, y.dw1);

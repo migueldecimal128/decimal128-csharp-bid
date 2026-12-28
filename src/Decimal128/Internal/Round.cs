@@ -50,7 +50,7 @@ internal static class RoundOps
     // Whether a truncated magnitude rounds up under this direction, given the
     // result sign, the parity of the retained low digit, and the discarded
     // residue.
-    public static bool needsRoundUp(Round rounding, bool sign, bool isOdd, Residue residue)
+    internal static bool needsRoundUp(Round rounding, bool sign, bool isOdd, Residue residue)
     {
         verify("", rounding != Round.ROUND_05_UP);
         return ulpBias(forMagnitude(rounding, sign), isOdd, residue) != 0;
@@ -100,7 +100,7 @@ internal static class RoundOps
     //   Negative sign (indices 8..13): swap of 3 and 4 (high 32 bits)
     //
     // - Parameter sign: `true` if the operand is negative, `false` if positive.
-    public static Round forMagnitude(Round roundingCode, bool sign)
+    internal static Round forMagnitude(Round roundingCode, bool sign)
     {
         const long magnitudeMap = 0x0053421000543210L;
         int index = ((sign) ? 8 : 0) | (int)roundingCode;
@@ -147,7 +147,7 @@ internal static class RoundOps
     //     table = 0x321033
     //
     // Lookup is `(table >> (code * 4 + signBit)) & 1`.
-    public static bool roundingOverflowsToInfinity(Round rounding, bool sign)
+    internal static bool roundingOverflowsToInfinity(Round rounding, bool sign)
     {
         verify("", rounding != Round.ROUND_05_UP);
         const int table = 0x321033;
@@ -194,7 +194,7 @@ internal static class RoundOps
     //     table = 0x012333
     //
     // Lookup is `(table >> (code * 4 + signBit)) & 1`.
-    public static bool roundingUnderflowsToZero(Round rounding, bool sign)
+    internal static bool roundingUnderflowsToZero(Round rounding, bool sign)
     {
         verify("", rounding != Round.ROUND_05_UP);
         const int table = 0x12333;

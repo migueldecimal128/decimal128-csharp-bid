@@ -19,13 +19,13 @@ namespace Decimal128.Internal;
 internal static class MulPow10
 {
     // Returns the low 128 bits of `x * 10^pow10` (wrapping).
-    public static U128 mulPow10_128_128(long xDw0, long xDw1, int pow10)
+    internal static U128 mulPow10_128_128(long xDw0, long xDw1, int pow10)
     {
         return mul_128_128x128(xDw0, xDw1, pow10_128_dw0(pow10), pow10_128_dw1(pow10));
     }
 
     // Returns `x * 10^pow10` as a U256, trapping where the result must fit.
-    public static U256 mulPow10_256_128(long xDw0, long xDw1, int pow10)
+    internal static U256 mulPow10_256_128(long xDw0, long xDw1, int pow10)
     {
         if (pow10 <= 38)
         {
@@ -37,7 +37,7 @@ internal static class MulPow10
     }
 
     // Returns `x * 10^pow10`, trapping where the result must fit.
-    public static U256 mulPow10_256_256(long xDw0, long xDw1, long xDw2, long xDw3, int pow10)
+    internal static U256 mulPow10_256_256(long xDw0, long xDw1, long xDw2, long xDw3, int pow10)
     {
         if (pow10 <= 0)
         {
@@ -82,7 +82,7 @@ internal static class MulPow10
     // Returns `x * 10^pow10 + addend`, interleaving the limb products with
     // the addend's carry chain. Preconditions: pow10 in [0, 19], result
     // fits 77 digits.
-    public static U256 fusedMulPow10Add_256_256x64(U256 x, int pow10, ulong addend)
+    internal static U256 fusedMulPow10Add_256_256x64(U256 x, int pow10, ulong addend)
     {
         demand("fusedMulPow10Add: pow10 outside [0, 19]", pow10 >= 0 && pow10 <= 19);
         demand("overflows 77 digits", x.digitLen() + pow10 <= 77);

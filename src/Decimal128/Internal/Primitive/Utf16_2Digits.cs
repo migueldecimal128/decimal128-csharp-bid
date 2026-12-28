@@ -34,7 +34,7 @@ internal static class Utf16_2Digits
 
     // The two UTF-16 digits of n < 100, as one uint (the tens in the low half).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static uint utf16_2Digits(uint n)
+    internal static uint utf16_2Digits(uint n)
     {
         verify("", n < 100);
         return Unsafe.Add(ref MemoryMarshal.GetReference(UTF16_2_DIGIT_TABLE), (nint)n);
@@ -42,7 +42,7 @@ internal static class Utf16_2Digits
 
     // The four UTF-16 digits of n < 10^4, as one ulong (the first in the low quarter).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static ulong utf16_4Digits(uint n)
+    internal static ulong utf16_4Digits(uint n)
     {
         verify("", n < 10000);
         uint hi = n / 100;
@@ -52,13 +52,13 @@ internal static class Utf16_2Digits
     // Unchecked stores into a char span: every caller writes inside the room its
     // buffer was given (D128Print.FORMAT_INTO_ROOM).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void storeChars2(ref char p, int at, uint w)
+    internal static void storeChars2(ref char p, int at, uint w)
     {
         Unsafe.WriteUnaligned(ref Unsafe.As<char, byte>(ref Unsafe.Add(ref p, at)), w);
     }
 
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void storeChars4(ref char p, int at, ulong w)
+    internal static void storeChars4(ref char p, int at, ulong w)
     {
         Unsafe.WriteUnaligned(ref Unsafe.As<char, byte>(ref Unsafe.Add(ref p, at)), w);
     }
@@ -67,7 +67,7 @@ internal static class Utf16_2Digits
     // p[end - count .. end - 1], right to left: eight digits per divide by 10^8, then
     // four, two and one.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    public static void renderU64(ref char p, int end, ulong v, int count)
+    internal static void renderU64(ref char p, int end, ulong v, int count)
     {
         while (count >= 8)
         {
@@ -105,7 +105,7 @@ internal static class Utf16_2Digits
     // Writes exactly `count` digits of the 128-bit value (lo, hi) to p[end - count ..
     // end - 1]: eight digits at a time by schoolbook division by 10^8 while the high
     // word is nonzero, then renderU64 on the low word.
-    public static void renderU128(ref char p, int end, long lo, long hi, int count)
+    internal static void renderU128(ref char p, int end, long lo, long hi, int count)
     {
         const ulong mask32 = 0xFFFF_FFFFUL;
         ulong h = (ulong)hi, l = (ulong)lo;

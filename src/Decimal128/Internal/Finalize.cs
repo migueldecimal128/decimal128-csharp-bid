@@ -25,7 +25,7 @@ namespace Decimal128.Internal;
 internal static class Finalize
 {
 
-    public static d128 finalize_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
+    internal static d128 finalize_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
     {
         // Fast path: EXACT residue and already in valid decimal128 range.
         if (residueIn == Residue.EXACT)
@@ -57,7 +57,7 @@ internal static class Finalize
     //
     // Because the contract is narrowed and provable, this skips the general
     // finalizer's underflow/subnormal diversion and full digit-length scan.
-    public static d128 finalizeAddSubFnz_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
+    internal static d128 finalizeAddSubFnz_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
     {
         verify("", qExpIn >= -6176);
         verify("", cmp_int_128x128_pow10(coeffIn.dw0, coeffIn.dw1, 35) < 0);
@@ -95,7 +95,7 @@ internal static class Finalize
     // case is a round-up that rolls 10^34-1 over the decade at the max exponent.
     // (Add passes LT_HALF; subtract passes the borrow-inverted residue. The subtract
     // caller pre-screens out coeff == 10^33, whose borrow would need the guard digit.)
-    public static d128 finalizeSwampedFnz_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
+    internal static d128 finalizeSwampedFnz_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
     {
         verify("", qExpIn >= -6176 && qExpIn <= 6111);
         verify("", !isZero_bool_128(coeffIn.dw0, coeffIn.dw1));
@@ -129,7 +129,7 @@ internal static class Finalize
         return z;
     }
 
-    public static d128 finalize_128_quiet(bool sign, int qExpIn, U128 coeffIn, Residue residueIn)
+    internal static d128 finalize_128_quiet(bool sign, int qExpIn, U128 coeffIn, Residue residueIn)
     {
         if (residueIn == Residue.EXACT)
         {
@@ -203,7 +203,7 @@ internal static class Finalize
     // given sign, or the largest finite magnitude when the rounding direction does
     // not overflow to infinity. Signals overflow and inexact when ctxnull is
     // non-nil.
-    public static d128 finalizeOverflow_ctxnull(bool sign, Round rounding, context? ctxnull)
+    internal static d128 finalizeOverflow_ctxnull(bool sign, Round rounding, context? ctxnull)
     {
         d128 z;
         if (roundingOverflowsToInfinity(rounding, sign))
@@ -263,7 +263,7 @@ internal static class Finalize
         return finalizeSubnormal_ctxnull(sign, qr.quotDw0, qr.quotDw1, totalResidue, rounding, ctxnull);
     }
 
-    public static d128 finalizeUnderflowFullySwamped(bool sign, Round rounding, context? ctxnull)
+    internal static d128 finalizeUnderflowFullySwamped(bool sign, Round rounding, context? ctxnull)
     {
         d128 z;
         if (roundingUnderflowsToZero(rounding, sign))
@@ -369,7 +369,7 @@ internal static class Finalize
 
     // Whether (qExp, coeff) is already a canonical decimal128: coeff < 10^34 and
     // qExp in range.
-    public static bool isCanonical34_128(int qExp, U128 coeff)
+    internal static bool isCanonical34_128(int qExp, U128 coeff)
     {
         return isLt_pow10_34_bool_128(coeff.dw0, coeff.dw1) && qExp >= -6176 && qExp <= 6111;
     }
@@ -385,7 +385,7 @@ internal static class Finalize
 
     // Finalizes a 256-bit wide product (multiply, fma): the 128-bit finalizer when
     // the high half is zero, else the full-width path.
-    public static d128 finalize_256_ctxnull(bool sign, int qExpIn, U256 u256In, Residue residueIn, Round rounding, context? ctxnull)
+    internal static d128 finalize_256_ctxnull(bool sign, int qExpIn, U256 u256In, Residue residueIn, Round rounding, context? ctxnull)
     {
         if (isZero_bool_128(u256In.dw2, u256In.dw3))
         {

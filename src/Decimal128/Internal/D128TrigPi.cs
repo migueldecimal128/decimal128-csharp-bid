@@ -160,57 +160,57 @@ internal static class D128TrigPi
 
     // --- sinPi ---
 
-    public static d128 d128_sinPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_sinPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return trigPi(TrigPi.TRIG_SIN_PI, x, rounding, ctxnull);
     }
-    public static d128 d128_sinPi_tte(d128 x)
+    internal static d128 d128_sinPi_tte(d128 x)
     {
         return trigPi(TrigPi.TRIG_SIN_PI, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_sinPi_rnd(d128 x, Round rnd)
+    internal static d128 d128_sinPi_rnd(d128 x, Round rnd)
     {
         return trigPi(TrigPi.TRIG_SIN_PI, x, rnd, null);
     }
-    public static d128 d128_sinPi_ctx(d128 x, context ctx)
+    internal static d128 d128_sinPi_ctx(d128 x, context ctx)
     {
         return trigPi(TrigPi.TRIG_SIN_PI, x, ctx.round, ctx);
     }
 
     // --- cosPi ---
 
-    public static d128 d128_cosPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_cosPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return trigPi(TrigPi.TRIG_COS_PI, x, rounding, ctxnull);
     }
-    public static d128 d128_cosPi_tte(d128 x)
+    internal static d128 d128_cosPi_tte(d128 x)
     {
         return trigPi(TrigPi.TRIG_COS_PI, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_cosPi_rnd(d128 x, Round rnd)
+    internal static d128 d128_cosPi_rnd(d128 x, Round rnd)
     {
         return trigPi(TrigPi.TRIG_COS_PI, x, rnd, null);
     }
-    public static d128 d128_cosPi_ctx(d128 x, context ctx)
+    internal static d128 d128_cosPi_ctx(d128 x, context ctx)
     {
         return trigPi(TrigPi.TRIG_COS_PI, x, ctx.round, ctx);
     }
 
     // --- tanPi ---
 
-    public static d128 d128_tanPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_tanPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         return trigPi(TrigPi.TRIG_TAN_PI, x, rounding, ctxnull);
     }
-    public static d128 d128_tanPi_tte(d128 x)
+    internal static d128 d128_tanPi_tte(d128 x)
     {
         return trigPi(TrigPi.TRIG_TAN_PI, x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_tanPi_rnd(d128 x, Round rnd)
+    internal static d128 d128_tanPi_rnd(d128 x, Round rnd)
     {
         return trigPi(TrigPi.TRIG_TAN_PI, x, rnd, null);
     }
-    public static d128 d128_tanPi_ctx(d128 x, context ctx)
+    internal static d128 d128_tanPi_ctx(d128 x, context ctx)
     {
         return trigPi(TrigPi.TRIG_TAN_PI, x, ctx.round, ctx);
     }

@@ -14,11 +14,11 @@ namespace Decimal128.Internal;
 // instance (fill-in, PrimitiveLayer.md Section 6.4).
 internal readonly struct quot128Rem64
 {
-    public readonly long quotDw0;
-    public readonly long quotDw1;
-    public readonly long remDw0;
+    internal readonly long quotDw0;
+    internal readonly long quotDw1;
+    internal readonly long remDw0;
 
-    public quot128Rem64(long quotDw0, long quotDw1, long remDw0)
+    internal quot128Rem64(long quotDw0, long quotDw1, long remDw0)
     {
         this.quotDw0 = quotDw0;
         this.quotDw1 = quotDw1;

@@ -20,55 +20,55 @@ namespace Decimal128.Internal;
 internal static class D128MinMax
 {
     // Op encoding (matches the sibling ports).
-    public const int maxMask = 1;
-    public const int magMask = 2;
-    public const int numMask = 4;
+    internal const int maxMask = 1;
+    internal const int magMask = 2;
+    internal const int numMask = 4;
 
-    public const int minOp       = 0;
-    public const int maxOp       = maxMask;
-    public const int minMagOp    = magMask;
-    public const int maxMagOp    = maxMask | magMask;
-    public const int minNumOp    = numMask;
-    public const int maxNumOp    = maxMask | numMask;
-    public const int minMagNumOp = magMask | numMask;
-    public const int maxMagNumOp = maxMask | magMask | numMask;
+    internal const int minOp       = 0;
+    internal const int maxOp       = maxMask;
+    internal const int minMagOp    = magMask;
+    internal const int maxMagOp    = maxMask | magMask;
+    internal const int minNumOp    = numMask;
+    internal const int maxNumOp    = maxMask | numMask;
+    internal const int minMagNumOp = magMask | numMask;
+    internal const int maxMagNumOp = maxMask | magMask | numMask;
 
-    public static d128 d128_minimum(d128 x, d128 y)
+    internal static d128 d128_minimum(d128 x, d128 y)
     {
         return minMaxImpl(x, y, minOp);
     }
 
-    public static d128 d128_maximum(d128 x, d128 y)
+    internal static d128 d128_maximum(d128 x, d128 y)
     {
         return minMaxImpl(x, y, maxOp);
     }
 
-    public static d128 d128_minimumNumber(d128 x, d128 y)
+    internal static d128 d128_minimumNumber(d128 x, d128 y)
     {
         return minMaxImpl(x, y, minNumOp);
     }
 
-    public static d128 d128_maximumNumber(d128 x, d128 y)
+    internal static d128 d128_maximumNumber(d128 x, d128 y)
     {
         return minMaxImpl(x, y, maxNumOp);
     }
 
-    public static d128 d128_minimumMagnitude(d128 x, d128 y)
+    internal static d128 d128_minimumMagnitude(d128 x, d128 y)
     {
         return minMaxImpl(x, y, minMagOp);
     }
 
-    public static d128 d128_maximumMagnitude(d128 x, d128 y)
+    internal static d128 d128_maximumMagnitude(d128 x, d128 y)
     {
         return minMaxImpl(x, y, maxMagOp);
     }
 
-    public static d128 d128_minimumMagnitudeNumber(d128 x, d128 y)
+    internal static d128 d128_minimumMagnitudeNumber(d128 x, d128 y)
     {
         return minMaxImpl(x, y, minMagNumOp);
     }
 
-    public static d128 d128_maximumMagnitudeNumber(d128 x, d128 y)
+    internal static d128 d128_maximumMagnitudeNumber(d128 x, d128 y)
     {
         return minMaxImpl(x, y, maxMagNumOp);
     }

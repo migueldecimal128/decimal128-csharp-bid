@@ -30,22 +30,22 @@ internal static class D128LogP1ExpM1
 
     // --- logp1 / log2p1 / log10p1 ladders ---
 
-    public static d128 d128_logp1_tte(d128 x)
+    internal static d128 d128_logp1_tte(d128 x)
     {
         return d128_logp1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_logp1_rnd(d128 x, Round rnd)
+    internal static d128 d128_logp1_rnd(d128 x, Round rnd)
     {
         return d128_logp1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_logp1_ctx(d128 x, context ctx)
+    internal static d128 d128_logp1_ctx(d128 x, context ctx)
     {
         return d128_logp1_rnd_ctxnull(x, ctx.round, ctx);
     }
     // IEEE 754-2019 Section 9.2 logp1(x) = ln(1 + x), computed in fixed point or else in
     // multiple precision, with one final rounding: accurate for x near 0, where ln(1 + x) composed in
     // decimal128 loses digits. Correctly rounded in every rounding direction.
-    public static d128 d128_logp1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_logp1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -57,19 +57,19 @@ internal static class D128LogP1ExpM1
         return logP1Dispatch(x, LOGP1_BASE_E, rounding, ctxnull);
     }
 
-    public static d128 d128_log2p1_tte(d128 x)
+    internal static d128 d128_log2p1_tte(d128 x)
     {
         return d128_log2p1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_log2p1_rnd(d128 x, Round rnd)
+    internal static d128 d128_log2p1_rnd(d128 x, Round rnd)
     {
         return d128_log2p1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_log2p1_ctx(d128 x, context ctx)
+    internal static d128 d128_log2p1_ctx(d128 x, context ctx)
     {
         return d128_log2p1_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_log2p1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_log2p1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -81,19 +81,19 @@ internal static class D128LogP1ExpM1
         return logP1Dispatch(x, LOGP1_BASE_2, rounding, ctxnull);
     }
 
-    public static d128 d128_log10p1_tte(d128 x)
+    internal static d128 d128_log10p1_tte(d128 x)
     {
         return d128_log10p1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_log10p1_rnd(d128 x, Round rnd)
+    internal static d128 d128_log10p1_rnd(d128 x, Round rnd)
     {
         return d128_log10p1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_log10p1_ctx(d128 x, context ctx)
+    internal static d128 d128_log10p1_ctx(d128 x, context ctx)
     {
         return d128_log10p1_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_log10p1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_log10p1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -107,19 +107,19 @@ internal static class D128LogP1ExpM1
 
     // --- expm1 / exp2m1 / exp10m1 ladders ---
 
-    public static d128 d128_expm1_tte(d128 x)
+    internal static d128 d128_expm1_tte(d128 x)
     {
         return d128_expm1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_expm1_rnd(d128 x, Round rnd)
+    internal static d128 d128_expm1_rnd(d128 x, Round rnd)
     {
         return d128_expm1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_expm1_ctx(d128 x, context ctx)
+    internal static d128 d128_expm1_ctx(d128 x, context ctx)
     {
         return d128_expm1_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_expm1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_expm1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -146,19 +146,19 @@ internal static class D128LogP1ExpM1
         return expM1NonFinite(x, ctxnull);
     }
 
-    public static d128 d128_exp2m1_tte(d128 x)
+    internal static d128 d128_exp2m1_tte(d128 x)
     {
         return d128_exp2m1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_exp2m1_rnd(d128 x, Round rnd)
+    internal static d128 d128_exp2m1_rnd(d128 x, Round rnd)
     {
         return d128_exp2m1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_exp2m1_ctx(d128 x, context ctx)
+    internal static d128 d128_exp2m1_ctx(d128 x, context ctx)
     {
         return d128_exp2m1_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_exp2m1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_exp2m1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -185,19 +185,19 @@ internal static class D128LogP1ExpM1
         return expM1NonFinite(x, ctxnull);
     }
 
-    public static d128 d128_exp10m1_tte(d128 x)
+    internal static d128 d128_exp10m1_tte(d128 x)
     {
         return d128_exp10m1_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_exp10m1_rnd(d128 x, Round rnd)
+    internal static d128 d128_exp10m1_rnd(d128 x, Round rnd)
     {
         return d128_exp10m1_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_exp10m1_ctx(d128 x, context ctx)
+    internal static d128 d128_exp10m1_ctx(d128 x, context ctx)
     {
         return d128_exp10m1_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_exp10m1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_exp10m1_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {

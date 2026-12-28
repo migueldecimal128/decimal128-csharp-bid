@@ -19,22 +19,22 @@ internal static class D128Log
 {
     // --- log ladder ---
 
-    public static d128 d128_log_tte(d128 x)
+    internal static d128 d128_log_tte(d128 x)
     {
         return d128_log_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_log_rnd(d128 x, Round rnd)
+    internal static d128 d128_log_rnd(d128 x, Round rnd)
     {
         return d128_log_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_log_ctx(d128 x, context ctx)
+    internal static d128 d128_log_ctx(d128 x, context ctx)
     {
         return d128_log_rnd_ctxnull(x, ctx.round, ctx);
     }
     // IEEE 754-2019 Section 9.2 log(x), the natural logarithm, computed in fixed point or
     // else in multiple precision, and rounded once: correctly rounded in every rounding
     // direction.
-    public static d128 d128_log_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_log_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -48,20 +48,20 @@ internal static class D128Log
 
     // --- log2 ladder ---
 
-    public static d128 d128_log2_tte(d128 x)
+    internal static d128 d128_log2_tte(d128 x)
     {
         return d128_log2_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_log2_rnd(d128 x, Round rnd)
+    internal static d128 d128_log2_rnd(d128 x, Round rnd)
     {
         return d128_log2_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_log2_ctx(d128 x, context ctx)
+    internal static d128 d128_log2_ctx(d128 x, context ctx)
     {
         return d128_log2_rnd_ctxnull(x, ctx.round, ctx);
     }
     // IEEE 754-2019 Section 9.2 log2(x), correctly rounded: exact (k) for x = 2^k.
-    public static d128 d128_log2_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_log2_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -75,19 +75,19 @@ internal static class D128Log
 
     // --- log10 ladder ---
 
-    public static d128 d128_log10_tte(d128 x)
+    internal static d128 d128_log10_tte(d128 x)
     {
         return d128_log10_rnd_ctxnull(x, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_log10_rnd(d128 x, Round rnd)
+    internal static d128 d128_log10_rnd(d128 x, Round rnd)
     {
         return d128_log10_rnd_ctxnull(x, rnd, null);
     }
-    public static d128 d128_log10_ctx(d128 x, context ctx)
+    internal static d128 d128_log10_ctx(d128 x, context ctx)
     {
         return d128_log10_rnd_ctxnull(x, ctx.round, ctx);
     }
-    public static d128 d128_log10_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
+    internal static d128 d128_log10_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {

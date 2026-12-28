@@ -20,7 +20,7 @@ internal static class U256DivRem64
     // Returns `(x / y0, x % y0)` -- the simple-division unit
     // (PrimitiveLayer.md D3, Section 4.4), full 256/64 quotient and 64-bit
     // remainder, divisor nonzero.
-    public static quot256Rem64 divRem_q256r64_256x64(long xDw0, long xDw1, long xDw2, long xDw3, long y0)
+    internal static quot256Rem64 divRem_q256r64_256x64(long xDw0, long xDw1, long xDw2, long xDw3, long y0)
     {
         ulong d = (ulong)y0;
         U256 x = new U256(xDw0, xDw1, xDw2, xDw3);
@@ -70,7 +70,7 @@ internal static class U256DivRem64
     // Module-internal (not Core-facing), so Core reaches 256/64 only through the
     // canonical dispatcher. Precondition: 33-64-bit divisor (`y >> 32 != 0`), so
     // the normalization shift <= 31 and the top normalized limb `u4 < dn`.
-    public static quot256Rem64 divRem256by64(long xDw0, long xDw1, long xDw2, long xDw3, long y)
+    internal static quot256Rem64 divRem256by64(long xDw0, long xDw1, long xDw2, long xDw3, long y)
     {
         ulong x0 = (ulong)xDw0;
         ulong x1 = (ulong)xDw1;

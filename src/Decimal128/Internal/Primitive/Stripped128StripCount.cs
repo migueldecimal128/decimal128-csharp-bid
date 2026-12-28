@@ -15,11 +15,11 @@ namespace Decimal128.Internal;
 // verified escape analysis, with measured fallback to fill-in.
 internal readonly struct stripped128StripCount
 {
-    public readonly long strippedDw0;
-    public readonly long strippedDw1;
-    public readonly long stripCount;
+    internal readonly long strippedDw0;
+    internal readonly long strippedDw1;
+    internal readonly long stripCount;
 
-    public stripped128StripCount(long strippedDw0, long strippedDw1, long stripCount)
+    internal stripped128StripCount(long strippedDw0, long strippedDw1, long stripCount)
     {
         this.strippedDw0 = strippedDw0;
         this.strippedDw1 = strippedDw1;

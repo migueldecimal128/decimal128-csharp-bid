@@ -15,7 +15,7 @@ internal static class DivMagic
     // Divides by 10 via a fixed-reciprocal multiply (the barrettStep pattern with a
     // hardcoded constant), returning quotient and the residue of the single
     // discarded digit.
-    public static quot128Residue div1e1_q128res_128_magic(long xDw0, long xDw1)
+    internal static quot128Residue div1e1_q128res_128_magic(long xDw0, long xDw1)
     {
         U128 magic = U128.u128FromU64(0xCCCC_CCCC_CCCC_CCCDUL, 0xCCCC_CCCC_CCCC_CCCCUL);
         int shift = 3;

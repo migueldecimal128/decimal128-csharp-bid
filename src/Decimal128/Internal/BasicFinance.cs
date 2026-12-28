@@ -21,13 +21,13 @@ namespace Decimal128.Internal;
 // One row in an amortization schedule (Core form; four `d128` plus an `int`).
 internal readonly struct amortizationRow
 {
-    public readonly int period;
-    public readonly d128 payment;
-    public readonly d128 interest;
-    public readonly d128 principalPaid;
-    public readonly d128 balance;
+    internal readonly int period;
+    internal readonly d128 payment;
+    internal readonly d128 interest;
+    internal readonly d128 principalPaid;
+    internal readonly d128 balance;
 
-    public amortizationRow(int period, d128 payment, d128 interest, d128 principalPaid, d128 balance)
+    internal amortizationRow(int period, d128 payment, d128 interest, d128 principalPaid, d128 balance)
     {
         this.period = period;
         this.payment = payment;
@@ -46,19 +46,19 @@ internal static class BasicFinance
     // --- Simple & compound interest ---
 
     // Simple interest earned over `periods` periods: principal * rate * periods.
-    public static d128 d128_simpleInterest_tte(d128 principal, d128 rate, d128 periods)
+    internal static d128 d128_simpleInterest_tte(d128 principal, d128 rate, d128 periods)
     {
         return d128_multiply_tte(d128_multiply_tte(principal, rate), periods);
     }
 
     // Future value with compound interest: principal * (1 + rate)^numPeriods.
-    public static d128 d128_compoundInterest_tte(d128 principal, d128 rate, int numPeriods)
+    internal static d128 d128_compoundInterest_tte(d128 principal, d128 rate, int numPeriods)
     {
         return d128_multiply_tte(principal, d128_compound_tte(rate, numPeriods));
     }
 
     // Effective annual rate: (1 + nominalRate / timesPerYear)^timesPerYear - 1.
-    public static d128 d128_effectiveAnnualRate_tte(d128 nominalRate, int timesPerYear)
+    internal static d128 d128_effectiveAnnualRate_tte(d128 nominalRate, int timesPerYear)
     {
         d128 perPeriod = d128_divide_tte(nominalRate, d128.d128_fromInt64(timesPerYear));
         return d128_subtract_tte(d128_compound_tte(perPeriod, timesPerYear), FIN_ONE);
@@ -68,7 +68,7 @@ internal static class BasicFinance
 
     // Fixed-rate mortgage / annuity payment: PV * r * (1+r)^n / ((1+r)^n - 1).
     // r = 0 -> PV / n (interest-free loan).
-    public static d128 d128_mortgagePayment_tte(d128 principal, d128 periodicRate, int numPayments)
+    internal static d128 d128_mortgagePayment_tte(d128 principal, d128 periodicRate, int numPayments)
     {
         if (d128.d128_isZER(periodicRate))
         {
@@ -83,7 +83,7 @@ internal static class BasicFinance
     // Full amortization schedule -- one `AmortizationRow` per payment period. The
     // final balance is clamped to exactly zero when its magnitude is below half a
     // cent (fixed-payment rounding artifact).
-    public static amortizationRow[] d128_amortizationSchedule_tte(d128 principal, d128 periodicRate, int numPayments)
+    internal static amortizationRow[] d128_amortizationSchedule_tte(d128 principal, d128 periodicRate, int numPayments)
     {
         demand("amortizationSchedule: numPayments exceeds 100000", numPayments <= 100000);
         d128 payment = d128_mortgagePayment_tte(principal, periodicRate, numPayments);
@@ -108,7 +108,7 @@ internal static class BasicFinance
     // --- Annuity present / future value ---
 
     // Present value of an ordinary annuity: PMT * (1 - (1+r)^-n) / r. r = 0 -> PMT * n.
-    public static d128 d128_presentValueAnnuity_tte(d128 payment, d128 periodicRate, int numPeriods)
+    internal static d128 d128_presentValueAnnuity_tte(d128 payment, d128 periodicRate, int numPeriods)
     {
         if (d128.d128_isZER(periodicRate))
         {
@@ -120,7 +120,7 @@ internal static class BasicFinance
     }
 
     // Future value of an ordinary annuity: PMT * ((1+r)^n - 1) / r. r = 0 -> PMT * n.
-    public static d128 d128_futureValueAnnuity_tte(d128 payment, d128 periodicRate, int numPeriods)
+    internal static d128 d128_futureValueAnnuity_tte(d128 payment, d128 periodicRate, int numPeriods)
     {
         if (d128.d128_isZER(periodicRate))
         {
@@ -133,19 +133,19 @@ internal static class BasicFinance
     // --- Single cash-flow helpers ---
 
     // Present value of a single future cash flow: FV / (1+r)^n.
-    public static d128 d128_presentValue_tte(d128 futureValue, d128 rate, int numPeriods)
+    internal static d128 d128_presentValue_tte(d128 futureValue, d128 rate, int numPeriods)
     {
         return d128_divide_tte(futureValue, d128_compound_tte(rate, numPeriods));
     }
 
     // Future value of a single present cash flow: PV * (1+r)^n.
-    public static d128 d128_futureValue_tte(d128 presentValue, d128 rate, int numPeriods)
+    internal static d128 d128_futureValue_tte(d128 presentValue, d128 rate, int numPeriods)
     {
         return d128_multiply_tte(presentValue, d128_compound_tte(rate, numPeriods));
     }
 
     // Compound annual growth rate: (FV/PV)^(1/n) - 1. PV and FV must be positive.
-    public static d128 d128_cagr_tte(d128 presentValue, d128 futureValue, int numPeriods)
+    internal static d128 d128_cagr_tte(d128 presentValue, d128 futureValue, int numPeriods)
     {
         verify("cagr: presentValue must be positive", d128_isGreater(presentValue, FIN_ZERO));
         verify("cagr: futureValue must be positive", d128_isGreater(futureValue, FIN_ZERO));
@@ -157,7 +157,7 @@ internal static class BasicFinance
 
     // Net present value of `cashFlows` discounted at `rate`. `cashFlows[0]` is the
     // immediate (t = 0, undiscounted) flow. NPV = sum CF_t / (1+rate)^t.
-    public static d128 d128_npv_tte(d128 rate, d128[] cashFlows)
+    internal static d128 d128_npv_tte(d128 rate, d128[] cashFlows)
     {
         d128 result = FIN_ZERO;
         int t = 0;
@@ -173,7 +173,7 @@ internal static class BasicFinance
     // Internal rate of return -- the rate making NPV(cashFlows) = 0, via
     // Newton-Raphson with the analytic derivative. Returns NaN if the derivative
     // vanishes or it fails to converge within `maxIter`. Needs >= 2 cash flows.
-    public static d128 d128_irr_tte(d128[] cashFlows, d128 guess, d128 tolerance, int maxIter)
+    internal static d128 d128_irr_tte(d128[] cashFlows, d128 guess, d128 tolerance, int maxIter)
     {
         verify("irr: need at least 2 cash flows", cashFlows.Length >= 2);
         d128 rate = guess;
@@ -217,7 +217,7 @@ internal static class BasicFinance
     // Modified IRR -- positive flows reinvested at `reinvestRate`, negative flows
     // discounted at `financeRate`: (FV_pos / |PV_neg|)^(1/(n-1)) - 1. Needs at
     // least one negative cash flow.
-    public static d128 d128_mirr_tte(d128[] cashFlows, d128 financeRate, d128 reinvestRate)
+    internal static d128 d128_mirr_tte(d128[] cashFlows, d128 financeRate, d128 reinvestRate)
     {
         int n = cashFlows.Length;
         d128 pvNeg = FIN_ZERO;

@@ -33,10 +33,10 @@ namespace Decimal128.Internal;
 
 internal struct d128ParseResult
 {
-    public ParseStatus status;
-    public d128 value;
+    internal ParseStatus status;
+    internal d128 value;
 
-    public d128ParseResult(ParseStatus status, d128 value)
+    internal d128ParseResult(ParseStatus status, d128 value)
     {
         this.status = status;
         this.value = value;
@@ -45,13 +45,13 @@ internal struct d128ParseResult
 
 internal struct finiteParseResult
 {
-    public ParseStatus status;
-    public bool sign;
-    public int qExp;
-    public U128 coeff;
-    public Residue residue;
+    internal ParseStatus status;
+    internal bool sign;
+    internal int qExp;
+    internal U128 coeff;
+    internal Residue residue;
 
-    public finiteParseResult(ParseStatus status, bool sign, int qExp, U128 coeff, Residue residue)
+    internal finiteParseResult(ParseStatus status, bool sign, int qExp, U128 coeff, Residue residue)
     {
         this.status = status;
         this.sign = sign;
@@ -82,7 +82,7 @@ internal static class D128Parse
 
     // Parse a `D128`, observing parse flags on `ctx` when non-nil. `ctx == nil`
     // means a quiet parse. Returns `nil` on syntactic failure.
-    public static (d128, bool) d128_parse_ctxnull(string s, context? ctxnull)
+    internal static (d128, bool) d128_parse_ctxnull(string s, context? ctxnull)
     {
         txt t = new txt(s);
         d128ParseResult r = parseDec34_ctxnull(ref t, ctxnull);
@@ -97,19 +97,19 @@ internal static class D128Parse
 
     // Parse a `D128` using the default decimal128 context (tiesToEven, no flag
     // sink). Returns `nil` on syntactic failure.
-    public static (d128, bool) d128_parse(string s)
+    internal static (d128, bool) d128_parse(string s)
     {
         return d128_parse_ctxnull(s, null);
     }
 
     // Parse a `D128`, observing flags raised during parsing on `ctx`.
-    public static (d128, bool) d128_parse_ctx(string s, context ctx)
+    internal static (d128, bool) d128_parse_ctx(string s, context ctx)
     {
         return d128_parse_ctxnull(s, ctx);
     }
 
     // Parse, or return a quiet NaN on failure ("best effort", never `nil`).
-    public static d128 d128_parseOrNaN(string s)
+    internal static d128 d128_parseOrNaN(string s)
     {
         var (d, ok) = d128_parse(s);
         return ok ? d : d128.D128_QNAN0;
@@ -120,13 +120,13 @@ internal static class D128Parse
         private readonly string s;
         private int pos;
 
-        public txt(string str)
+        internal txt(string str)
         {
             s = str;
             pos = 0;
         }
 
-        public byte nextChar()
+        internal byte nextChar()
         {
             if (pos < s.Length)
             {
@@ -137,7 +137,7 @@ internal static class D128Parse
             return 0;
         }
 
-        public byte nextCharLowercase()
+        internal byte nextCharLowercase()
         {
             if (pos < s.Length)
             {

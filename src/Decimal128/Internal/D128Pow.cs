@@ -28,15 +28,15 @@ internal static class D128Pow
 
     // --- ladder ---
 
-    public static d128 d128_pow_tte(d128 x, d128 y)
+    internal static d128 d128_pow_tte(d128 x, d128 y)
     {
         return d128_pow_rnd_ctxnull(x, y, Round.ROUND_TIES_TO_EVEN, null);
     }
-    public static d128 d128_pow_rnd(d128 x, d128 y, Round rnd)
+    internal static d128 d128_pow_rnd(d128 x, d128 y, Round rnd)
     {
         return d128_pow_rnd_ctxnull(x, y, rnd, null);
     }
-    public static d128 d128_pow_ctx(d128 x, d128 y, context ctx)
+    internal static d128 d128_pow_ctx(d128 x, d128 y, context ctx)
     {
         return d128_pow_rnd_ctxnull(x, y, ctx.round, ctx);
     }
@@ -45,7 +45,7 @@ internal static class D128Pow
     // delegates to pown (or, beyond 32 bits, to powHugeIntegerY); the finite-nonzero core
     // is correctly rounded in every rounding direction, and an exact result takes the
     // GDAS preferred exponent floor(y * Q(x)).
-    public static d128 d128_pow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
+    internal static d128 d128_pow_rnd_ctxnull(d128 x, d128 y, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
@@ -207,7 +207,7 @@ internal static class D128Pow
     // --- integrality predicates ---
 
     /// True iff x is an exact integer (a finite value with no fractional part).
-    public static bool d128_isExactIntegral(d128 x)
+    internal static bool d128_isExactIntegral(d128 x)
     {
         if (!d128_isFIN(x))
         {
@@ -233,7 +233,7 @@ internal static class D128Pow
     }
 
     /// True iff x is an odd integer. The caller guarantees x is an exact integer.
-    public static bool d128_isOddIntegral(d128 x)
+    internal static bool d128_isOddIntegral(d128 x)
     {
         int q = d128_qExp(x);
         if (q > 0)

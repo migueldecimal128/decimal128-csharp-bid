@@ -19,12 +19,12 @@ namespace Decimal128.Internal;
 // fields.
 internal readonly struct hashKey
 {
-    public readonly long coeffDw0; // coefficient bits 63..0; zero for zero, infinities and NaN
-    public readonly long coeffDw1; // coefficient bits 112..64; zero for zero, infinities and NaN
-    public readonly int exp;       // exponent of the stripped coefficient; zero for zero, infinities and NaN
-    public readonly int tag;       // one of HASHKEY_POS .. HASHKEY_NAN
+    internal readonly long coeffDw0; // coefficient bits 63..0; zero for zero, infinities and NaN
+    internal readonly long coeffDw1; // coefficient bits 112..64; zero for zero, infinities and NaN
+    internal readonly int exp;       // exponent of the stripped coefficient; zero for zero, infinities and NaN
+    internal readonly int tag;       // one of HASHKEY_POS .. HASHKEY_NAN
 
-    public hashKey(long coeffDw0, long coeffDw1, int exp, int tag)
+    internal hashKey(long coeffDw0, long coeffDw1, int exp, int tag)
     {
         this.coeffDw0 = coeffDw0;
         this.coeffDw1 = coeffDw1;
@@ -38,11 +38,11 @@ internal static class D128HashKey
     // Tags of a hashKey: the kind and the sign in one field. A finite tag is the
     // sign bit, so it is HASHKEY_POS or HASHKEY_NEG; an infinity's tag is
     // HASHKEY_POS_INF plus the sign bit.
-    public const int HASHKEY_POS = 0;     // a positive finite value, or any zero
-    public const int HASHKEY_NEG = 1;     // a negative non-zero finite value
-    public const int HASHKEY_POS_INF = 2; // +inf
-    public const int HASHKEY_NEG_INF = 3; // -inf
-    public const int HASHKEY_NAN = 4;     // a NaN, quiet or signaling, of either sign
+    internal const int HASHKEY_POS = 0;     // a positive finite value, or any zero
+    internal const int HASHKEY_NEG = 1;     // a negative non-zero finite value
+    internal const int HASHKEY_POS_INF = 2; // +inf
+    internal const int HASHKEY_NEG_INF = 3; // -inf
+    internal const int HASHKEY_NAN = 4;     // a NaN, quiet or signaling, of either sign
 
     // 5^-1 mod 2^64: n * INV5_64 mod 2^64 maps the multiples of 5 below 2^64 onto
     // [0, MAX_QUOT5_64] and nothing else there.
@@ -65,7 +65,7 @@ internal static class D128HashKey
     // out of lo + hi is 2^64 again; it is a multiple of 10 iff lo is even and that
     // sum is a multiple of 5. A multiple of 10 is stripped by
     // `u64StripAllTrailingZeroDigits` (one word) or `strip_s128sc_128` (two words).
-    public static hashKey d128_hashKey(d128 x)
+    internal static hashKey d128_hashKey(d128 x)
     {
         // The operand is canonicalized at entry, so a non-canonical finite encoding
         // (an oversized coefficient) has the key of zero, as it compares equal to zero
@@ -162,7 +162,7 @@ internal static class D128HashKey
     // `d128_isEqual(x, y)`, and one hash for every NaN. It is a fixed function of
     // the value: the four fields of `d128_hashKey(x)` mixed by the murmur3 64-bit
     // finalizer, the same function as decimal128-c's `d128_hash64`.
-    public static ulong d128_hash64(d128 x)
+    internal static ulong d128_hash64(d128 x)
     {
         hashKey k = d128_hashKey(x);
         ulong expTag = ((ulong)(uint)k.exp << 32) | (uint)k.tag;
