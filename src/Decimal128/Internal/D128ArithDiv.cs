@@ -455,7 +455,7 @@ internal static class D128ArithDiv
             }
         }
         bool resultSign = d128_signFlag(x) != d128_signFlag(y);
-        if (bothFinite(x, y))
+        if (d128_bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
             {
@@ -561,7 +561,7 @@ internal static class D128ArithDiv
                 return d128_remainderTrunc_ctxnull(x, y, ctxnull);
             }
         }
-        if (bothFinite(x, y))
+        if (d128_bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
             {
@@ -607,7 +607,7 @@ internal static class D128ArithDiv
                 return d128_remainderNear_ctxnull(x, y, ctxnull);
             }
         }
-        if (bothFinite(x, y))
+        if (d128_bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
             {
@@ -643,7 +643,7 @@ internal static class D128ArithDiv
                 return d128_divideInteger_ctxnull(x, y, ctxnull);
             }
         }
-        if (bothFinite(x, y))
+        if (d128_bothFinite(x, y))
         {
             if (d128_isNotZER(x) && d128_isNotZER(y))
             {

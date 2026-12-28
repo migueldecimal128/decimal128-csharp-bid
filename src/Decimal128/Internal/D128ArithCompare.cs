@@ -616,7 +616,7 @@ internal static class D128ArithCompare
 
     private static int compareFinFin(d128 x, d128 y)
     {
-        verify("", bothFinite(x, y));
+        verify("", d128_bothFinite(x, y));
         if (d128_isZERGivenFiniteCanonical(x))
         {
             if (d128_isZERGivenFiniteCanonical(y))

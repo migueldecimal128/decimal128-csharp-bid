@@ -166,7 +166,7 @@ internal static class D128MinMax
     private static int compareNumericSigned(d128 x, d128 y)
     {
         verify("", !d128.d128_isNAN(x) && !d128.d128_isNAN(y));
-        if (d128.bothFinite(x, y))
+        if (d128.d128_bothFinite(x, y))
         {
             if (d128.d128_isZER(x) && d128.d128_isZER(y))
             {

@@ -366,7 +366,7 @@ internal readonly struct d128
             cmp_int_128x128_pow10(x.bidLo64, x.bidHi64 & ((1L << 46) - 1L), 33) < 0;
     }
 
-    public static bool bothFinite(d128 x, d128 y)
+    public static bool d128_bothFinite(d128 x, d128 y)
     {
         return d128_isFIN(x) && d128_isFIN(y);
     }

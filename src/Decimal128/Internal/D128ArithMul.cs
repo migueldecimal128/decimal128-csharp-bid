@@ -68,7 +68,7 @@ internal static class D128ArithMul
     {
         x = d128_canonicalized(x);
         y = d128_canonicalized(y);
-        if (bothFinite(x, y))
+        if (d128_bothFinite(x, y))
         {
             return mulFiniteCanonical_rnd_ctxnull(x, y, rounding, ctxnull);
         }
@@ -299,7 +299,7 @@ internal static class D128ArithMul
         // and the per-operand magnitude fold (hi49 < 2^48 => coefficient < 2^112 < 10^34
         // => canonical) route the non-canonical and non-finite traffic to cold handlers,
         // so the wide-product line runs on proven finite canonical operands: no
-        // d128_canonicalized calls, no bothFinite test, and no 256-bit product computed
+        // d128_canonicalized calls, no d128_bothFinite test, and no 256-bit product computed
         // for operands that turn out to be specials. x == y (square) makes both gate
         // terms test one operand.
         long xSae = d128_qExpAndSignBit(x);
