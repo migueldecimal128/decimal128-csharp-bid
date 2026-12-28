@@ -274,18 +274,18 @@ internal static class DivPow10RecipMul256
         bool pLoGeM = U256AddSub.cmp_int_256x256(pLo.dw0, pLo.dw1, pLo.dw2, pLo.dw3, m0, m1, m2, m3) >= 0;
         bool sticky = stickyAlfa || highFrac || pLoGeM;
 
-        Residue res = Residue.EXACT;
+        Residue res = Residue.RESIDUE_EXACT;
         if (roundBit && sticky)
         {
-            res = Residue.GT_HALF;
+            res = Residue.RESIDUE_GT_HALF;
         }
         else if (roundBit)
         {
-            res = Residue.HALF;
+            res = Residue.RESIDUE_HALF;
         }
         else if (sticky)
         {
-            res = Residue.LT_HALF;
+            res = Residue.RESIDUE_LT_HALF;
         }
         return new quot128Residue(q.dw0, q.dw1, res);
     }

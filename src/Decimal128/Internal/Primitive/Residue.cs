@@ -24,10 +24,10 @@ namespace Decimal128.Internal;
 
 internal enum Residue : int
 {
-    EXACT   = 0, // 0b00
-    LT_HALF = 1, // 0b01
-    HALF    = 2, // 0b10
-    GT_HALF = 3  // 0b11
+    RESIDUE_EXACT   = 0, // 0b00
+    RESIDUE_LT_HALF = 1, // 0b01
+    RESIDUE_HALF    = 2, // 0b10
+    RESIDUE_GT_HALF = 3  // 0b11
 }
 
 internal static class ResidueClassify
@@ -35,19 +35,19 @@ internal static class ResidueClassify
     // Debug spelling of a residue value.
     internal static string residueName(Residue residue)
     {
-        if (residue == Residue.EXACT)
+        if (residue == Residue.RESIDUE_EXACT)
         {
             return "EXACT";
         }
-        else if (residue == Residue.LT_HALF)
+        else if (residue == Residue.RESIDUE_LT_HALF)
         {
             return "LT_HALF";
         }
-        else if (residue == Residue.HALF)
+        else if (residue == Residue.RESIDUE_HALF)
         {
             return "HALF";
         }
-        else if (residue == Residue.GT_HALF)
+        else if (residue == Residue.RESIDUE_GT_HALF)
         {
             return "GT_HALF";
         }
@@ -82,7 +82,7 @@ internal static class ResidueClassify
         {
             if (remainder == 0)
             {
-                return Residue.EXACT;
+                return Residue.RESIDUE_EXACT;
             }
             long doubled = (long)((ulong)remainder << 1);
             int c = ucmp_int_64x64(doubled, divisor);
@@ -90,7 +90,7 @@ internal static class ResidueClassify
             int eq = (c == 0) ? 1 : 0;
             return (Residue)((ge << 1) | (1 ^ eq));
         }
-        return Residue.GT_HALF;
+        return Residue.RESIDUE_GT_HALF;
     }
 
     // Residue of a 128-bit remainder against 10^pow10.
@@ -106,7 +106,7 @@ internal static class ResidueClassify
         {
             if (isZero_bool_128(remDw0, remDw1))
             {
-                return Residue.EXACT;
+                return Residue.RESIDUE_EXACT;
             }
             U128 doubled = shl_128_128(remDw0, remDw1, 1);
             int c = cmp_int_128x128(doubled.dw0, doubled.dw1, divDw0, divDw1);
@@ -114,6 +114,6 @@ internal static class ResidueClassify
             int eq = (c == 0) ? 1 : 0;
             return (Residue)((ge << 1) | (1 ^ eq));
         }
-        return Residue.GT_HALF;
+        return Residue.RESIDUE_GT_HALF;
     }
 }

@@ -55,23 +55,23 @@ public class GoldenLogExpTests
         var f = new flags();
         if ((fr & 0x01) != 0)
         {
-            f.set(Exception754.INVALID_OPERATION);
+            f.set(Exception754.EXC754_INVALID_OPERATION);
         }
         if ((fr & 0x04) != 0)
         {
-            f.set(Exception754.DIVISION_BY_ZERO);
+            f.set(Exception754.EXC754_DIVISION_BY_ZERO);
         }
         if ((fr & 0x08) != 0)
         {
-            f.set(Exception754.OVERFLOW);
+            f.set(Exception754.EXC754_OVERFLOW);
         }
         if ((fr & 0x10) != 0)
         {
-            f.set(Exception754.UNDERFLOW);
+            f.set(Exception754.EXC754_UNDERFLOW);
         }
         if ((fr & 0x20) != 0)
         {
-            f.set(Exception754.INEXACT);
+            f.set(Exception754.EXC754_INEXACT);
         }
         return (int)f.raw();
     }

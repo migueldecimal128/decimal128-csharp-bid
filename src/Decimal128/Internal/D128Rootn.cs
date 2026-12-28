@@ -59,7 +59,7 @@ internal static class D128Rootn
         }
         if (n == 0)
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);
         }
         bool xSign = d128.d128_signFlag(x);
         bool nIsOdd = (n & 1) != 0;
@@ -80,7 +80,7 @@ internal static class D128Rootn
             // Finite non-zero.
             if (xSign && !nIsOdd)
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);   // even root of a negative
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);   // even root of a negative
             }
             return rootnFNZ(x, n, rounding, ctxnull);
         }
@@ -96,7 +96,7 @@ internal static class D128Rootn
         }
         if (xSign)
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);   // -inf, even n
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_ROOTN_BAD_ARGS, d128.D128_QNAN0);   // -inf, even n
         }
         return (n < 0) ? d128.d128_zero(false, 0) : d128.D128_POS_INFINITY;        // +inf
     }

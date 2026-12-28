@@ -26,10 +26,10 @@ public class DivPow10RecipMul128Tests
     {
         if (r.Sign == 0)
         {
-            return Residue.EXACT;
+            return Residue.RESIDUE_EXACT;
         }
         int c = r.CompareTo((tenK >> 1));   // exact: tenK is even for k >= 1
-        return c < 0 ? Residue.LT_HALF : (c == 0 ? Residue.HALF : Residue.GT_HALF);
+        return c < 0 ? Residue.RESIDUE_LT_HALF : (c == 0 ? Residue.RESIDUE_HALF : Residue.RESIDUE_GT_HALF);
     }
 
     private static void check(BigInteger x, int k, string label)

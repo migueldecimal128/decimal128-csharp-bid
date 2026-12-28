@@ -230,7 +230,7 @@ internal static class D128Hypot
             int k = 34 - (sa - qa);
             Span<ulong> t = stackalloc ulong[4];
             timesPow10(t, a, k);
-            return hypotResult(new UInt128(t[1], t[0]), qa - k, Residue.LT_HALF, rounding, ctxnull);
+            return hypotResult(new UInt128(t[1], t[0]), qa - k, Residue.RESIDUE_LT_HALF, rounding, ctxnull);
         }
         // Both as whole numbers of 10^e, below 10^54, with at least 36 digits in the larger.
         int low = (qa < qb) ? qa : qb, e = low;
@@ -268,7 +268,7 @@ internal static class D128Hypot
                 z = q10;
                 e++;
             }
-            return hypotResult(z, e, Residue.EXACT, rounding, ctxnull);
+            return hypotResult(z, e, Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
         ulong sticky = exact ? 0UL : 1UL;
         for (; drop > 0; drop -= 18)
@@ -282,7 +282,7 @@ internal static class D128Hypot
             sticky |= rem;
             e += (drop < 18) ? drop : 18;
         }
-        return hypotResult(new UInt128(r[1], r[0]), e, (sticky != 0) ? Residue.LT_HALF : Residue.EXACT, rounding,
+        return hypotResult(new UInt128(r[1], r[0]), e, (sticky != 0) ? Residue.RESIDUE_LT_HALF : Residue.RESIDUE_EXACT, rounding,
                            ctxnull);
     }
 }

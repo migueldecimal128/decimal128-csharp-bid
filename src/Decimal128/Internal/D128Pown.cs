@@ -263,7 +263,7 @@ internal static class D128Pown
         // keptExponent is within a few million of zero: |exponent| <= 6177 + 33 and count <=
         // EXACT_POWER_MAX_BITS; finalize overflows or underflows it as needed.
         result = finalize_128_ctxnull(negative, (int)keptExponent, U128.u128FromU64(kept[0], kept[1]),
-                                               Residue.LT_HALF, rounding, ctxnull);
+                                               Residue.RESIDUE_LT_HALF, rounding, ctxnull);
         return true;
     }
 
@@ -336,9 +336,9 @@ internal static class D128Pown
         }
         UnpackedDecimal dx = unpackedFromD128(x);
         UnroundedResult r = multiPrecisionPown128(dx, n);
-        if (r.value.kind == UnpackedKind.Infinity)
+        if (r.value.kind == UnpackedKind.UNPACKED_INFINITY)
         {
-            if (dx.kind == UnpackedKind.Finite)
+            if (dx.kind == UnpackedKind.UNPACKED_FINITE)
             {
                 return ctxSignalDivByZero_ctxnull(ctxnull, r.value.negative); // 0^(n<0)
             }

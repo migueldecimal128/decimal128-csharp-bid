@@ -212,7 +212,7 @@ internal static class D128ArithSub
         {
             U128 prod = mulPow10_128_128(sCoeff.dw0, sCoeff.dw1, -gap);
             U128 diff = sub_128_128x128(mCoeff.dw0, mCoeff.dw1, prod.dw0, prod.dw1);
-            return finalize_128_ctxnull(zSign, mQ, diff, Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(zSign, mQ, diff, Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
         verify("", mDigitLen <= 34);
         int headroom = 34 - mDigitLen;
@@ -230,7 +230,7 @@ internal static class D128ArithSub
             {
                 return d128Pack(zSign, sQ, diff.dw0, diff.dw1);
             }
-            return finalize_128_ctxnull(zSign, sQ, diff, Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(zSign, sQ, diff, Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
 
         // Fully/Borderline swamped fast path at 34-digit scale.
@@ -256,7 +256,7 @@ internal static class D128ArithSub
             }
             if (cmp_int_128x128_pow10(mScaled.dw0, mScaled.dw1, 33) != 0) // not 10^33
             {
-                Residue raw = Residue.LT_HALF;
+                Residue raw = Residue.RESIDUE_LT_HALF;
                 if (!(shiftS34 >= 35 || shiftS34 > sDigitLen))
                 {
                     raw = residueFromDecadeWithDigitLen_128(sCoeff.dw0, sCoeff.dw1, sDigitLen);
@@ -282,13 +282,13 @@ internal static class D128ArithSub
         if (shiftSRight > sDigitLen)
         {
             U128 borrowed = sub_128_128x128(zCoeff.dw0, zCoeff.dw1, 1, 0);
-            return finalizeAddSubFnz_128_ctxnull(zSign, qAlign, borrowed, residueSubtractionInverse(Residue.LT_HALF), rounding, ctxnull);
+            return finalizeAddSubFnz_128_ctxnull(zSign, qAlign, borrowed, residueSubtractionInverse(Residue.RESIDUE_LT_HALF), rounding, ctxnull);
         }
         quot128Residue qr = div_128_pow10_checked_q128res(sCoeff, shiftSRight);
         Residue rawResidue = qr.residue;
         zCoeff = sub_128_128x128(zCoeff.dw0, zCoeff.dw1, qr.quotDw0, qr.quotDw1);
-        Residue res = Residue.EXACT;
-        if (rawResidue != Residue.EXACT)
+        Residue res = Residue.RESIDUE_EXACT;
+        if (rawResidue != Residue.RESIDUE_EXACT)
         {
             res = residueSubtractionInverse(rawResidue);
             zCoeff = sub_128_128x128(zCoeff.dw0, zCoeff.dw1, 1, 0);

@@ -59,7 +59,7 @@ internal static class D128Hyperbolic
             if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH)
                 || ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH) && neg))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
             if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH)
             {
@@ -76,7 +76,7 @@ internal static class D128Hyperbolic
             }
             if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH)
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
             return d128.d128_zero(neg, 0);
         }
@@ -98,7 +98,7 @@ internal static class D128Hyperbolic
             }
             if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH) ? !below : (below || neg))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
         }
         if (q + n <= -20) // 1 + x^2/2, or x and a term in x^3

@@ -18,13 +18,13 @@ public class U128Div10Tests
     private record TC(string name, BigInteger n, Residue expectedResidue);
 
     private static readonly TC[] TCS = {
-            new TC("zero", BigInteger.Zero, Residue.EXACT),
-            new TC("small_exact", new BigInteger(100), Residue.EXACT),
-            new TC("small_ltHalf", new BigInteger(102), Residue.LT_HALF),
-            new TC("small_half", new BigInteger(105), Residue.HALF),
-            new TC("small_gtHalf", new BigInteger(107), Residue.GT_HALF),
-            new TC("uint64_boundary", U64_MAX, Residue.HALF),
-            new TC("uint128_max", U128_MAX, Residue.HALF),
+            new TC("zero", BigInteger.Zero, Residue.RESIDUE_EXACT),
+            new TC("small_exact", new BigInteger(100), Residue.RESIDUE_EXACT),
+            new TC("small_ltHalf", new BigInteger(102), Residue.RESIDUE_LT_HALF),
+            new TC("small_half", new BigInteger(105), Residue.RESIDUE_HALF),
+            new TC("small_gtHalf", new BigInteger(107), Residue.RESIDUE_GT_HALF),
+            new TC("uint64_boundary", U64_MAX, Residue.RESIDUE_HALF),
+            new TC("uint128_max", U128_MAX, Residue.RESIDUE_HALF),
     };
 
     [Fact]

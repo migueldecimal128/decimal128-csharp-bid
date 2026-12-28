@@ -74,7 +74,7 @@ internal static class D128TrigPi
         }
         if (d128.d128_isInfinite(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
         }
         bool xneg = d128.d128_signFlag(x);
         UInt128 c = d128.d128_u128(x).Value;

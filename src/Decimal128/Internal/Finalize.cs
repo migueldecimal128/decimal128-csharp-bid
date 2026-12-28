@@ -31,7 +31,7 @@ internal static class Finalize
     internal static d128 finalize_128_ctxnull(bool sign, int qExpIn, U128 coeffIn, Residue residueIn, Round rounding, context? ctxnull)
     {
         // Fast path: EXACT residue and already in valid decimal128 range.
-        if (residueIn == Residue.EXACT)
+        if (residueIn == Residue.RESIDUE_EXACT)
         {
             if (isCanonical34_128(qExpIn, coeffIn))
             {
@@ -103,7 +103,7 @@ internal static class Finalize
         verify("", qExpIn >= -6176 && qExpIn <= 6111);
         verify("", !isZero_bool_128(coeffIn.dw0, coeffIn.dw1));
         verify("", cmp_int_128x128_pow10(coeffIn.dw0, coeffIn.dw1, 34) < 0);
-        verify("", residueIn != Residue.EXACT);
+        verify("", residueIn != Residue.RESIDUE_EXACT);
         long coeff0 = coeffIn.dw0;
         long coeff1 = coeffIn.dw1;
         int qExp = qExpIn;
@@ -134,7 +134,7 @@ internal static class Finalize
 
     internal static d128 finalize_128_quiet(bool sign, int qExpIn, U128 coeffIn, Residue residueIn)
     {
-        if (residueIn == Residue.EXACT)
+        if (residueIn == Residue.RESIDUE_EXACT)
         {
             if (isCanonical34_128(qExpIn, coeffIn))
             {
@@ -183,7 +183,7 @@ internal static class Finalize
         verify("", qExp <= 6111);
         d128 z;
         bool isOdd = false;
-        if (residue != Residue.EXACT && needsRoundUp(rounding, sign, isOdd, residue))
+        if (residue != Residue.RESIDUE_EXACT && needsRoundUp(rounding, sign, isOdd, residue))
         {
             if (qExp < -6176)
             {
@@ -195,7 +195,7 @@ internal static class Finalize
         {
             z = d128.d128_zero(sign, qExp);
         }
-        if (residue != Residue.EXACT && ctxnull != null)
+        if (residue != Residue.RESIDUE_EXACT && ctxnull != null)
         {
             return context.ctxSignalInexact_ctxnull(ctxnull, z);
         }
@@ -310,7 +310,7 @@ internal static class Finalize
         long coeffT1 = coeffDw1;
         int qExpT = -6176;
         bool isOdd = (coeffT0 & 1) != 0;
-        if (residue != Residue.EXACT && needsRoundUp(rounding, sign, isOdd, residue))
+        if (residue != Residue.RESIDUE_EXACT && needsRoundUp(rounding, sign, isOdd, residue))
         {
             U128 rounded = add_128_128x128(coeffT0, coeffT1, 1, 0);
             coeffT0 = rounded.dw0;
@@ -324,7 +324,7 @@ internal static class Finalize
             }
         }
         d128 z = d128.decimalFNZ_64x64(sign, qExpT, coeffT0, coeffT1);
-        if (residue != Residue.EXACT && ctxnull != null)
+        if (residue != Residue.RESIDUE_EXACT && ctxnull != null)
         {
             return context.ctxSignalInexactUnderflow_ctxnull(ctxnull, z);
         }
@@ -337,7 +337,7 @@ internal static class Finalize
         long coeff0 = coeffDw0;
         long coeff1 = coeffDw1;
         verify("", digitLen_int_128(coeff0, coeff1) <= 34);
-        bool applyRounding = totalResidue != Residue.EXACT;
+        bool applyRounding = totalResidue != Residue.RESIDUE_EXACT;
         bool isOdd = (coeff0 & 1) != 0;
         if (applyRounding && needsRoundUp(rounding, sign, isOdd, totalResidue))
         {
@@ -417,7 +417,7 @@ internal static class Finalize
     private static d128 finalizeZero_quiet(bool sign, int qExp, Residue residue)
     {
         verify("", qExp <= 6111);
-        if (residue != Residue.GT_HALF)
+        if (residue != Residue.RESIDUE_GT_HALF)
         {
             return d128.d128_zero(sign, qExp);
         }

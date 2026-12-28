@@ -116,7 +116,7 @@ internal static class D128InverseTrig
         {
             z -= 1;
         }
-        return finalize_128_ctxnull(neg, e, new U128(z), exactQ ? Residue.GT_HALF : Residue.LT_HALF, rounding, ctxnull);
+        return finalize_128_ctxnull(neg, e, new U128(z), exactQ ? Residue.RESIDUE_GT_HALF : Residue.RESIDUE_LT_HALF, rounding, ctxnull);
     }
 
     /// <summary>The angle of the point ((-1)^left xc 10^xq, yc 10^yq), both nonzero and finite,
@@ -250,7 +250,7 @@ internal static class D128InverseTrig
         }
         if (d128.d128_isInfinite(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
         }
         bool neg = d128.d128_signFlag(x);
         if (d128.d128_isZero(x))
@@ -268,7 +268,7 @@ internal static class D128InverseTrig
         {
             if ((sci > 1) || (q > 0) || (fixedTen(n - 1) < c))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
             }
             if (!acos)
             {

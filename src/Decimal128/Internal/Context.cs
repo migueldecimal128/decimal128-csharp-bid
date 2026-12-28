@@ -77,13 +77,13 @@ internal class context
     // Convenience predicate for the `overflow` flag.
     internal bool isOverflow()
     {
-        return isSet(Exception754.OVERFLOW);
+        return isSet(Exception754.EXC754_OVERFLOW);
     }
 
     // Convenience predicate for the `underflow` flag.
     internal bool isUnderflow()
     {
-        return isSet(Exception754.UNDERFLOW);
+        return isSet(Exception754.EXC754_UNDERFLOW);
     }
 
     // Canonical letter rendering of the signaled exceptions (see `Flags`).
@@ -119,22 +119,22 @@ internal class context
     // Signals inexact and returns d.
     internal static d128 ctxSignalInexact_ctxnull(context ctx, d128 d)
     {
-        ctx.flags.set(Exception754.INEXACT);
+        ctx.flags.set(Exception754.EXC754_INEXACT);
         return d;
     }
 
     // Signals overflow and inexact, and returns d.
     internal static d128 ctxSignalInexactOverflow_ctxnull(context ctx, d128 d)
     {
-        ctx.flags.set(Exception754.OVERFLOW);
-        ctx.flags.set(Exception754.INEXACT);
+        ctx.flags.set(Exception754.EXC754_OVERFLOW);
+        ctx.flags.set(Exception754.EXC754_INEXACT);
         return d;
     }
 
     internal static d128 ctxSignalInexactUnderflow_ctxnull(context ctx, d128 d)
     {
-        ctx.flags.set(Exception754.UNDERFLOW);
-        ctx.flags.set(Exception754.INEXACT);
+        ctx.flags.set(Exception754.EXC754_UNDERFLOW);
+        ctx.flags.set(Exception754.EXC754_INEXACT);
         return d;
     }
 
@@ -144,7 +144,7 @@ internal class context
     {
         if (ctxnull != null)
         {
-            ctxnull.flags.set(Exception754.DIVISION_BY_ZERO);
+            ctxnull.flags.set(Exception754.EXC754_DIVISION_BY_ZERO);
         }
         return sign ? d128.D128_NEG_INFINITY : d128.D128_POS_INFINITY;
     }
@@ -154,7 +154,7 @@ internal class context
     {
         if (ctxnull != null)
         {
-            ctxnull.flags.set(Exception754.INVALID_OPERATION);
+            ctxnull.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return result;
     }
@@ -172,7 +172,7 @@ internal class context
         }
         if (ctxnull != null)
         {
-            ctxnull.flags.set(Exception754.INVALID_OPERATION);
+            ctxnull.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return quietedNaN;
     }

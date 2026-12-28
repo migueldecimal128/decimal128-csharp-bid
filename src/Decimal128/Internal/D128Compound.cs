@@ -67,10 +67,10 @@ internal static class D128Compound
         UnroundedResult r = multiPrecisionCompound128(dx, n);
         switch (r.value.kind)
         {
-            case UnpackedKind.NaN:
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_COMPOUND_X_LT_NEG_ONE, d128.D128_QNAN0);
-            case UnpackedKind.Infinity:
-                if (dx.kind == UnpackedKind.Finite)
+            case UnpackedKind.UNPACKED_NAN:
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_COMPOUND_X_LT_NEG_ONE, d128.D128_QNAN0);
+            case UnpackedKind.UNPACKED_INFINITY:
+                if (dx.kind == UnpackedKind.UNPACKED_FINITE)
                 {
                     return ctxSignalDivByZero_ctxnull(ctxnull, false); // (1 + -1)^(n<0)
                 }

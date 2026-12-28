@@ -34,10 +34,10 @@ public class DivPow10RecipMul192Tests
     {
         if (r.IsZero)
         {
-            return Residue.EXACT;
+            return Residue.RESIDUE_EXACT;
         }
         int c = (r << 1).CompareTo(div);
-        return c < 0 ? Residue.LT_HALF : (c == 0 ? Residue.HALF : Residue.GT_HALF);
+        return c < 0 ? Residue.RESIDUE_LT_HALF : (c == 0 ? Residue.RESIDUE_HALF : Residue.RESIDUE_GT_HALF);
     }
 
     private static bool AFits191(BigInteger x, int k) => (x >> (k - 1)) < TWO191;

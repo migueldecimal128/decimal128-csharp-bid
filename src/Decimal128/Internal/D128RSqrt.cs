@@ -74,7 +74,7 @@ internal static class D128RSqrt
             }
             if (d128.d128_signFlag(x))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO,
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO,
                                                          d128.D128_QNAN0);
             }
             return rSqrtFnz(x, rounding, ctxnull);
@@ -86,7 +86,7 @@ internal static class D128RSqrt
         verify("", d128.d128_isInfinite(x));
         if (d128.d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_INFINITY,
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_SQUARE_ROOT_OF_NEG_INFINITY,
                                                      d128.D128_QNAN0);
         }
         return d128.d128_zero(false, 0); // rSqrt(+inf) = +0, no exception
@@ -165,15 +165,15 @@ internal static class D128RSqrt
         Residue residue;
         if (remZero && !fraction)
         {
-            residue = Residue.EXACT;
+            residue = Residue.RESIDUE_EXACT;
         }
         else if (cmp < 0)
         {
-            residue = Residue.LT_HALF;
+            residue = Residue.RESIDUE_LT_HALF;
         }
         else if (cmp > 0)
         {
-            residue = Residue.GT_HALF;
+            residue = Residue.RESIDUE_GT_HALF;
         }
         else
         {
@@ -183,11 +183,11 @@ internal static class D128RSqrt
             ulong left0 = sub64(n[0], rc[0], 0, out b);
             ulong left1 = sub64(n[1], rc[1], b, out _);
             UInt128 four = new UInt128(left1, left0) << 2, cc = new UInt128(c[1], c[0]);
-            residue = (four < cc) ? Residue.LT_HALF : ((cc < four) ? Residue.GT_HALF : Residue.HALF);
+            residue = (four < cc) ? Residue.RESIDUE_LT_HALF : ((cc < four) ? Residue.RESIDUE_GT_HALF : Residue.RESIDUE_HALF);
         }
         int resultQExp = -((qe + m) / 2); // qe and m even
         d128 result = finalize_256_ctxnull(false, resultQExp, sU, residue, rounding, ctxnull);
-        if (residue == Residue.EXACT)
+        if (residue == Residue.RESIDUE_EXACT)
         {
             // Exact if the digits the rounding dropped were zeros; then the preferred exponent
             // -floor(Q(x)/2), or as near as 34 digits allow.

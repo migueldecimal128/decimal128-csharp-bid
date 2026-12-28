@@ -75,7 +75,7 @@ internal static class Round05Up
     internal static d128 round05Up_finish_ctxnull(d128 truncated, flags local, context? ctxnull)
     {
         round05Up_mergeFlags_ctxnull(local, ctxnull);
-        return round05Up_fromTowardZero(truncated, local.isSet(Exception754.INEXACT));
+        return round05Up_fromTowardZero(truncated, local.isSet(Exception754.EXC754_INEXACT));
     }
 
     // Whether the 128-bit unsigned value (dw1:dw0) is a multiple of 5. Because

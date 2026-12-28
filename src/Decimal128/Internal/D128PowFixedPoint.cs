@@ -158,7 +158,7 @@ internal static class D128PowFixedPoint
         }
         // The fraction after z is neither 0 nor a half (expFixed), so the residue is one of
         // the two.
-        result = finalize_128_ctxnull(false, e10, new U128(z), aboveHalf ? Residue.GT_HALF : Residue.LT_HALF,
+        result = finalize_128_ctxnull(false, e10, new U128(z), aboveHalf ? Residue.RESIDUE_GT_HALF : Residue.RESIDUE_LT_HALF,
                                                rounding, ctxnull);
         return true;
     }

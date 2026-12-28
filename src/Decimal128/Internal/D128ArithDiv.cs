@@ -466,7 +466,7 @@ internal static class D128ArithDiv
             }
             if (d128_isZero(x) && d128_isZero(y))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
             }
             if (d128_isZero(x))
             {
@@ -481,7 +481,7 @@ internal static class D128ArithDiv
         verify("", d128_isInfinite(x) || d128_isInfinite(y));
         if (d128_isInfinite(x) && d128_isInfinite(y))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
         }
         if (d128_isInfinite(y))
         {
@@ -574,7 +574,7 @@ internal static class D128ArithDiv
             {
                 return d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y)));
             }
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         if (d128_isNaN(x) || d128_isNaN(y))
         {
@@ -582,7 +582,7 @@ internal static class D128ArithDiv
         }
         if (d128_isInfinite(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         return x;
     }
@@ -620,7 +620,7 @@ internal static class D128ArithDiv
             {
                 return d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y)));
             }
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         if (d128_isNaN(x) || d128_isNaN(y))
         {
@@ -628,7 +628,7 @@ internal static class D128ArithDiv
         }
         if (d128_isInfinite(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
         return x;
     }
@@ -655,7 +655,7 @@ internal static class D128ArithDiv
             bool resultSign = d128_signFlag(x) != d128_signFlag(y);
             if (d128_isZero(x) && d128_isZero(y))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
             }
             if (d128_isZero(x))
             {
@@ -671,7 +671,7 @@ internal static class D128ArithDiv
         verify("", d128_isInfinite(x) || d128_isInfinite(y));
         if (d128_isInfinite(x) && d128_isInfinite(y))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
         }
         if (d128_isInfinite(x))
         {
@@ -711,7 +711,7 @@ internal static class D128ArithDiv
             quot128Rem64 qint = divRem_q128r64_128x64(xCoeff.dw0, xCoeff.dw1, yCoeff.dw0);
             if (qint.remDw0 == 0 && !isZero_bool_128(qint.quotDw0, qint.quotDw1))
             {
-                return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qint.quotDw0, qint.quotDw1), Residue.EXACT, rounding, ctxnull);
+                return finalize_128_ctxnull(resultSign, qPreferred, U128Arith.fromLoHi_128_64x64(qint.quotDw0, qint.quotDw1), Residue.RESIDUE_EXACT, rounding, ctxnull);
             }
             int digitLenDeltaCD = d128_digitLen(x) - (m + 1);
             int numeratorScaleCD = 34 - digitLenDeltaCD;
@@ -721,7 +721,7 @@ internal static class D128ArithDiv
             Residue residueCD = residueFromRemainderDivisor_64(qr.remDw0, yCoeff.dw0);
             int qZcd = qPreferred - numeratorScaleCD;
             U128 coefficientCD = U128Arith.fromLoHi_128_64x64(qr.quotDw0, qr.quotDw1);
-            if (residueCD == Residue.EXACT && qZcd < qPreferred)
+            if (residueCD == Residue.RESIDUE_EXACT && qZcd < qPreferred)
             {
                 stripped128StripCount ss = strip_s128sc_128(coefficientCD.dw0, coefficientCD.dw1, qPreferred - qZcd);
                 coefficientCD = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
@@ -741,7 +741,7 @@ internal static class D128ArithDiv
 
         int qZ = qPreferred - numeratorScale;
 
-        if (res == Residue.EXACT && qZ < qPreferred)
+        if (res == Residue.RESIDUE_EXACT && qZ < qPreferred)
         {
             stripped128StripCount ss = strip_s128sc_128(coefficient.dw0, coefficient.dw1, qPreferred - qZ);
             coefficient = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
@@ -766,7 +766,7 @@ internal static class D128ArithDiv
             coefficient = U128Arith.fromLoHi_128_64x64(ss.strippedDw0, ss.strippedDw1);
             qZ += (int)ss.stripCount;
         }
-        return finalize_128_ctxnull(resultSign, qZ, coefficient, Residue.EXACT, rounding, ctxnull);
+        return finalize_128_ctxnull(resultSign, qZ, coefficient, Residue.RESIDUE_EXACT, rounding, ctxnull);
     }
 
     private static d128 divIntFnzFnz_rnd_ctx(d128 x, d128 y, context? ctxnull)
@@ -789,7 +789,7 @@ internal static class D128ArithDiv
         int headroom = 34 - d128_digitLen(q2);
         if (headroom < zQ)
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INT_OVERFLOWS_COEFFICIENT, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_DIV_INT_OVERFLOWS_COEFFICIENT, d128.D128_QNAN0);
         }
         bool sign = d128_signFlag(q2);
         U128 scaled = mulPow10_128_128(d128_coeffLo64(q2), d128_hi49(q2), zQ);

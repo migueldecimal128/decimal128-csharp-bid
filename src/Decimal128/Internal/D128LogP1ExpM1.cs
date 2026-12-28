@@ -249,7 +249,7 @@ internal static class D128LogP1ExpM1
             {
                 int cmp = cmpMagFnzFnz(x, D128_LOGP1_ONE);
                 if (cmp == 0) { return ctxSignalDivByZero_ctxnull(ctxnull, true); }
-                if (cmp > 0) { return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0); }
+                if (cmp > 0) { return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0); }
             }
             return logP1FNZ(x, b, rounding, ctxnull);
         }
@@ -257,7 +257,7 @@ internal static class D128LogP1ExpM1
         verify("", d128.d128_isInfinite(x));
         if (d128.d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0);
         }
         return d128.D128_POS_INFINITY;
     }

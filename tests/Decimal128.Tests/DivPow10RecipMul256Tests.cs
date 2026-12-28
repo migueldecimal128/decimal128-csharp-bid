@@ -28,10 +28,10 @@ public class DivPow10RecipMul256Tests
     {
         if (rem.Sign == 0)
         {
-            return Residue.EXACT;
+            return Residue.RESIDUE_EXACT;
         }
         int c = rem.CompareTo((div >> 1)); // rem vs div/2 (div even)
-        return c < 0 ? Residue.LT_HALF : (c == 0 ? Residue.HALF : Residue.GT_HALF);
+        return c < 0 ? Residue.RESIDUE_LT_HALF : (c == 0 ? Residue.RESIDUE_HALF : Residue.RESIDUE_GT_HALF);
     }
 
     // x must be < 2^256 with x/10^k < 2^128.

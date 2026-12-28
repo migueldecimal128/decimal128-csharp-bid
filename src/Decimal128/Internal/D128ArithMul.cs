@@ -56,7 +56,7 @@ internal static class D128ArithMul
             return d128Pack(prodSignFlag, prodQExp, lo.dw0, lo.dw1);
         }
         // Reuse the product already computed above (no recompute) and round.
-        return finalize_256_ctxnull(prodSignFlag, prodQExp, prod, Residue.EXACT, rounding, ctxnull);
+        return finalize_256_ctxnull(prodSignFlag, prodQExp, prod, Residue.RESIDUE_EXACT, rounding, ctxnull);
     }
 
     // Cold handler for the specials gate: every IEEE special and every Case B
@@ -82,7 +82,7 @@ internal static class D128ArithMul
         verify("", d128_isInfinite(x) || d128_isInfinite(y));
         if ((d128_isInfinite(x) && d128_isZero(y)) || (d128_isInfinite(y) && d128_isZero(x)))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MUL_ZERO_BY_INFINITY, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_MUL_ZERO_BY_INFINITY, d128.D128_QNAN0);
         }
         return d128_infinity(d128_signFlag(x) != d128_signFlag(y));
     }

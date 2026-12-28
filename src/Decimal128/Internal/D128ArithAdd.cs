@@ -629,7 +629,7 @@ internal static class D128ArithAdd
             {
                 return d128Pack(resultSign, qAligned, resultCoeff.dw0, resultCoeff.dw1);
             }
-            return finalize_128_ctxnull(resultSign, qAligned, resultCoeff, Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(resultSign, qAligned, resultCoeff, Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
         if (d128_signFlag(x) == d128_signFlag(y))
         {
@@ -684,12 +684,12 @@ internal static class D128ArithAdd
             {
                 return d128Pack(d128_signFlag(m), qAlign, sum.dw0, sum.dw1);
             }
-            return finalize_128_ctxnull(d128_signFlag(m), qAlign, sum, Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(d128_signFlag(m), qAlign, sum, Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
         // Swamped fast path: n lies strictly below the result's LSD (LT_HALF residue).
         if (shiftRight >= 35 || shiftRight > d128_digitLen(n))
         {
-            return finalizeSwampedFnz_128_ctxnull(d128_signFlag(m), qAlign, zCoeff, Residue.LT_HALF, rounding, ctxnull);
+            return finalizeSwampedFnz_128_ctxnull(d128_signFlag(m), qAlign, zCoeff, Residue.RESIDUE_LT_HALF, rounding, ctxnull);
         }
         quot128Residue qr = div_128_pow10_checked_q128res(d128_u128(n), shiftRight);
         Residue res = qr.residue;
@@ -732,7 +732,7 @@ internal static class D128ArithAdd
         {
             return x;
         }
-        return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MAGNITUDE_SUBTRACTION_OF_INFINITIES, d128.D128_QNAN0);
+        return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_MAGNITUDE_SUBTRACTION_OF_INFINITIES, d128.D128_QNAN0);
     }
 
     // Lowers x's exponent toward otherExp by scaling its coefficient up into the

@@ -53,7 +53,7 @@ internal static class D128Trig
         }
         if (d128.d128_isInfinite(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
         }
         bool neg = d128.d128_signFlag(x);
         if (d128.d128_isZero(x))

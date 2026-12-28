@@ -51,15 +51,15 @@ internal static class U256Sqrt
         Residue res;
         if (rem == U256.zero())
         {
-            res = Residue.EXACT;
+            res = Residue.RESIDUE_EXACT;
         }
         else if (!s.CompareTo(rem).Equals(-1)) // rem <= s  => !(s < rem) => s.CompareTo(rem) != -1
         {
-            res = Residue.LT_HALF;
+            res = Residue.RESIDUE_LT_HALF;
         }
         else
         {
-            res = Residue.GT_HALF;
+            res = Residue.RESIDUE_GT_HALF;
         }
 
         int resultQExp = (qExp - scaleUp) >> 1; // (qExp - scaleUp) even => exact

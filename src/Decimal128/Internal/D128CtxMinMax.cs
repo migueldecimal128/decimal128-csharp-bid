@@ -22,7 +22,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_minimum(x, y);
     }
@@ -31,7 +31,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_maximum(x, y);
     }
@@ -40,7 +40,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_minimumNumber(x, y);
     }
@@ -49,7 +49,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_maximumNumber(x, y);
     }
@@ -58,7 +58,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_minimumMagnitude(x, y);
     }
@@ -67,7 +67,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_maximumMagnitude(x, y);
     }
@@ -76,7 +76,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_minimumMagnitudeNumber(x, y);
     }
@@ -85,7 +85,7 @@ internal static class D128CtxMinMax
     {
         if (d128.d128_isSignaling(x) || d128.d128_isSignaling(y))
         {
-            ctx.flags.set(Exception754.INVALID_OPERATION);
+            ctx.flags.set(Exception754.EXC754_INVALID_OPERATION);
         }
         return d128_maximumMagnitudeNumber(x, y);
     }

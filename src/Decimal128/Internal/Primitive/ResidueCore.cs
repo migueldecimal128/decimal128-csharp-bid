@@ -38,14 +38,14 @@ internal static class ResidueCore
         {
             if (isZero_bool_128(remainder.dw2 | remainder.dw0, remainder.dw3 | remainder.dw1))
             {
-                return Residue.EXACT;
+                return Residue.RESIDUE_EXACT;
             }
             U256 doubled = shl1_256_256(remainder.dw0, remainder.dw1, remainder.dw2, remainder.dw3);
             int ge = !CalcBitLenDigitLen.less(doubled, divisor) ? 1 : 0;
             int eq = (doubled == divisor) ? 1 : 0;
             return (Residue)((ge << 1) | (1 ^ eq));
         }
-        return Residue.GT_HALF;
+        return Residue.RESIDUE_GT_HALF;
     }
 
     // Residue of truncating an entire decade (all digitLen digits) from a value.
@@ -60,7 +60,7 @@ internal static class ResidueCore
             return (Residue)((ge << 1) | (1 ^ eq));
         }
         verify("", digitLen == 39);
-        return Residue.LT_HALF;
+        return Residue.RESIDUE_LT_HALF;
     }
 
     internal static Residue residueFromDecadeWithDigitLen_256(U256 u256, int digitLen)

@@ -10,7 +10,7 @@
 // asserts against its bare twin rather than against a second table of expected
 // encodings -- the forms cannot drift apart.
 //
-// The reject set fails as PS_FAILURE_PARSING_NAN, which the boundary API
+// The reject set fails as PARSE_STATUS_FAILURE_PARSING_NAN, which the boundary API
 // surfaces only as a false ok; ParseStatus does not cross d128_parse.
 
 using Xunit;

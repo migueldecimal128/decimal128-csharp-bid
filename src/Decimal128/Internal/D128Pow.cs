@@ -193,7 +193,7 @@ internal static class D128Pow
         // Negative base with non-integer exponent -> invalid.
         if (d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT, d128.D128_QNAN0);
         }
         // Fixed point first (decimal128-c-libbid's method): it decides nearly every result.
         // What it leaves (exact results, which take the preferred exponent; results within
@@ -232,7 +232,7 @@ internal static class D128Pow
             return false;                                 // |x| < 1, nonzero
         }
         var qr = div_128_pow10_q128res(d128_u128(x), drop);
-        return qr.residue == Residue.EXACT;
+        return qr.residue == Residue.RESIDUE_EXACT;
     }
 
     /// True iff x is an odd integer. The caller guarantees x is an exact integer.

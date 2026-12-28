@@ -43,9 +43,9 @@ namespace Decimal128.Internal;
 /// <summary>The kind of an UnpackedDecimal.</summary>
 internal enum UnpackedKind
 {
-    Finite,
-    Infinity,
-    NaN,
+    UNPACKED_FINITE,
+    UNPACKED_INFINITY,
+    UNPACKED_NAN,
 }
 
 /// <summary>An unpacked decimal (Go's dec): a finite one is (-1)^negative * coefficient *
@@ -1264,25 +1264,25 @@ internal static class MultiPrecisionElementary
     /// <summary>nanResult is Go's resNaN.</summary>
     private static UnroundedResult nanResult()
     {
-        return new UnroundedResult(unpacked(UnpackedKind.NaN, false, 0, 0), false);
+        return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_NAN, false, 0, 0), false);
     }
 
     /// <summary>infinityResult is Go's resInf.</summary>
     private static UnroundedResult infinityResult(bool neg)
     {
-        return new UnroundedResult(unpacked(UnpackedKind.Infinity, neg, 0, 0), false);
+        return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_INFINITY, neg, 0, 0), false);
     }
 
     /// <summary>zeroResult is Go's resZero.</summary>
     private static UnroundedResult zeroResult(bool neg, long e)
     {
-        return new UnroundedResult(unpacked(UnpackedKind.Finite, neg, 0, clampExponent(e)), false);
+        return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, neg, 0, clampExponent(e)), false);
     }
 
     /// <summary>oneResult is Go's resOne.</summary>
     private static UnroundedResult oneResult()
     {
-        return new UnroundedResult(unpacked(UnpackedKind.Finite, false, 1, 0), false);
+        return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, false, 1, 0), false);
     }
 
     /// <summary>exactResult (Go's exact) returns the result for the exact value (-1)^neg * c
@@ -1299,7 +1299,7 @@ internal static class MultiPrecisionElementary
             c = multiplyUnsigned128(c, powerOfTen128(k), out _);
             e -= k;
         }
-        return new UnroundedResult(unpacked(UnpackedKind.Finite, neg, c, clampExponent(e)), false);
+        return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, neg, c, clampExponent(e)), false);
     }
 
     /// <summary>stripOperandTrailingZeros (Go's strip) returns x, finite and not zero, with
@@ -1329,7 +1329,7 @@ internal static class MultiPrecisionElementary
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool isZeroOperand(UnpackedDecimal x)
     {
-        return x.kind == UnpackedKind.Finite && x.coefficient == 0;
+        return x.kind == UnpackedKind.UNPACKED_FINITE && x.coefficient == 0;
     }
 
     /// <summary>exactPower (Go's powExact) returns (c * 10^e)^n as N * 10^exp when that is a
@@ -1612,11 +1612,11 @@ internal static class MultiPrecisionElementary
     /// <summary>The outcomes of an evaluation (Go's ev* constants).</summary>
     private enum EvaluationOutcome
     {
-        Value,
-        JustAbove,
-        JustBelow,
-        Overflow,
-        Underflow,
+        EVALUATION_VALUE,
+        EVALUATION_JUST_ABOVE,
+        EVALUATION_JUST_BELOW,
+        EVALUATION_OVERFLOW,
+        EVALUATION_UNDERFLOW,
     }
 
     private const long MAX_POWER_BY_SQUARING = 1L << 20;
@@ -1639,15 +1639,15 @@ internal static class MultiPrecisionElementary
         }
         if ((huge && k > 0) || (tiny && k < 0))
         {
-            ev = EvaluationOutcome.Overflow;
+            ev = EvaluationOutcome.EVALUATION_OVERFLOW;
             return zeroFloat();
         }
         if (huge || tiny)
         {
-            ev = EvaluationOutcome.Underflow;
+            ev = EvaluationOutcome.EVALUATION_UNDERFLOW;
             return zeroFloat();
         }
-        ev = EvaluationOutcome.Value;
+        ev = EvaluationOutcome.EVALUATION_VALUE;
         int m0 = arenaCurrentMark(ref a);
         int slot = arenaTakeWords(ref a, n);
         if (u == 0)
@@ -2013,15 +2013,15 @@ internal static class MultiPrecisionElementary
     /// <summary>exponential (Go's mpExp) returns e^t, t not zero.</summary>
     private static MultiWordFloat exponential(ref WordArena a, int n, MultiWordFloat t, out EvaluationOutcome ev)
     {
-        ev = EvaluationOutcome.Value;
+        ev = EvaluationOutcome.EVALUATION_VALUE;
         if (binaryExponentAbove(t) > 15)
         {
-            ev = t.negative ? EvaluationOutcome.Underflow : EvaluationOutcome.Overflow;
+            ev = t.negative ? EvaluationOutcome.EVALUATION_UNDERFLOW : EvaluationOutcome.EVALUATION_OVERFLOW;
             return zeroFloat();
         }
         if (binaryExponentAbove(t) < -(64L * n - 50))
         {
-            ev = t.negative ? EvaluationOutcome.JustBelow : EvaluationOutcome.JustAbove;
+            ev = t.negative ? EvaluationOutcome.EVALUATION_JUST_BELOW : EvaluationOutcome.EVALUATION_JUST_ABOVE;
             return zeroFloat();
         }
         if (binaryExponentAbove(t) < -1)
@@ -2092,23 +2092,23 @@ internal static class MultiPrecisionElementary
 
     private enum EvaluationKind
     {
-        PowerBySquaring,
-        CompoundOfHuge,
-        PowerByLog,
-        CompoundByLog,
-        Exp,         // Go's evalExp: e^(+-c * 10^e)
-        Log,         // Go's evalLog: |ln(c * 10^e)|
-        Log10,       // Go's evalLog10: |log10(c * 10^e)|
-        Rootn,       // Go's evalRootn: the nth root of c * 10^e
-        Pow,         // Go's evalPow: (c * 10^e)^(+-c2 * 10^e2)
-        Exp10,       // not in Go: 10^(+-c * 10^e), as e^(x ln 10)
-        LogOnePlus,  // not in Go: |ln(1 + x)|, |log2(1 + x)| or |log10(1 + x)|
-        ExpMinusOne, // not in Go: |e^x - 1|, |2^x - 1| or |10^x - 1|
-        Exp2,        // Go's evalExp with base 2: 2^(+-c * 10^e), as e^(x ln 2)
-        Log2,        // Go's evalLog2: |log2(c * 10^e)|
+        EVALUATE_POWER_BY_SQUARING,
+        EVALUATE_COMPOUND_OF_HUGE,
+        EVALUATE_POWER_BY_LOG,
+        EVALUATE_COMPOUND_BY_LOG,
+        EVALUATE_EXP,         // Go's evalExp: e^(+-c * 10^e)
+        EVALUATE_LOG,         // Go's evalLog: |ln(c * 10^e)|
+        EVALUATE_LOG10,       // Go's evalLog10: |log10(c * 10^e)|
+        EVALUATE_ROOTN,       // Go's evalRootn: the nth root of c * 10^e
+        EVALUATE_POW,         // Go's evalPow: (c * 10^e)^(+-c2 * 10^e2)
+        EVALUATE_EXP10,       // not in Go: 10^(+-c * 10^e), as e^(x ln 10)
+        EVALUATE_LOG_ONE_PLUS,  // not in Go: |ln(1 + x)|, |log2(1 + x)| or |log10(1 + x)|
+        EVALUATE_EXP_MINUS_ONE, // not in Go: |e^x - 1|, |2^x - 1| or |10^x - 1|
+        EVALUATE_EXP2,        // Go's evalExp with base 2: 2^(+-c * 10^e), as e^(x ln 2)
+        EVALUATE_LOG2,        // Go's evalLog2: |log2(c * 10^e)|
     }
 
-    private static readonly UnpackedDecimal NO_NEAR = new UnpackedDecimal(UnpackedKind.Finite, false, 0, 0);
+    private static readonly UnpackedDecimal NO_NEAR = new UnpackedDecimal(UnpackedKind.UNPACKED_FINITE, false, 0, 0);
 
     /// <summary>A value for evaluateWithRisingPrecision to compute (Go's eval).</summary>
     private struct Evaluation
@@ -2118,14 +2118,14 @@ internal static class MultiPrecisionElementary
         internal long baseExponent;                 // baseCoefficient * 10^baseExponent, without trailing zeros
         internal long power;                        // the count of a power or a root
         internal UnpackedDecimal compoundOperand;   // the operand of a compound or of ln(1 + x)
-        internal long farBit;                       // CompoundOfHuge (Go's evalCompoundFar): 2|n|/x is below 2^farBit
-        internal bool farExact;                     // CompoundOfHuge: x^n is a short decimal
+        internal long farBit;                       // EVALUATE_COMPOUND_OF_HUGE (Go's evalCompoundFar): 2|n|/x is below 2^farBit
+        internal bool farExact;                     // EVALUATE_COMPOUND_OF_HUGE: x^n is a short decimal
         internal bool negative;                     // the sign of exp's argument or of pow's y
         internal UInt128 exponentCoefficient;       // pow's |y| = exponentCoefficient * 10^exponentExponent
         internal long exponentExponent;
-        internal long logBase;                      // LogOnePlus and ExpMinusOne: 0 (e), 2 or 10
-        internal long operandBitsAbove;             // LogOnePlus, ExpMinusOne: |x| < 2^operandBitsAbove
-        internal long tenPower;                     // LogOnePlus, base 10: k > 0 when x = 10^k, else 0
+        internal long logBase;                      // EVALUATE_LOG_ONE_PLUS and EVALUATE_EXP_MINUS_ONE: 0 (e), 2 or 10
+        internal long operandBitsAbove;             // EVALUATE_LOG_ONE_PLUS, EVALUATE_EXP_MINUS_ONE: |x| < 2^operandBitsAbove
+        internal long tenPower;                     // EVALUATE_LOG_ONE_PLUS, base 10: k > 0 when x = 10^k, else 0
 
         internal Evaluation(EvaluationKind kind)
         {
@@ -2155,7 +2155,7 @@ internal static class MultiPrecisionElementary
     /// 1 more words.</summary>
     private static MultiWordFloat expMinusOneValue(ref WordArena a, int n, in Evaluation v, out EvaluationOutcome ev)
     {
-        ev = EvaluationOutcome.Value;
+        ev = EvaluationOutcome.EVALUATION_VALUE;
         MultiWordFloat t = floatFromDecimal(ref a, n, v.negative, v.baseCoefficient, v.baseExponent);
         if (v.logBase == 10)
         {
@@ -2173,16 +2173,16 @@ internal static class MultiPrecisionElementary
             if (t.negative)
             {
                 // b^x < 2^-40000: 1 less a little
-                ev = EvaluationOutcome.JustBelow;
+                ev = EvaluationOutcome.EVALUATION_JUST_BELOW;
                 return zeroFloat();
             }
-            ev = EvaluationOutcome.Overflow;
+            ev = EvaluationOutcome.EVALUATION_OVERFLOW;
             return zeroFloat();
         }
         if (t.negative && -approximateFloat(a.words, t) > 0.6932 * (64 * n - 50) + 1.0)
         {
             // b^x = e^t is below 2^-(64n-50): |b^x - 1| is 1 less a little.
-            ev = EvaluationOutcome.JustBelow;
+            ev = EvaluationOutcome.EVALUATION_JUST_BELOW;
             return zeroFloat();
         }
         if (top < -(64L * n - 31))
@@ -2208,11 +2208,11 @@ internal static class MultiPrecisionElementary
             }
         }
         MultiWordFloat bx = exponential(ref a, m, t, out ev);
-        if (ev == EvaluationOutcome.Underflow)
+        if (ev == EvaluationOutcome.EVALUATION_UNDERFLOW)
         {
-            ev = EvaluationOutcome.JustBelow;
+            ev = EvaluationOutcome.EVALUATION_JUST_BELOW;
         }
-        if (ev != EvaluationOutcome.Value)
+        if (ev != EvaluationOutcome.EVALUATION_VALUE)
         {
             return zeroFloat();
         }
@@ -2225,16 +2225,16 @@ internal static class MultiPrecisionElementary
     /// <summary>runEvaluation is Go's evalRun.</summary>
     private static MultiWordFloat runEvaluation(in Evaluation v, ref WordArena a, int n, out EvaluationOutcome ev)
     {
-        ev = EvaluationOutcome.Value;
+        ev = EvaluationOutcome.EVALUATION_VALUE;
         MultiWordFloat t;
         switch (v.kind)
         {
-            case EvaluationKind.PowerBySquaring:
+            case EvaluationKind.EVALUATE_POWER_BY_SQUARING:
             {
                 MultiWordFloat b = floatFromDecimal(ref a, n, false, v.baseCoefficient, v.baseExponent);
                 return integerPower(ref a, n, b, v.power, out ev);
             }
-            case EvaluationKind.CompoundOfHuge:
+            case EvaluationKind.EVALUATE_COMPOUND_OF_HUGE:
                 if (v.farBit >= -(64L * n - 50))
                 {
                     MultiWordFloat l = naturalLogOnePlus(ref a, n, v.compoundOperand);
@@ -2247,50 +2247,50 @@ internal static class MultiPrecisionElementary
                 }
                 else
                 {
-                    ev = (v.power < 0) ? EvaluationOutcome.JustBelow : EvaluationOutcome.JustAbove;
+                    ev = (v.power < 0) ? EvaluationOutcome.EVALUATION_JUST_BELOW : EvaluationOutcome.EVALUATION_JUST_ABOVE;
                     return zeroFloat();
                 }
                 break;
-            case EvaluationKind.PowerByLog:
+            case EvaluationKind.EVALUATE_POWER_BY_LOG:
             {
                 MultiWordFloat l = naturalLog(ref a, n, v.baseCoefficient, v.baseExponent);
                 t = multiplyFloatByInteger(ref a, n, l, v.power);
                 break;
             }
-            case EvaluationKind.CompoundByLog:
+            case EvaluationKind.EVALUATE_COMPOUND_BY_LOG:
             {
                 MultiWordFloat l = naturalLogOnePlus(ref a, n, v.compoundOperand);
                 t = multiplyFloatByInteger(ref a, n, l, v.power);
                 break;
             }
-            case EvaluationKind.Exp:
+            case EvaluationKind.EVALUATE_EXP:
                 t = floatFromDecimal(ref a, n, v.negative, v.baseCoefficient, v.baseExponent);
                 break;
-            case EvaluationKind.Exp10:
+            case EvaluationKind.EVALUATE_EXP10:
             {
                 MultiWordFloat x = floatFromDecimal(ref a, n, v.negative, v.baseCoefficient, v.baseExponent);
                 MultiWordFloat ln10 = ln10Float(ref a, n);
                 t = multiplyFloats(ref a, n, x, ln10);
                 break;
             }
-            case EvaluationKind.Exp2:
+            case EvaluationKind.EVALUATE_EXP2:
             {
                 MultiWordFloat x = floatFromDecimal(ref a, n, v.negative, v.baseCoefficient, v.baseExponent);
                 MultiWordFloat ln2 = ln2Float(ref a, n);
                 t = multiplyFloats(ref a, n, x, ln2);
                 break;
             }
-            case EvaluationKind.Log:
-            case EvaluationKind.Log2:
-            case EvaluationKind.Log10:
+            case EvaluationKind.EVALUATE_LOG:
+            case EvaluationKind.EVALUATE_LOG2:
+            case EvaluationKind.EVALUATE_LOG10:
             {
                 MultiWordFloat r = naturalLog(ref a, n, v.baseCoefficient, v.baseExponent);
-                if (v.kind == EvaluationKind.Log10)
+                if (v.kind == EvaluationKind.EVALUATE_LOG10)
                 {
                     MultiWordFloat ln10 = ln10Float(ref a, n);
                     r = divideFloats(ref a, n, r, ln10);
                 }
-                else if (v.kind == EvaluationKind.Log2)
+                else if (v.kind == EvaluationKind.EVALUATE_LOG2)
                 {
                     MultiWordFloat ln2 = ln2Float(ref a, n);
                     r = divideFloats(ref a, n, r, ln2);
@@ -2298,7 +2298,7 @@ internal static class MultiPrecisionElementary
                 r.negative = false;
                 return r;
             }
-            case EvaluationKind.Rootn:
+            case EvaluationKind.EVALUATE_ROOTN:
             {
                 ulong u = unsignedAbs(v.power);
                 MultiWordFloat l = naturalLog(ref a, n, v.baseCoefficient, v.baseExponent);
@@ -2307,27 +2307,27 @@ internal static class MultiPrecisionElementary
                 t = q;
                 break;
             }
-            case EvaluationKind.Pow:
+            case EvaluationKind.EVALUATE_POW:
             {
                 MultiWordFloat y = floatFromDecimal(ref a, n, v.negative, v.exponentCoefficient, v.exponentExponent);
                 MultiWordFloat l = naturalLog(ref a, n, v.baseCoefficient, v.baseExponent);
                 t = multiplyFloats(ref a, n, y, l);
                 break;
             }
-            case EvaluationKind.LogOnePlus:
+            case EvaluationKind.EVALUATE_LOG_ONE_PLUS:
             {
                 if (v.logBase == 0 && v.operandBitsAbove < -(64L * n - 50))
                 {
                     // ln(1 + x) = x - x^2/2 + ...: |x| and a little less for x > 0, a little
                     // more for x < 0.
-                    ev = v.compoundOperand.negative ? EvaluationOutcome.JustAbove : EvaluationOutcome.JustBelow;
+                    ev = v.compoundOperand.negative ? EvaluationOutcome.EVALUATION_JUST_ABOVE : EvaluationOutcome.EVALUATION_JUST_BELOW;
                     return zeroFloat();
                 }
                 if (v.tenPower * 3321 / 1000 > 64L * n - 50)
                 {
                     // log10(1 + 10^k) = k + log10(1 + 10^-k): k and a little more, the little
                     // being below what n words show.
-                    ev = EvaluationOutcome.JustAbove;
+                    ev = EvaluationOutcome.EVALUATION_JUST_ABOVE;
                     return zeroFloat();
                 }
                 MultiWordFloat r = naturalLogOnePlus(ref a, n, v.compoundOperand);
@@ -2344,12 +2344,12 @@ internal static class MultiPrecisionElementary
                 r.negative = false;
                 return r;
             }
-            default: // EvaluationKind.ExpMinusOne
+            default: // EvaluationKind.EVALUATE_EXP_MINUS_ONE
                 if (v.logBase == 0 && v.operandBitsAbove < -(64L * n - 50))
                 {
                     // e^x - 1 = x + x^2/2 + ...: |x| and a little more for x > 0, a little
                     // less for x < 0.
-                    ev = v.negative ? EvaluationOutcome.JustBelow : EvaluationOutcome.JustAbove;
+                    ev = v.negative ? EvaluationOutcome.EVALUATION_JUST_BELOW : EvaluationOutcome.EVALUATION_JUST_ABOVE;
                     return zeroFloat();
                 }
                 return expMinusOneValue(ref a, n, in v, out ev);
@@ -2387,7 +2387,7 @@ internal static class MultiPrecisionElementary
     private static UnroundedResult evaluationPasses(bool neg, UnpackedDecimal near, in Evaluation v, ref WordArena a)
     {
         const long k = DECIMAL128_DIGITS + 3;
-        UnroundedResult last = new UnroundedResult(unpacked(UnpackedKind.Finite, neg, 1, 0), true);
+        UnroundedResult last = new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, neg, 1, 0), true);
         int n = 3;
         for (;;)
         {
@@ -2406,23 +2406,23 @@ internal static class MultiPrecisionElementary
                 n *= 2;
                 continue; // the value is not used: try a precision that fits
             }
-            if (ev == EvaluationOutcome.Value)
+            if (ev == EvaluationOutcome.EVALUATION_VALUE)
             {
                 long t = binaryExponentAbove(x);
                 if (t > FAR_BINARY_EXPONENT)
                 {
-                    ev = EvaluationOutcome.Overflow;
+                    ev = EvaluationOutcome.EVALUATION_OVERFLOW;
                 }
                 else if (t < -FAR_BINARY_EXPONENT)
                 {
-                    ev = EvaluationOutcome.Underflow;
+                    ev = EvaluationOutcome.EVALUATION_UNDERFLOW;
                 }
             }
-            UnroundedResult r = new UnroundedResult(unpacked(UnpackedKind.Finite, neg, 0, 0), true);
+            UnroundedResult r = new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, neg, 0, 0), true);
             switch (ev)
             {
-                case EvaluationOutcome.JustAbove:
-                case EvaluationOutcome.JustBelow:
+                case EvaluationOutcome.EVALUATION_JUST_ABOVE:
+                case EvaluationOutcome.EVALUATION_JUST_BELOW:
                 {
                     r.value.coefficient = near.coefficient;
                     r.value.exponent = near.exponent;
@@ -2432,21 +2432,21 @@ internal static class MultiPrecisionElementary
                         r.value.coefficient = multiplyUnsigned128(r.value.coefficient, powerOfTen128(j), out _);
                         r.value.exponent -= j;
                     }
-                    if (ev == EvaluationOutcome.JustBelow)
+                    if (ev == EvaluationOutcome.EVALUATION_JUST_BELOW)
                     {
                         r.value.coefficient -= 1;
                     }
                     break;
                 }
-                case EvaluationOutcome.Overflow:
+                case EvaluationOutcome.EVALUATION_OVERFLOW:
                     r.value.coefficient = 1;
                     r.value.exponent = FAR_EXPONENT;
                     break;
-                case EvaluationOutcome.Underflow:
+                case EvaluationOutcome.EVALUATION_UNDERFLOW:
                     r.value.coefficient = 1;
                     r.value.exponent = -FAR_EXPONENT;
                     break;
-                default: // EvaluationOutcome.Value
+                default: // EvaluationOutcome.EVALUATION_VALUE
                 {
                     UInt128 c = leadingDecimalDigits(ref a, n, x, k, out long q, out bool ok);
                     if (a.overflowed)
@@ -2490,7 +2490,7 @@ internal static class MultiPrecisionElementary
             }
             return zeroResult(neg, multiplyExponent(x.exponent, n));
         }
-        if (x.kind == UnpackedKind.Infinity)
+        if (x.kind == UnpackedKind.UNPACKED_INFINITY)
         {
             if (n < 0)
             {
@@ -2504,8 +2504,8 @@ internal static class MultiPrecisionElementary
             return exactResult(neg, bigN, exp, multiplyExponent(x.exponent, n));
         }
         Evaluation v = new Evaluation((n >= -MAX_POWER_BY_SQUARING && n <= MAX_POWER_BY_SQUARING)
-                                          ? EvaluationKind.PowerBySquaring
-                                          : EvaluationKind.PowerByLog);
+                                          ? EvaluationKind.EVALUATE_POWER_BY_SQUARING
+                                          : EvaluationKind.EVALUATE_POWER_BY_LOG);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.power = n;
@@ -2516,11 +2516,11 @@ internal static class MultiPrecisionElementary
     /// for decimal128, x the unpacked operand, not a NaN unless n is 0.</summary>
     internal static UnroundedResult multiPrecisionCompound128(UnpackedDecimal x, long n)
     {
-        if (x.kind == UnpackedKind.NaN)
+        if (x.kind == UnpackedKind.UNPACKED_NAN)
         {
             return oneResult(); // n is 0
         }
-        if (x.kind == UnpackedKind.Infinity)
+        if (x.kind == UnpackedKind.UNPACKED_INFINITY)
         {
             if (x.negative)
             {
@@ -2577,7 +2577,7 @@ internal static class MultiPrecisionElementary
         }
         if (bok && n >= -MAX_POWER_BY_SQUARING && n <= MAX_POWER_BY_SQUARING)
         {
-            Evaluation vs = new Evaluation(EvaluationKind.PowerBySquaring);
+            Evaluation vs = new Evaluation(EvaluationKind.EVALUATE_POWER_BY_SQUARING);
             vs.baseCoefficient = bc;
             vs.baseExponent = be;
             vs.power = n;
@@ -2585,7 +2585,7 @@ internal static class MultiPrecisionElementary
         }
         if (bok || e < 0)
         {
-            Evaluation vl = new Evaluation(EvaluationKind.CompoundByLog);
+            Evaluation vl = new Evaluation(EvaluationKind.EVALUATE_COMPOUND_BY_LOG);
             vl.power = n;
             vl.compoundOperand = x;
             return evaluateWithRisingPrecision(false, NO_NEAR, in vl);
@@ -2594,8 +2594,8 @@ internal static class MultiPrecisionElementary
         bool pok = exactPower(c, e, n, out bigN, out exp);
         ulong an = unsignedAbs(n);
         long bit = bitLength64(an) + 1 - 3 * (decimalDigitCount128(c) - 1 + e);
-        UnpackedDecimal near = unpacked(UnpackedKind.Finite, false, pok ? bigN : 0, clampExponent(pok ? exp : 0));
-        Evaluation v = new Evaluation(EvaluationKind.CompoundOfHuge);
+        UnpackedDecimal near = unpacked(UnpackedKind.UNPACKED_FINITE, false, pok ? bigN : 0, clampExponent(pok ? exp : 0));
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_COMPOUND_OF_HUGE);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.power = n;
@@ -2680,7 +2680,7 @@ internal static class MultiPrecisionElementary
     internal static UnroundedResult multiPrecisionExp128(UnpackedDecimal x)
     {
         UInt128 c = stripOperandTrailingZeros(x, out long e);
-        Evaluation v = new Evaluation(EvaluationKind.Exp);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_EXP);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.negative = x.negative;
@@ -2699,7 +2699,7 @@ internal static class MultiPrecisionElementary
             long sk = x.negative ? -k : k;
             return exactResult(false, 1, sk, sk);
         }
-        Evaluation v = new Evaluation(EvaluationKind.Exp10);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_EXP10);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.negative = x.negative;
@@ -2716,7 +2716,7 @@ internal static class MultiPrecisionElementary
             // The logarithm of 1 is 0, and log10 of 10^e is e. No other logarithm is rational.
             return exactResult(e < 0, unsignedAbs(e), 0, 0);
         }
-        Evaluation v = new Evaluation(base10 ? EvaluationKind.Log10 : EvaluationKind.Log);
+        Evaluation v = new Evaluation(base10 ? EvaluationKind.EVALUATE_LOG10 : EvaluationKind.EVALUATE_LOG);
         v.baseCoefficient = c;
         v.baseExponent = e;
         return evaluateWithRisingPrecision(isBelowOne(c, e), NO_NEAR, in v);
@@ -2728,7 +2728,7 @@ internal static class MultiPrecisionElementary
     internal static UnroundedResult multiPrecisionExp2_128(UnpackedDecimal x)
     {
         UInt128 c = stripOperandTrailingZeros(x, out long e);
-        Evaluation v = new Evaluation(EvaluationKind.Exp2);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_EXP2);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.negative = x.negative;
@@ -2766,7 +2766,7 @@ internal static class MultiPrecisionElementary
         {
             return exactResult(k < 0, unsignedAbs(k), 0, 0);
         }
-        Evaluation v = new Evaluation(EvaluationKind.Log2);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_LOG2);
         v.baseCoefficient = c;
         v.baseExponent = e;
         return evaluateWithRisingPrecision(isBelowOne(c, e), NO_NEAR, in v);
@@ -2809,14 +2809,14 @@ internal static class MultiPrecisionElementary
         UInt128 c = stripOperandTrailingZeros(x, out long e);
         // The number a result just above or below is: x for a tiny x (base e), k for x = 10^k
         // (base 10).
-        UnpackedDecimal near = unpacked(UnpackedKind.Finite, false, c, e);
+        UnpackedDecimal near = unpacked(UnpackedKind.UNPACKED_FINITE, false, c, e);
         long tenPower = 0;
         if (logBase == 10 && !x.negative && isOneUnsigned128(c) && e > 0)
         {
             tenPower = e;
-            near = unpacked(UnpackedKind.Finite, false, (ulong)e, 0);
+            near = unpacked(UnpackedKind.UNPACKED_FINITE, false, (ulong)e, 0);
         }
-        Evaluation v = new Evaluation(EvaluationKind.LogOnePlus);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_LOG_ONE_PLUS);
         v.compoundOperand = x;
         v.logBase = logBase;
         v.operandBitsAbove = operandBitsAbove(c, e);
@@ -2859,22 +2859,22 @@ internal static class MultiPrecisionElementary
                     return exactResult(true, nines, -k, -k);
                 }
                 nines = powerOfTen128(37) - 1;
-                return new UnroundedResult(unpacked(UnpackedKind.Finite, true, nines, -37), true);
+                return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, true, nines, -37), true);
             }
             if (k <= 37)
             {
                 return exactResult(false, nines, 0, 0); // 99...9, k nines
             }
-            return new UnroundedResult(unpacked(UnpackedKind.Finite, false, nines, clampExponent(k - 37)), true);
+            return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, false, nines, clampExponent(k - 37)), true);
         }
         // The number a result just above or below is: x for a tiny x (base e), else 1 (b^x - 1
         // for a large negative x is -1 and a little).
         UnpackedDecimal near = NO_NEAR;
         if (logBase == 0 && isBelowOne(c, e))
         {
-            near = unpacked(UnpackedKind.Finite, false, c, e);
+            near = unpacked(UnpackedKind.UNPACKED_FINITE, false, c, e);
         }
-        Evaluation v = new Evaluation(EvaluationKind.ExpMinusOne);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_EXP_MINUS_ONE);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.negative = x.negative;
@@ -2904,7 +2904,7 @@ internal static class MultiPrecisionElementary
                 }
             }
         }
-        Evaluation v = new Evaluation(EvaluationKind.Rootn);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_ROOTN);
         v.baseCoefficient = c;
         v.baseExponent = e;
         v.power = n;
@@ -3074,7 +3074,7 @@ internal static class MultiPrecisionElementary
                 }
             }
         }
-        Evaluation v = new Evaluation(EvaluationKind.Pow);
+        Evaluation v = new Evaluation(EvaluationKind.EVALUATE_POW);
         v.baseCoefficient = cx;
         v.baseExponent = ex;
         v.negative = y.negative;
@@ -3091,9 +3091,9 @@ internal static class MultiPrecisionElementary
     {
         if (d128.d128_isInfinite(x))
         {
-            return unpacked(UnpackedKind.Infinity, d128.d128_signFlag(x), 0, 0);
+            return unpacked(UnpackedKind.UNPACKED_INFINITY, d128.d128_signFlag(x), 0, 0);
         }
-        return unpacked(UnpackedKind.Finite, d128.d128_signFlag(x), d128.d128_u128(x).Value, d128.d128_qExp(x));
+        return unpacked(UnpackedKind.UNPACKED_FINITE, d128.d128_signFlag(x), d128.d128_u128(x).Value, d128.d128_qExp(x));
     }
 
     /// <summary>roundUnroundedResult_ctxnull rounds a finite r into decimal128 with the
@@ -3103,6 +3103,6 @@ internal static class MultiPrecisionElementary
     internal static d128 roundUnroundedResult_ctxnull(UnroundedResult r, Round rounding, context? ctxnull)
     {
         return finalize_128_ctxnull(r.value.negative, (int)r.value.exponent, new U128(r.value.coefficient),
-                                             r.sticky ? Residue.LT_HALF : Residue.EXACT, rounding, ctxnull);
+                                             r.sticky ? Residue.RESIDUE_LT_HALF : Residue.RESIDUE_EXACT, rounding, ctxnull);
     }
 }

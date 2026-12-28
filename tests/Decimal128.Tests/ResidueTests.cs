@@ -16,20 +16,20 @@ public class ResidueTests
     [Fact]
     public void encodingValuesAreFrozen()
     {
-        Assert.Equal(0, (int)Residue.EXACT);
-        Assert.Equal(1, (int)Residue.LT_HALF);
-        Assert.Equal(2, (int)Residue.HALF);
-        Assert.Equal(3, (int)Residue.GT_HALF);
+        Assert.Equal(0, (int)Residue.RESIDUE_EXACT);
+        Assert.Equal(1, (int)Residue.RESIDUE_LT_HALF);
+        Assert.Equal(2, (int)Residue.RESIDUE_HALF);
+        Assert.Equal(3, (int)Residue.RESIDUE_GT_HALF);
     }
 
     [Fact]
     public void fromDecimalDigit_mapsEachDigit()
     {
-        Assert.Equal(Residue.EXACT, residueFromDecimalDigit(0));
-        Assert.Equal(Residue.LT_HALF, residueFromDecimalDigit(1));
-        Assert.Equal(Residue.LT_HALF, residueFromDecimalDigit(4));
-        Assert.Equal(Residue.HALF, residueFromDecimalDigit(5));
-        Assert.Equal(Residue.GT_HALF, residueFromDecimalDigit(6));
-        Assert.Equal(Residue.GT_HALF, residueFromDecimalDigit(9));
+        Assert.Equal(Residue.RESIDUE_EXACT, residueFromDecimalDigit(0));
+        Assert.Equal(Residue.RESIDUE_LT_HALF, residueFromDecimalDigit(1));
+        Assert.Equal(Residue.RESIDUE_LT_HALF, residueFromDecimalDigit(4));
+        Assert.Equal(Residue.RESIDUE_HALF, residueFromDecimalDigit(5));
+        Assert.Equal(Residue.RESIDUE_GT_HALF, residueFromDecimalDigit(6));
+        Assert.Equal(Residue.RESIDUE_GT_HALF, residueFromDecimalDigit(9));
     }
 }

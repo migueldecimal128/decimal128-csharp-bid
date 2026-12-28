@@ -42,7 +42,7 @@ public class ToUInt64Tests
             context ctx = context.newContext();
             ulong r = D128ToIntegral.d128_toUInt64TowardZero_ctxnull(d(s), ctx);
             Assert.True((r == 0UL), $"{s}: expected 0 sentinel");
-            Assert.True(ctx.isSet(Exception754.INVALID_OPERATION), $"{s}: expected invalidOperation");
+            Assert.True(ctx.isSet(Exception754.EXC754_INVALID_OPERATION), $"{s}: expected invalidOperation");
         }
     }
 
@@ -52,6 +52,6 @@ public class ToUInt64Tests
         context ctx = context.newContext();
         _ = D128ToIntegral.d128_toUInt64TowardZero_ctxnull(d("18446744073709551615"), ctx);
         _ = D128ToIntegral.d128_toUInt64TowardZero_ctxnull(d("3.7"), ctx);   // fraction discarded quietly
-        Assert.False(ctx.isSet(Exception754.INVALID_OPERATION));
+        Assert.False(ctx.isSet(Exception754.EXC754_INVALID_OPERATION));
     }
 }

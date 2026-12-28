@@ -31,7 +31,7 @@ internal static class DivPow10
         verify("", pow10 >= 0 && pow10 <= 13000);
         if (pow10 == 0)
         {
-            return new quot128Residue(x.dw0, x.dw1, Residue.EXACT);
+            return new quot128Residue(x.dw0, x.dw1, Residue.RESIDUE_EXACT);
         }
         int digitLen = digitLen_int_128(x.dw0, x.dw1);
         if (pow10 < digitLen)
@@ -41,7 +41,7 @@ internal static class DivPow10
         Residue res;
         if (pow10 > digitLen)
         {
-            res = (digitLen > 0) ? Residue.LT_HALF : Residue.EXACT;
+            res = (digitLen > 0) ? Residue.RESIDUE_LT_HALF : Residue.RESIDUE_EXACT;
         }
         else
         {
@@ -67,7 +67,7 @@ internal static class DivPow10
         verify("", pow10 >= 0 && pow10 <= 19000);
         if (pow10 == 0)
         {
-            return new quot256Residue(x.dw0, x.dw1, x.dw2, x.dw3, Residue.EXACT);
+            return new quot256Residue(x.dw0, x.dw1, x.dw2, x.dw3, Residue.RESIDUE_EXACT);
         }
         int digitLen = digitLen_int_256(x.dw0, x.dw1, x.dw2, x.dw3);
         if (pow10 < digitLen)
@@ -85,7 +85,7 @@ internal static class DivPow10
         Residue res;
         if (pow10 > digitLen)
         {
-            res = (digitLen > 0) ? Residue.LT_HALF : Residue.EXACT;
+            res = (digitLen > 0) ? Residue.RESIDUE_LT_HALF : Residue.RESIDUE_EXACT;
         }
         else
         {
@@ -98,7 +98,7 @@ internal static class DivPow10
     internal static quot256Residue div_256_pow10_q256res(U256 x, int pow10)
     {
         int pow10Remaining = pow10;
-        Residue totalResidue = Residue.EXACT;
+        Residue totalResidue = Residue.RESIDUE_EXACT;
         U256 quotient = x;
         while (pow10Remaining > 0 && !isZero_bool_128(quotient.dw2, quotient.dw3))
         {
@@ -128,7 +128,7 @@ internal static class DivPow10
             {
                 impossible("div_256_pow10_q128res: pow10 == 0 quotient overflows U128");
             }
-            return new quot128Residue(x.dw0, x.dw1, Residue.EXACT);
+            return new quot128Residue(x.dw0, x.dw1, Residue.RESIDUE_EXACT);
         }
         if (isZero_bool_128(x.dw2, x.dw3))
         {

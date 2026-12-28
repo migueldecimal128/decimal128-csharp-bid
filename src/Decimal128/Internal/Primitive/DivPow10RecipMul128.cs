@@ -131,18 +131,18 @@ internal static class DivPow10RecipMul128
 
         bool sticky = stickyAlfa || stickyBeta;
 
-        Residue res = Residue.EXACT;
+        Residue res = Residue.RESIDUE_EXACT;
         if (roundBit && sticky)
         {
-            res = Residue.GT_HALF;
+            res = Residue.RESIDUE_GT_HALF;
         }
         else if (roundBit)
         {
-            res = Residue.HALF;
+            res = Residue.RESIDUE_HALF;
         }
         else if (sticky)
         {
-            res = Residue.LT_HALF;
+            res = Residue.RESIDUE_LT_HALF;
         }
         return new quot128Residue(q.dw0, q.dw1, res);
     }

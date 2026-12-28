@@ -114,7 +114,7 @@ internal static class FixedPointElementary
     /// rounded.</summary>
     internal static d128 roundFixed(bool neg, UInt128 z, bool aboveHalf, int e10, Round rounding, context? ctxnull)
     {
-        return finalize_128_ctxnull(neg, e10, new U128(z), aboveHalf ? Residue.GT_HALF : Residue.LT_HALF, rounding,
+        return finalize_128_ctxnull(neg, e10, new U128(z), aboveHalf ? Residue.RESIDUE_GT_HALF : Residue.RESIDUE_LT_HALF, rounding,
                                     ctxnull);
     }
 

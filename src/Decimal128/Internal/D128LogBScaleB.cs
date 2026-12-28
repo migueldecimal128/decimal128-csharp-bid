@@ -116,10 +116,10 @@ internal static class D128LogBScaleB
             {
                 // Cold route: toward zero, then fix the last digit (Round05Up.cs).
                 context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-                d128 t = finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.EXACT, Round.ROUND_TOWARD_ZERO, tz);
+                d128 t = finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.RESIDUE_EXACT, Round.ROUND_TOWARD_ZERO, tz);
                 return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
             }
-            return finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
         if (d128.d128_isInfinite(x))
         {
@@ -179,7 +179,7 @@ internal static class D128LogBScaleB
         {
             return d128.d128_qExp(x);
         }
-        _ = ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_QUANTUM_OF_NON_FINITE, x);
+        _ = ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_QUANTUM_OF_NON_FINITE, x);
         return int.MinValue;
     }
 
@@ -268,7 +268,7 @@ internal static class D128LogBScaleB
                 q += up ? 1UL : 0UL; // q <= (2^64 - 1) / 10 + 1: no carry out of the word
                 if (r != 0 && ctxnull != null)
                 {
-                    ctxnull.flags.set(Exception754.INEXACT);
+                    ctxnull.flags.set(Exception754.EXC754_INEXACT);
                 }
                 return d128.d128Pack(sign, qTarget, (long)q, 0);
             }
@@ -343,7 +343,7 @@ internal static class D128LogBScaleB
             {
                 return d128.d128_infinity(d128.d128_signFlag(x));
             }
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_QUANTIZE_EXACTLY_ONE_OPERAND_IS_INFINITE, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_QUANTIZE_EXACTLY_ONE_OPERAND_IS_INFINITE, d128.D128_QNAN0);
         }
 
         // Both operands finite. The result takes its sign from x and its exponent
@@ -369,10 +369,10 @@ internal static class D128LogBScaleB
             // would exceed 34 digits — which GDAS / IEEE 754 make invalid.
             if (digitLen_int_128(coeff.dw0, coeff.dw1) + delta > 34)
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_QUANTIZE_RESULT_WOULD_EXCEED_PRECISION, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_QUANTIZE_RESULT_WOULD_EXCEED_PRECISION, d128.D128_QNAN0);
             }
             U128 scaled = mulPow10_128_128(coeff.dw0, coeff.dw1, delta);
-            return finalize_128_ctxnull(sign, qTarget, scaled, Residue.EXACT, rounding, ctxnull);
+            return finalize_128_ctxnull(sign, qTarget, scaled, Residue.RESIDUE_EXACT, rounding, ctxnull);
         }
         // Coarser quantum: drop -delta low digits, rounding via finalize (which
         // raises inexact when the discarded digits are non-zero).

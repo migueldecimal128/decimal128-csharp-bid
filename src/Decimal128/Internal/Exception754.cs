@@ -12,11 +12,11 @@ namespace Decimal128.Internal;
 
 internal enum Exception754 : int
 {
-    INVALID_OPERATION = 0,
-    DIVISION_BY_ZERO  = 1,
-    OVERFLOW          = 2,
-    UNDERFLOW         = 3,
-    INEXACT           = 4
+    EXC754_INVALID_OPERATION = 0,
+    EXC754_DIVISION_BY_ZERO  = 1,
+    EXC754_OVERFLOW          = 2,
+    EXC754_UNDERFLOW         = 3,
+    EXC754_INEXACT           = 4
 }
 
 // A C# enum holds no methods, so Exception754.mask() is an extension in a companion

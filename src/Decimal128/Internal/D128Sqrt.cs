@@ -70,7 +70,7 @@ internal static class D128Sqrt
             }
             if (d128.d128_signFlag(x))
             {
-                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO, d128.D128_QNAN0);
+                return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_SQUARE_ROOT_OF_NEG_FINITE_NON_ZERO, d128.D128_QNAN0);
             }
             return sqrtMagnitudeFnz_ctxnull(x, rounding, ctxnull);
         }
@@ -81,7 +81,7 @@ internal static class D128Sqrt
         verify("", d128.d128_isInfinite(x));
         if (d128.d128_signFlag(x))
         {
-            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_INFINITY, d128.D128_QNAN0);
+            return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_SQUARE_ROOT_OF_NEG_INFINITY, d128.D128_QNAN0);
         }
         return d128.D128_POS_INFINITY;
     }
@@ -102,7 +102,7 @@ internal static class D128Sqrt
         // GDAS ideal exponent floor(Q/2): reduce toward it ONLY for exact results
         // (a perfect square whose root fits in <=34 digits). Inexact results keep
         // full precision — their trailing zeros are significant.
-        bool isExact = f.residue == Residue.EXACT && isMultipleOfPow10_4(f.s);
+        bool isExact = f.residue == Residue.RESIDUE_EXACT && isMultipleOfPow10_4(f.s);
         if (isExact)
         {
             int maxToStrip = (d128.d128_qExp(x) >> 1) - d128.d128_qExp(result);

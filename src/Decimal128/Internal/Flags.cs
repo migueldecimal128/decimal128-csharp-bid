@@ -73,11 +73,11 @@ internal class flags
     internal string exceptionLetters()
     {
         var sb = new StringBuilder();
-        if (isSet(Exception754.INEXACT)) { sb.Append('x'); }
-        if (isSet(Exception754.UNDERFLOW)) { sb.Append('u'); }
-        if (isSet(Exception754.OVERFLOW)) { sb.Append('o'); }
-        if (isSet(Exception754.DIVISION_BY_ZERO)) { sb.Append('z'); }
-        if (isSet(Exception754.INVALID_OPERATION)) { sb.Append('i'); }
+        if (isSet(Exception754.EXC754_INEXACT)) { sb.Append('x'); }
+        if (isSet(Exception754.EXC754_UNDERFLOW)) { sb.Append('u'); }
+        if (isSet(Exception754.EXC754_OVERFLOW)) { sb.Append('o'); }
+        if (isSet(Exception754.EXC754_DIVISION_BY_ZERO)) { sb.Append('z'); }
+        if (isSet(Exception754.EXC754_INVALID_OPERATION)) { sb.Append('i'); }
         return sb.ToString();
     }
 }

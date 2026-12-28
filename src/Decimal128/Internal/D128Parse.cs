@@ -68,7 +68,7 @@ internal static class D128Parse
 {
     private static d128ParseResult d128ParseResultSuccess(d128 value)
     {
-        return new d128ParseResult(ParseStatus.PS_SUCCESS, value);
+        return new d128ParseResult(ParseStatus.PARSE_STATUS_SUCCESS, value);
     }
 
     private static d128ParseResult d128ParseResultFailure(ParseStatus status)
@@ -78,7 +78,7 @@ internal static class D128Parse
 
     private static finiteParseResult finiteParseResultFailure(ParseStatus status)
     {
-        return new finiteParseResult(status, false, 0, new U128(0), Residue.EXACT);
+        return new finiteParseResult(status, false, 0, new U128(0), Residue.RESIDUE_EXACT);
     }
 
     // --- parse (boundary API) ---
@@ -89,12 +89,12 @@ internal static class D128Parse
     {
         txt t = new txt(s);
         d128ParseResult r = parseDec34_ctxnull(ref t, ctxnull);
-        if (r.status == ParseStatus.PS_SUCCESS)
+        if (r.status == ParseStatus.PARSE_STATUS_SUCCESS)
         {
             return (r.value, true);
         }
         verify("", d128.d128_isNaN(r.value));
-        ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_PARSE_MALFORMED, d128.D128_QNAN0);
+        ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_PARSE_MALFORMED, d128.D128_QNAN0);
         return (d128.D128_QNAN0, false);
     }
 
@@ -164,7 +164,7 @@ internal static class D128Parse
         if ((ch >= ascii_0 && ch <= ascii_9) || ch == ascii_dot)
         {
             finiteParseResult r = parseFiniteValueText(sign, ch, ref t, 34);
-            if (r.status == ParseStatus.PS_SUCCESS)
+            if (r.status == ParseStatus.PARSE_STATUS_SUCCESS)
             {
                 Round rounding = Round.ROUND_TIES_TO_EVEN;
                 if (ctxnull != null)
@@ -194,9 +194,9 @@ internal static class D128Parse
         }
         if (chFirst == 0)
         {
-            return d128ParseResultFailure(ParseStatus.PS_EMPTY_STRING);
+            return d128ParseResultFailure(ParseStatus.PARSE_STATUS_EMPTY_STRING);
         }
-        return d128ParseResultFailure(ParseStatus.PS_INVALID_FORMAT);
+        return d128ParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_FORMAT);
     }
 
     private static readonly long infinityBytes = (long)ascii_i | ((long)ascii_n << 8) | ((long)ascii_f << 16) | ((long)ascii_i << 24) |
@@ -216,7 +216,7 @@ internal static class D128Parse
                 {
                     break;
                 }
-                return d128ParseResultFailure(ParseStatus.PS_FAILURE_PARSING_INFINITY);
+                return d128ParseResultFailure(ParseStatus.PARSE_STATUS_FAILURE_PARSING_INFINITY);
             }
             chPrev = ch;
             ch = t.nextCharLowercase();
@@ -224,7 +224,7 @@ internal static class D128Parse
         }
         if (ch != 0 || (chPrev != ascii_f && chPrev != ascii_y))
         {
-            return d128ParseResultFailure(ParseStatus.PS_FAILURE_PARSING_INFINITY);
+            return d128ParseResultFailure(ParseStatus.PARSE_STATUS_FAILURE_PARSING_INFINITY);
         }
         return d128ParseResultSuccess(d128.d128_infinity(sign));
     }
@@ -253,7 +253,7 @@ internal static class D128Parse
         }
         if (ch != ascii_n || t.nextCharLowercase() != ascii_a || t.nextCharLowercase() != ascii_n)
         {
-            return d128ParseResultFailure(ParseStatus.PS_FAILURE_PARSING_NAN);
+            return d128ParseResultFailure(ParseStatus.PARSE_STATUS_FAILURE_PARSING_NAN);
         }
         long accumulator = 0;
         long first19accumulator = 0;
@@ -302,13 +302,13 @@ internal static class D128Parse
             // at least one digit, and the ')' must be the last character of the input
             if (payloadDigitCount == 0 || ch != ascii_rParen || t.nextChar() != 0)
             {
-                return d128ParseResultFailure(ParseStatus.PS_FAILURE_PARSING_NAN);
+                return d128ParseResultFailure(ParseStatus.PARSE_STATUS_FAILURE_PARSING_NAN);
             }
         }
         else if (ch != 0)
         {
             // unchanged: a bare payload runs to end of input
-            return d128ParseResultFailure(ParseStatus.PS_FAILURE_PARSING_NAN);
+            return d128ParseResultFailure(ParseStatus.PARSE_STATUS_FAILURE_PARSING_NAN);
         }
         U128 payload = new U128(0);
         if (first19accumulator == 0)
@@ -325,7 +325,7 @@ internal static class D128Parse
 
     private static finiteParseResult parseFiniteValueText(bool sign, byte chFirst, ref txt t, int maxDigitLen)
     {
-        Residue res = Residue.EXACT;
+        Residue res = Residue.RESIDUE_EXACT;
         bool hasCoefficientDigit = false;
         int significantDigitCount = 0;
         bool hasDot = false;
@@ -388,11 +388,11 @@ internal static class D128Parse
             {
                 if (hasDot)
                 {
-                    return finiteParseResultFailure(ParseStatus.PS_DOUBLE_DOT);
+                    return finiteParseResultFailure(ParseStatus.PARSE_STATUS_DOUBLE_DOT);
                 }
                 if (chPrev == ascii_underbar)
                 {
-                    return finiteParseResultFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+                    return finiteParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_UNDERSCORE_LOCATION);
                 }
                 hasDot = true;
             }
@@ -400,7 +400,7 @@ internal static class D128Parse
             {
                 if (chPrev < ascii_0 || chPrev > ascii_9)
                 {
-                    return finiteParseResultFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+                    return finiteParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_UNDERSCORE_LOCATION);
                 }
             }
             else
@@ -412,17 +412,17 @@ internal static class D128Parse
         }
         if (!hasCoefficientDigit)
         {
-            return finiteParseResultFailure(ParseStatus.PS_NO_COEFFICIENT_DIGIT);
+            return finiteParseResultFailure(ParseStatus.PARSE_STATUS_NO_COEFFICIENT_DIGIT);
         }
         if (chPrev == ascii_underbar)
         {
-            return finiteParseResultFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+            return finiteParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_UNDERSCORE_LOCATION);
         }
         if ((ch | 0x20) == ascii_e)
         {
             if (chPrev == ascii_underbar)
             {
-                return finiteParseResultFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+                return finiteParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_UNDERSCORE_LOCATION);
             }
             chPrev = ch;
             ch = t.nextChar();
@@ -449,7 +449,7 @@ internal static class D128Parse
                 {
                     if (chPrev < ascii_0 || chPrev > ascii_9)
                     {
-                        return finiteParseResultFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+                        return finiteParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_UNDERSCORE_LOCATION);
                     }
                 }
                 chPrev = ch;
@@ -457,11 +457,11 @@ internal static class D128Parse
             }
             if (chPrev == ascii_underbar)
             {
-                return finiteParseResultFailure(ParseStatus.PS_INVALID_UNDERSCORE_LOCATION);
+                return finiteParseResultFailure(ParseStatus.PARSE_STATUS_INVALID_UNDERSCORE_LOCATION);
             }
             if (!hasExpDigit)
             {
-                return finiteParseResultFailure(ParseStatus.PS_NO_EXPONENT_DIGIT);
+                return finiteParseResultFailure(ParseStatus.PARSE_STATUS_NO_EXPONENT_DIGIT);
             }
             if (expSignificantDigitCount > 4)
             {
@@ -470,7 +470,7 @@ internal static class D128Parse
         }
         if (ch != 0)
         {
-            return finiteParseResultFailure(ParseStatus.PS_UNEXPECTED_CHAR);
+            return finiteParseResultFailure(ParseStatus.PARSE_STATUS_UNEXPECTED_CHAR);
         }
 
         int signedExp = exp;
@@ -491,6 +491,6 @@ internal static class D128Parse
             coeff = add_128_128x128(coeff.dw0, coeff.dw1, accumulator, 0);
         }
 
-        return new finiteParseResult(ParseStatus.PS_SUCCESS, sign, qExp, coeff, res);
+        return new finiteParseResult(ParseStatus.PARSE_STATUS_SUCCESS, sign, qExp, coeff, res);
     }
 }

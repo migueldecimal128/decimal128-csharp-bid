@@ -24,7 +24,7 @@ internal static class D128Powr
 
     private static d128 powrInvalid(context? ctxnull)
     {
-        return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT,
+        return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_POWER_OF_NEG_BASE_NON_INTEGER_EXPONENT,
                                                  D128_QNAN0);
     }
 

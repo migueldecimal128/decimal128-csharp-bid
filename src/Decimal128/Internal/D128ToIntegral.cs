@@ -286,7 +286,7 @@ internal static class D128ToIntegral
         z = d128Pack(sign, 0, (long)q0, (long)q1);
         if (nz && !suppressInexact && ctxnull != null)
         {
-            ctxnull.flags.set(Exception754.INEXACT);
+            ctxnull.flags.set(Exception754.EXC754_INEXACT);
         }
         return true;
     }
@@ -301,10 +301,10 @@ internal static class D128ToIntegral
             // fix needs the inexact flag even when the caller suppresses it.
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
             d128 t = roundToIntegral128_ctxnull(x, Round.ROUND_TOWARD_ZERO, tz, false);
-            d128 r = round05Up_fromTowardZero(t, tz.flags.isSet(Exception754.INEXACT));
+            d128 r = round05Up_fromTowardZero(t, tz.flags.isSet(Exception754.EXC754_INEXACT));
             if (suppressInexact)
             {
-                tz.flags.clear(Exception754.INEXACT);
+                tz.flags.clear(Exception754.EXC754_INEXACT);
             }
             round05Up_mergeFlags_ctxnull(tz.flags, ctxnull);
             return r;
@@ -343,13 +343,13 @@ internal static class D128ToIntegral
             Residue res;
             if (fracDigitLen > xDigitLen)
             {
-                res = Residue.LT_HALF;
+                res = Residue.RESIDUE_LT_HALF;
             }
             else
             {
                 U128 xU128 = d128_u128(x);
                 res = residueFromDecadeWithDigitLen_128(xU128.dw0, xU128.dw1, xDigitLen);
-                verify("", res != Residue.EXACT);
+                verify("", res != Residue.RESIDUE_EXACT);
             }
             d128 z;
             if (needsRoundUp(rounding, xSign, false, res))
@@ -477,14 +477,14 @@ internal static class D128ToIntegral
             d128 t = roundToIntegral128_ctxnull(x, Round.ROUND_05_UP, c05, false);
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
             long r = d128ConvertToInt64_ctxnull(t, Round.ROUND_TOWARD_ZERO, true, tz);
-            if (tz.flags.isSet(Exception754.INVALID_OPERATION))
+            if (tz.flags.isSet(Exception754.EXC754_INVALID_OPERATION))
             {
                 round05Up_mergeFlags_ctxnull(tz.flags, ctxnull);
                 return r;
             }
             if (suppressInexact)
             {
-                c05.flags.clear(Exception754.INEXACT);
+                c05.flags.clear(Exception754.EXC754_INEXACT);
             }
             round05Up_mergeFlags_ctxnull(c05.flags, ctxnull);
             return r;
@@ -548,13 +548,13 @@ internal static class D128ToIntegral
                     Residue res;
                     if (fracDigitLen > xDigitLen)
                     {
-                        res = Residue.LT_HALF;
+                        res = Residue.RESIDUE_LT_HALF;
                     }
                     else
                     {
                         U128 xU128 = d128_u128(x);
                         res = residueFromDecadeWithDigitLen_128(xU128.dw0, xU128.dw1, xDigitLen);
-                        verify("", res != Residue.EXACT);
+                        verify("", res != Residue.RESIDUE_EXACT);
                     }
                     long ret = 0;
                     if (needsRoundUp(rounding, sign, false, res))
@@ -583,7 +583,7 @@ internal static class D128ToIntegral
                     if (r0 >= 0 || (r0 == minInt64 && sign))
                     {
                         long ret = (r0 ^ signMask) - signMask;
-                        if (!suppressInexact && res != Residue.EXACT && ctxnull != null)
+                        if (!suppressInexact && res != Residue.RESIDUE_EXACT && ctxnull != null)
                         {
                             ctxSignalInexact_ctxnull(ctxnull, x);
                         }
@@ -592,7 +592,7 @@ internal static class D128ToIntegral
                 }
             }
         }
-        ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_CONVERT_NON_FINITE_TO_INTEGER, d128.D128_QNAN0);
+        ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_CONVERT_NON_FINITE_TO_INTEGER, d128.D128_QNAN0);
         return minInt64;
     }
 
@@ -654,7 +654,7 @@ internal static class D128ToIntegral
         d128 t = d128_roundToIntegral_rnd(x, rounding);
         if (!d128_fitsUInt64(t))
         {
-            ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_CONVERT_NON_FINITE_TO_INTEGER, d128.D128_QNAN0);
+            ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.INVALID_CAUSE_CONVERT_NON_FINITE_TO_INTEGER, d128.D128_QNAN0);
             return 0;
         }
         // In range. For the SignalInexact variants, signal inexact iff a fraction

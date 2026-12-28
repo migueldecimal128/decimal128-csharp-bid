@@ -252,7 +252,7 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
             {
                 return false;
             }
-            Residue residue = ((o[3] >> 63) != 0) ? Residue.GT_HALF : Residue.LT_HALF;
+            Residue residue = ((o[3] >> 63) != 0) ? Residue.RESIDUE_GT_HALF : Residue.RESIDUE_LT_HALF;
             result = finalize_128_ctxnull(neg, d - 33, new U128(z), residue, rounding, ctxnull);
             return true;
         }
