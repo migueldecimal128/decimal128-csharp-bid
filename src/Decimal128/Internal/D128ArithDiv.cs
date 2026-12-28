@@ -100,10 +100,10 @@ internal static class D128ArithDiv
         if (xhi == 0)
         {
             int tb = System.Numerics.BitOperations.TrailingZeroCount(b);
-            int fb = fives_64(b >> tb, out ulong g);
+            int fb = factorsOf5_64(b >> tb, out ulong g);
             if (a % g == 0)
             {
-                int fa = fivesUpTo_128(a, 0, fb);
+                int fa = factorsOf5UpTo_128(a, 0, fb);
                 int j = Math.Max(Math.Max(tb - System.Numerics.BitOperations.TrailingZeroCount(a), fb - fa), 0);
                 if (j <= 19)
                 {
@@ -212,13 +212,13 @@ internal static class D128ArithDiv
             // power for which b divides x * 10^j (see the one-word test above): one exact
             // division by 10^(k - j).
             int tb = System.Numerics.BitOperations.TrailingZeroCount(b);
-            int fb = fives_64(b >> tb, out _);
+            int fb = factorsOf5_64(b >> tb, out _);
             int tx = System.Numerics.BitOperations.TrailingZeroCount(a);
             if (a == 0)
             {
                 tx = 64 + System.Numerics.BitOperations.TrailingZeroCount(xhi);
             }
-            int j = Math.Max(Math.Max(tb - tx, fb - fivesUpTo_128(a, xhi, fb)), 0);
+            int j = Math.Max(Math.Max(tb - tx, fb - factorsOf5UpTo_128(a, xhi, fb)), 0);
             q0 = divExactPow10_128(q0, q1, k - j, out q1);
             e2 = exp - j;
         }
@@ -336,8 +336,8 @@ internal static class D128ArithDiv
                 yol = yhi >> (ty - 64);
                 yoh = 0;
             }
-            int fy = fivesUpTo_128(yol, yoh, 64);
-            int j = Math.Max(Math.Max(ty - tx, fy - fivesUpTo_128(a, xhi, fy)), 0);
+            int fy = factorsOf5UpTo_128(yol, yoh, 64);
+            int j = Math.Max(Math.Max(ty - tx, fy - factorsOf5UpTo_128(a, xhi, fy)), 0);
             q0 = divExactPow10_128(q0, q1, k - j, out q1);
             e2 = exp - j;
         }
@@ -363,11 +363,11 @@ internal static class D128ArithDiv
         return t + 1 - (int)b;
     }
 
-    // fives_64 returns how many times 5 divides n (n != 0) and n without those factors in
+    // factorsOf5_64 returns how many times 5 divides n (n != 0) and n without those factors in
     // rest. n is a multiple of 5 exactly when n times the inverse of 5 modulo 2^64 is at
     // most floor((2^64 - 1) / 5), and that product is then n / 5.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fives_64(ulong n, out ulong rest)
+    private static int factorsOf5_64(ulong n, out ulong rest)
     {
         int c = 0;
         while (true)
@@ -383,10 +383,10 @@ internal static class D128ArithDiv
         }
     }
 
-    // fivesUpTo_128 returns how many times 5 divides (hi:lo), which is not zero, up to
-    // limit: the 128-bit form of fives_64's test.
+    // factorsOf5UpTo_128 returns how many times 5 divides (hi:lo), which is not zero, up to
+    // limit: the 128-bit form of factorsOf5_64's test.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int fivesUpTo_128(ulong lo, ulong hi, int limit)
+    private static int factorsOf5UpTo_128(ulong lo, ulong hi, int limit)
     {
         int c = 0;
         while (c < limit)
