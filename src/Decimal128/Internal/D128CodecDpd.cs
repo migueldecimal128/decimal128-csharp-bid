@@ -128,17 +128,17 @@ internal static class D128CodecDpd
         // emit canonical declets from the canonical parts.
         d = d128.d128_canonicalized(d);
         U128 coeff;
-        if (d128.d128_isFIN(d))
+        if (d128.d128_isFinite(d))
         {
             coeff = d128.d128_u128(d);
         }
-        else if (d128.d128_isNAN(d))
+        else if (d128.d128_isNaN(d))
         {
             coeff = d128.d128_nanPayload(d);
         }
         else
         {
-            verify("", d128.d128_isINF(d));
+            verify("", d128.d128_isInfinite(d));
             coeff = new U128(0);
         }
         verify("", PrimitiveTables.isLt_pow10_34_bool_128(coeff.dw0, coeff.dw1));
@@ -194,7 +194,7 @@ internal static class D128CodecDpd
         int sBit = d128.d128_signBit(d);
         int gField;
 
-        if (d128.d128_isFIN(d))
+        if (d128.d128_isFinite(d))
         {
             verify("", mostSigBcd4 >= 0 && mostSigBcd4 <= 9);
             int biasedQExp = d128.d128_qExp(d) + 6176;
@@ -212,14 +212,14 @@ internal static class D128CodecDpd
             }
             gField = (gPrefix << 12) | expLSB;
         }
-        else if (d128.d128_isINF(d))
+        else if (d128.d128_isInfinite(d))
         {
             gField = 0b11110 << 12;
         }
         else
         {
-            verify("", d128.d128_isNAN(d));
-            int isSignaling = d128.d128_isSNAN(d) ? 1 : 0;
+            verify("", d128.d128_isNaN(d));
+            int isSignaling = d128.d128_isSignaling(d) ? 1 : 0;
             gField = (0b11111 << 12) | (isSignaling << 11);
         }
         return (sBit << 17) | gField;

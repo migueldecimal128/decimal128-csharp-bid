@@ -45,15 +45,15 @@ internal static class D128LogBScaleB
                 return d128_logB_ctxnull(x, ctxnull);
             }
         }
-        if (d128.d128_isZER(x))
+        if (d128.d128_isZero(x))
         {
             return ctxSignalDivByZero_ctxnull(ctxnull, true);
         }
-        if (d128.d128_isFNZ(x))
+        if (d128.d128_isFiniteNonzero(x))
         {
             return d128.d128_fromInt64(d128.d128_sciExp(x));
         }
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             return d128.D128_POS_INFINITY;
         }
@@ -100,7 +100,7 @@ internal static class D128LogBScaleB
                 return d128_scaleB_ctxnull(x, pow10Delta, ctxnull);
             }
         }
-        if (d128.d128_isFIN(x))
+        if (d128.d128_isFinite(x))
         {
             int pow10DeltaCapped = Math.Max(Math.Min(pow10Delta, 100_000), -100_000);
             int qNew = d128.d128_qExp(x) + pow10DeltaCapped;
@@ -118,7 +118,7 @@ internal static class D128LogBScaleB
             }
             return finalize_128_ctxnull(d128.d128_signFlag(x), qNew, d128.d128_u128(x), Residue.EXACT, rounding, ctxnull);
         }
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             return x;
         }
@@ -147,15 +147,15 @@ internal static class D128LogBScaleB
                 return d128_isSameQuantum(x, other);
             }
         }
-        if (d128.d128_isFIN(x))
+        if (d128.d128_isFinite(x))
         {
-            return d128.d128_isFIN(other) && d128.d128_qExp(x) == d128.d128_qExp(other);
+            return d128.d128_isFinite(other) && d128.d128_qExp(x) == d128.d128_qExp(other);
         }
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
-            return d128.d128_isINF(other);
+            return d128.d128_isInfinite(other);
         }
-        return d128.d128_isNAN(other);
+        return d128.d128_isNaN(other);
     }
 
     // The quantum (encoded exponent) of a finite x. A non-finite x signals
@@ -172,7 +172,7 @@ internal static class D128LogBScaleB
                 return d128_quantumInt_ctxnull(x, ctxnull);
             }
         }
-        if (d128.d128_isFIN(x))
+        if (d128.d128_isFinite(x))
         {
             return d128.d128_qExp(x);
         }
@@ -328,12 +328,12 @@ internal static class D128LogBScaleB
                 return d128_quantize_general_rnd_ctxnull(x, y, rounding, ctxnull);
             }
         }
-        if (d128.d128_isNAN(x) || d128.d128_isNAN(y))
+        if (d128.d128_isNaN(x) || d128.d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        bool xInf = d128.d128_isINF(x);
-        bool yInf = d128.d128_isINF(y);
+        bool xInf = d128.d128_isInfinite(x);
+        bool yInf = d128.d128_isInfinite(y);
         if (xInf || yInf)
         {
             if (xInf && yInf)

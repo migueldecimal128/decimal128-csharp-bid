@@ -159,12 +159,12 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// <summary>
     /// <c>true</c> if this value is a quiet or signaling NaN.
     /// </summary>
-    public bool IsNaN => d128.d128_isNAN(core);
+    public bool IsNaN => d128.d128_isNaN(core);
 
     /// <summary>
     /// <c>true</c> if this value is a signaling NaN.
     /// </summary>
-    public bool IsSignalingNaN => d128.d128_isSNAN(core);
+    public bool IsSignalingNaN => d128.d128_isSignaling(core);
 
     /// <summary>
     /// <c>true</c> if this value is finite (neither infinite nor NaN).
@@ -174,17 +174,17 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     /// <summary>
     /// <c>true</c> if this value is positive or negative infinity.
     /// </summary>
-    public bool IsInfinity => d128.d128_isINF(core);
+    public bool IsInfinity => d128.d128_isInfinite(core);
 
     /// <summary>
     /// <c>true</c> if this value is positive or negative zero.
     /// </summary>
-    public bool IsZero => d128.d128_isZER(core);
+    public bool IsZero => d128.d128_isZero(core);
 
     /// <summary>
     /// <c>true</c> if the sign of this value is negative. NaN and zero carry a sign like any other value.
     /// </summary>
-    public bool IsNegative => d128.d128_isNegative(core);
+    public bool IsNegative => d128.d128_isSignMinus(core);
 
     /// <summary>
     /// <c>true</c> if this value is in canonical encoding (always <c>true</c> for the library's
@@ -323,7 +323,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     public bool Equals(Decimal128 other)
     {
         return D128ArithCompare.d128_isEqual(core, other.core)
-            || (d128.d128_isNAN(core) && d128.d128_isNAN(other.core));
+            || (d128.d128_isNaN(core) && d128.d128_isNaN(other.core));
     }
 
     public override bool Equals(object? obj)
@@ -352,8 +352,8 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
         int code = D128ArithCompare.d128_comparePartial(core, other.core);
         if (code == Comparison754.CMP754_UNORDERED)
         {
-            bool thisNaN = d128.d128_isNAN(core);
-            bool otherNaN = d128.d128_isNAN(other.core);
+            bool thisNaN = d128.d128_isNaN(core);
+            bool otherNaN = d128.d128_isNaN(other.core);
             if (thisNaN && otherNaN)
             {
                 return 0;

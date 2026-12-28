@@ -161,9 +161,9 @@ internal class context
     // signaling.
     internal static d128 ctxSignalSNanOperandFound_ctxnull(context? ctxnull, d128 nan)
     {
-        verify("", d128.d128_isNAN(nan));
+        verify("", d128.d128_isNaN(nan));
         d128 quietedNaN = nan;
-        if (d128.d128_isSNAN(nan))
+        if (d128.d128_isSignaling(nan))
         {
             quietedNaN = d128.d128_quieted(nan);
         }
@@ -179,11 +179,11 @@ internal class context
     // result is quieted and invalidOperation is signaled.
     internal static d128 ctxNanOperand2_ctxnull(context? ctxnull, d128 x, d128 y)
     {
-        verify("", d128.d128_isNAN(x) || d128.d128_isNAN(y));
-        bool takeY = !d128.d128_isNAN(x) || (d128.d128_isSNAN(y) && !d128.d128_isSNAN(x));
+        verify("", d128.d128_isNaN(x) || d128.d128_isNaN(y));
+        bool takeY = !d128.d128_isNaN(x) || (d128.d128_isSignaling(y) && !d128.d128_isSignaling(x));
         d128 theNaN = takeY ? y : x;
-        verify("", d128.d128_isNAN(theNaN));
-        bool isSignaling = d128.d128_isSNAN(x) || d128.d128_isSNAN(y);
+        verify("", d128.d128_isNaN(theNaN));
+        bool isSignaling = d128.d128_isSignaling(x) || d128.d128_isSignaling(y);
         if (!isSignaling)
         {
             return theNaN;
@@ -195,8 +195,8 @@ internal class context
     // quieted, with invalidOperation signaled.
     internal static d128 ctxNanOperand1_ctxnull(context? ctxnull, d128 x)
     {
-        verify("", d128.d128_isNAN(x));
-        if (d128.d128_isQNAN(x))
+        verify("", d128.d128_isNaN(x));
+        if (d128.d128_isQuietNaN(x))
         {
             return x;
         }
@@ -226,7 +226,7 @@ internal class context
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static d128 signalSNanOperandFound_quiet(d128 theNaN)
     {
-        verify("", d128.d128_isNAN(theNaN));
+        verify("", d128.d128_isNaN(theNaN));
         d128 quieted = d128.d128_quieted(theNaN);
         return quieted;
     }

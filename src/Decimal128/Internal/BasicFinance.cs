@@ -70,7 +70,7 @@ internal static class BasicFinance
     // r = 0 -> PV / n (interest-free loan).
     internal static d128 d128_mortgagePayment_tte(d128 principal, d128 periodicRate, int numPayments)
     {
-        if (d128.d128_isZER(periodicRate))
+        if (d128.d128_isZero(periodicRate))
         {
             return d128_divide_tte(principal, d128.d128_fromInt64(numPayments));
         }
@@ -110,7 +110,7 @@ internal static class BasicFinance
     // Present value of an ordinary annuity: PMT * (1 - (1+r)^-n) / r. r = 0 -> PMT * n.
     internal static d128 d128_presentValueAnnuity_tte(d128 payment, d128 periodicRate, int numPeriods)
     {
-        if (d128.d128_isZER(periodicRate))
+        if (d128.d128_isZero(periodicRate))
         {
             return d128_multiply_tte(payment, d128.d128_fromInt64(numPeriods));
         }
@@ -122,7 +122,7 @@ internal static class BasicFinance
     // Future value of an ordinary annuity: PMT * ((1+r)^n - 1) / r. r = 0 -> PMT * n.
     internal static d128 d128_futureValueAnnuity_tte(d128 payment, d128 periodicRate, int numPeriods)
     {
-        if (d128.d128_isZER(periodicRate))
+        if (d128.d128_isZero(periodicRate))
         {
             return d128_multiply_tte(payment, d128.d128_fromInt64(numPeriods));
         }
@@ -199,7 +199,7 @@ internal static class BasicFinance
                 divisor = d128_multiply_tte(divisor, onePlusR);
                 t += 1;
             }
-            if (d128.d128_isZER(npvDeriv))
+            if (d128.d128_isZero(npvDeriv))
             {
                 return d128.D128_QNAN0;
             }
@@ -236,7 +236,7 @@ internal static class BasicFinance
             }
             t += 1;
         }
-        verify("mirr: no negative cash flows found", !d128.d128_isZER(pvNeg));
+        verify("mirr: no negative cash flows found", !d128.d128_isZero(pvNeg));
         d128 ratio = d128_divide_tte(fvPos, D128NonComputational.d128_negate(pvNeg));
         return d128_subtract_tte(d128_rootn_tte(ratio, n - 1), FIN_ONE);
     }

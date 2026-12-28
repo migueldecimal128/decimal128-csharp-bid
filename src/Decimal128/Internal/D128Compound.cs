@@ -51,10 +51,10 @@ internal static class D128Compound
                 return d128_compound_rnd_ctxnull(x, n, rounding, ctxnull);
             }
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             // compound(x, 0) is 1 for a quiet NaN (IEEE 754-2019 §9.2).
-            if (n == 0 && d128.d128_isQNAN(x))
+            if (n == 0 && d128.d128_isQuietNaN(x))
             {
                 return d128.d128_fromInt64(1);
             }

@@ -324,17 +324,17 @@ internal static class D128ArithFma
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 fmaSpecials_ctxnull(d128 x, d128 y, d128 a, context? ctxnull)
     {
-        if (d128_isNAN(x) || d128_isNAN(y) || d128_isNAN(a))
+        if (d128_isNaN(x) || d128_isNaN(y) || d128_isNaN(a))
         {
             return fmaNanOperand_ctxnull(x, y, a, ctxnull);
         }
-        if (d128_isINF(a))
+        if (d128_isInfinite(a))
         {
-            if ((d128_isZER(x) && d128_isINF(y)) || (d128_isINF(x) && d128_isZER(y)))
+            if ((d128_isZero(x) && d128_isInfinite(y)) || (d128_isInfinite(x) && d128_isZero(y)))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MUL_ZERO_BY_INFINITY, d128.D128_QNAN0);
             }
-            if (d128_isINF(x) || d128_isINF(y))
+            if (d128_isInfinite(x) || d128_isInfinite(y))
             {
                 bool prodSign = d128_signFlag(x) != d128_signFlag(y);
                 if (prodSign != d128_signFlag(a))
@@ -345,8 +345,8 @@ internal static class D128ArithFma
             return a;
         }
         // a is finite past this point, so x or y is an infinity.
-        verify("", d128_isINF(x) || d128_isINF(y));
-        if (d128_isZER(x) || d128_isZER(y))
+        verify("", d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isZero(x) || d128_isZero(y))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MUL_ZERO_BY_INFINITY, d128.D128_QNAN0);
         }
@@ -356,14 +356,14 @@ internal static class D128ArithFma
     // x * y + a for canonical finite operands, past the exact fast path.
     private static d128 fmaSlow_rnd_ctxnull(d128 x, d128 y, d128 a, U128 prodHi, U128 prodLo, Round rounding, context? ctxnull)
     {
-        if (d128_isZER(x) || d128_isZER(y))
+        if (d128_isZero(x) || d128_isZero(y))
         {
             return fmaZeroProd_ctxnull(x, y, a, rounding, ctxnull);
         }
 
         bool prodSign2 = d128_signFlag(x) != d128_signFlag(y);
         int prodQ = d128_qExp(x) + d128_qExp(y);
-        if (d128_isZER(a))
+        if (d128_isZero(a))
         {
             return fmaFnzFnzZer_ctxnull(prodSign2, prodQ, prodHi, prodLo, a, rounding, ctxnull);
         }
@@ -384,15 +384,15 @@ internal static class D128ArithFma
     // propagated.
     private static d128 fmaNanOperand_ctxnull(d128 x, d128 y, d128 a, context? ctxnull)
     {
-        bool hasSNAN = d128_isSNAN(x) || d128_isSNAN(y) || d128_isSNAN(a);
+        bool hasSNAN = d128_isSignaling(x) || d128_isSignaling(y) || d128_isSignaling(a);
         d128 pickedNaN;
         if (hasSNAN)
         {
-            if (d128_isSNAN(x))
+            if (d128_isSignaling(x))
             {
                 pickedNaN = x;
             }
-            else if (d128_isSNAN(y))
+            else if (d128_isSignaling(y))
             {
                 pickedNaN = y;
             }
@@ -403,11 +403,11 @@ internal static class D128ArithFma
         }
         else
         {
-            if (d128_isNAN(x))
+            if (d128_isNaN(x))
             {
                 pickedNaN = x;
             }
-            else if (d128_isNAN(y))
+            else if (d128_isNaN(y))
             {
                 pickedNaN = y;
             }
@@ -421,10 +421,10 @@ internal static class D128ArithFma
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SNAN_OPERAND, quieted);
         }
-        bool aIsTheOnlyNaN = !d128_isNAN(x) && !d128_isNAN(y) && d128_isNAN(a);
+        bool aIsTheOnlyNaN = !d128_isNaN(x) && !d128_isNaN(y) && d128_isNaN(a);
         if (aIsTheOnlyNaN)
         {
-            if ((d128_isZER(x) && d128_isINF(y)) || (d128_isINF(x) && d128_isZER(y)))
+            if ((d128_isZero(x) && d128_isInfinite(y)) || (d128_isInfinite(x) && d128_isZero(y)))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_MUL_ZERO_BY_INFINITY, quieted);
             }
@@ -438,7 +438,7 @@ internal static class D128ArithFma
     {
         bool prodSign = d128_signFlag(x) != d128_signFlag(y);
         int prodQ = d128_qExp(x) + d128_qExp(y);
-        if (d128_isZER(a))
+        if (d128_isZero(a))
         {
             bool fmaSign;
             if (prodSign == d128_signFlag(a))
@@ -462,7 +462,7 @@ internal static class D128ArithFma
     // signed infinity.
     private static d128 fmaInfProdCtx(bool infSign, d128 a)
     {
-        verify("", !d128_isNAN(a) && d128_isFIN(a));
+        verify("", !d128_isNaN(a) && d128_isFinite(a));
         return d128_infinity(infSign);
     }
 
@@ -472,7 +472,7 @@ internal static class D128ArithFma
     {
         U256 prodU256 = new U256(prodLo.dw0, prodLo.dw1, prodHi.dw0, prodHi.dw1);
         d128 productD128 = finalize_256_ctxnull(prodSign, prodQ, prodU256, Residue.EXACT, rounding, ctxnull);
-        if (d128_isFIN(productD128) && !d128_isZER(productD128))
+        if (d128_isFinite(productD128) && !d128_isZero(productD128))
         {
             return preferMinimumQExp_exact(productD128, d128_qExp(a));
         }

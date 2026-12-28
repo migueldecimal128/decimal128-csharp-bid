@@ -25,7 +25,7 @@ public class RoundAndFinalize256Tests
 
     static string render(d128 d)
     {
-        if (d128_isINF(d))
+        if (d128_isInfinite(d))
         {
             return (d128_signFlag(d) ? "-" : "") + "Infinity";
         }

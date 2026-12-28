@@ -457,30 +457,30 @@ internal static class D128ArithDiv
         bool resultSign = d128_signFlag(x) != d128_signFlag(y);
         if (d128_bothFinite(x, y))
         {
-            if (d128_isNotZER(x) && d128_isNotZER(y))
+            if (d128_isNotZero(x) && d128_isNotZero(y))
             {
                 return divFnzFnz_rnd_ctx(x, y, resultSign, rounding, ctxnull);
             }
-            if (d128_isZER(x) && d128_isZER(y))
+            if (d128_isZero(x) && d128_isZero(y))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
             }
-            if (d128_isZER(x))
+            if (d128_isZero(x))
             {
                 return d128_zero(resultSign, d128_qExp(x) - d128_qExp(y));
             }
             return ctxSignalDivByZero_ctxnull(ctxnull, resultSign);
         }
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        verify("", d128_isINF(x) || d128_isINF(y));
-        if (d128_isINF(x) && d128_isINF(y))
+        verify("", d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isInfinite(x) && d128_isInfinite(y))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
         }
-        if (d128_isINF(y))
+        if (d128_isInfinite(y))
         {
             return d128_zero(resultSign, -6176);
         }
@@ -563,21 +563,21 @@ internal static class D128ArithDiv
         }
         if (d128_bothFinite(x, y))
         {
-            if (d128_isNotZER(x) && d128_isNotZER(y))
+            if (d128_isNotZero(x) && d128_isNotZero(y))
             {
                 return remainderTruncFnzFnz(x, y);
             }
-            if (d128_isZER(x) && d128_isNotZER(y))
+            if (d128_isZero(x) && d128_isNotZero(y))
             {
                 return d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y)));
             }
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
@@ -609,21 +609,21 @@ internal static class D128ArithDiv
         }
         if (d128_bothFinite(x, y))
         {
-            if (d128_isNotZER(x) && d128_isNotZER(y))
+            if (d128_isNotZero(x) && d128_isNotZero(y))
             {
                 return remainderNearFnzFnz(x, y);
             }
-            if (d128_isZER(x) && d128_isNotZER(y))
+            if (d128_isZero(x) && d128_isNotZero(y))
             {
                 return d128_zero(d128_signFlag(x), Math.Min(d128_qExp(x), d128_qExp(y)));
             }
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_BY_ZERO_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_INF_NUMERATOR_IN_REMAINDER_OP, d128.D128_QNAN0);
         }
@@ -645,32 +645,32 @@ internal static class D128ArithDiv
         }
         if (d128_bothFinite(x, y))
         {
-            if (d128_isNotZER(x) && d128_isNotZER(y))
+            if (d128_isNotZero(x) && d128_isNotZero(y))
             {
                 return divIntFnzFnz_rnd_ctx(x, y, ctxnull);
             }
             bool resultSign = d128_signFlag(x) != d128_signFlag(y);
-            if (d128_isZER(x) && d128_isZER(y))
+            if (d128_isZero(x) && d128_isZero(y))
             {
                 return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_ZERO_BY_ZERO, d128.D128_QNAN0);
             }
-            if (d128_isZER(x))
+            if (d128_isZero(x))
             {
                 return d128_zero(resultSign, 0);
             }
             return ctxSignalDivByZero_ctxnull(ctxnull, resultSign);
         }
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         bool resultSign2 = d128_signFlag(x) != d128_signFlag(y);
-        verify("", d128_isINF(x) || d128_isINF(y));
-        if (d128_isINF(x) && d128_isINF(y))
+        verify("", d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isInfinite(x) && d128_isInfinite(y))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_DIV_INF_BY_INF, d128.D128_QNAN0);
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return d128_infinity(resultSign2);
         }
@@ -769,16 +769,16 @@ internal static class D128ArithDiv
     private static d128 divIntFnzFnz_rnd_ctx(d128 x, d128 y, context? ctxnull)
     {
         d128 q1 = d128_divide_rnd_ctxnull(x, y, Round.ROUND_TOWARD_ZERO, null); // quiet
-        verify("", d128_isFIN(q1));
+        verify("", d128_isFinite(q1));
         d128 q2 = d128_roundToIntegralTowardZeroSignalInexact_ctxnull(q1, null);
-        verify("", d128_isFIN(q2));
+        verify("", d128_isFinite(q2));
         int q2Q = d128_qExp(q2);
         verify("", q2Q >= 0);
         if (q2Q == 0)
         {
             return q2;
         }
-        if (d128_isZER(q2))
+        if (d128_isZero(q2))
         {
             return d128_zero(d128_signFlag(q2), 0);
         }

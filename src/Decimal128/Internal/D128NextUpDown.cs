@@ -83,9 +83,9 @@ internal static class D128NextUpDown
             }
         }
         bool signX = d128.d128_signFlag(x);
-        if (d128.d128_isFIN(x))
+        if (d128.d128_isFinite(x))
         {
-            if (d128.d128_isZER(x))
+            if (d128.d128_isZero(x))
             {
                 // From signed zero, the next step is the smallest finite whose sign
                 // is opposite to the direction:
@@ -101,7 +101,7 @@ internal static class D128NextUpDown
             }
             return nextFnzAwayFromZero(x);
         }
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             // signX==true, isUp==true:  -∞ nextUp   → maxFinite(-).
             // signX==false, isUp==false: +∞ nextDown → maxFinite(+).
@@ -112,8 +112,8 @@ internal static class D128NextUpDown
             return x;
         }
         // NaN: quiet returned as-is; signaling quieted (and signaled under a ctx).
-        verify("", d128.d128_isNAN(x));
-        if (d128.d128_isQNAN(x))
+        verify("", d128.d128_isNaN(x));
+        if (d128.d128_isQuietNaN(x))
         {
             return x;
         }
@@ -127,7 +127,7 @@ internal static class D128NextUpDown
     // Walk one ulp away from zero (increase magnitude).
     private static d128 nextFnzAwayFromZero(d128 x)
     {
-        verify("", d128.d128_isFNZ(x));
+        verify("", d128.d128_isFiniteNonzero(x));
         bool signX = d128.d128_signFlag(x);
         int qExp = d128.d128_qExp(x);
         U128 coeff = d128.d128_u128(x);
@@ -159,7 +159,7 @@ internal static class D128NextUpDown
     // Walk one ulp toward zero (decrease magnitude).
     private static d128 nextFnzTowardZero(d128 x)
     {
-        verify("", d128.d128_isFNZ(x));
+        verify("", d128.d128_isFiniteNonzero(x));
         bool signX = d128.d128_signFlag(x);
         int qExp = d128.d128_qExp(x);
         U128 coeff = d128.d128_u128(x);

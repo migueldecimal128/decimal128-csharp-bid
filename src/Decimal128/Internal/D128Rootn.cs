@@ -61,9 +61,9 @@ internal static class D128Rootn
         bool xSign = d128.d128_signFlag(x);
         bool nIsOdd = (n & 1) != 0;
 
-        if (d128.d128_isFIN(x))
+        if (d128.d128_isFinite(x))
         {
-            if (d128.d128_isZER(x))
+            if (d128.d128_isZero(x))
             {
                 // rootn(±0, n): n < 0 -> ±inf (divideByZero); n > 0 -> ±0. Sign carries
                 // only for odd n.
@@ -81,11 +81,11 @@ internal static class D128Rootn
             }
             return rootnFNZ(x, n, rounding, ctxnull);
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        verify("", d128.d128_isINF(x));
+        verify("", d128.d128_isInfinite(x));
         // x = ±inf.
         if (xSign && nIsOdd)
         {

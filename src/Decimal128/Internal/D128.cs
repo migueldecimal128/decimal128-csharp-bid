@@ -79,7 +79,7 @@ internal readonly struct d128
         // The naive Case A extract. Meaningful only for classified-finite canonical
         // operands -- Case B carries its E field two bits lower, and specials have no
         // exponent -- hence the verify.
-        verify("", d128_isFIN(x));
+        verify("", d128_isFinite(x));
         return (int)(ushr_64_64(x.bidHi64, 49) & 0x3FFF) - 6176;
     }
 
@@ -185,7 +185,7 @@ internal readonly struct d128
     // The coefficient as a U128.
     internal static U128 d128_u128(d128 x)
     {
-        verify("", d128_isFIN(x) && d128_isCanonical(x));
+        verify("", d128_isFinite(x) && d128_isCanonical(x));
         return U128Arith.fromLoHi_128_64x64(x.bidLo64, d128_hi49(x));
     }
 
@@ -195,13 +195,13 @@ internal readonly struct d128
 
     internal static int d128_bitLen(d128 x)
     {
-        verify("", d128_isFIN(x) && d128_isCanonical(x));
+        verify("", d128_isFinite(x) && d128_isCanonical(x));
         return bitLen_int_128(x.bidLo64, d128_hi49(x));
     }
 
     internal static int d128_digitLen(d128 x)
     {
-        verify("", d128_isFIN(x) && d128_isCanonical(x));
+        verify("", d128_isFinite(x) && d128_isCanonical(x));
         return digitLen_int_128(x.bidLo64, d128_hi49(x));
     }
 
@@ -213,13 +213,13 @@ internal readonly struct d128
 
     // --- predicates ---
 
-    internal static bool d128_isNegative(d128 x)
+    internal static bool d128_isSignMinus(d128 x)
     {
         return d128_signFlag(x);
     }
 
     // Whether `x` is infinite or NaN.
-    internal static bool d128_isNonFinite(d128 x)
+    internal static bool d128_isNotFinite(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 59) & 0xF) == 0xF;
     }
@@ -229,13 +229,8 @@ internal readonly struct d128
         return (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
     }
 
-    internal static bool d128_isFIN(d128 x)
-    {
-        return (ushr_64_64(x.bidHi64, 59) & 0xF) != 0xF;
-    }
-
     // Whether `x` is zero: a finite value whose coefficient is zero.
-    internal static bool d128_isZER(d128 x)
+    internal static bool d128_isZero(d128 x)
     {
         // IEEE 754-2019 Section 3.5.2 treat-as-zero semantics: a finite operand whose
         // coefficient is zero OR a non-canonical finite pattern (Case B, or Case A
@@ -254,54 +249,54 @@ internal readonly struct d128
         return !isLt_pow10_34_bool_128(x.bidLo64, hi49);
     }
 
-    internal static bool d128_isNotZER(d128 x)
+    internal static bool d128_isNotZero(d128 x)
     {
-        return !d128_isZER(x);
+        return !d128_isZero(x);
     }
 
-    internal static bool d128_isFNZ(d128 x)
+    internal static bool d128_isFiniteNonzero(d128 x)
     {
-        return d128_isFinite(x) && !d128_isZER(x);
+        return d128_isFinite(x) && !d128_isZero(x);
     }
 
-    internal static bool d128_isINF(d128 x)
+    internal static bool d128_isInfinite(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1E;
     }
 
-    internal static bool d128_isNAN(d128 x)
+    internal static bool d128_isNaN(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 58) & 0x1F) == 0x1F;
     }
 
-    internal static bool d128_isNotNAN(d128 x)
+    internal static bool d128_isNotNaN(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 58) & 0x1F) != 0x1F;
     }
 
-    internal static bool d128_isQNAN(d128 x)
+    internal static bool d128_isQuietNaN(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3E;
     }
 
-    internal static bool d128_isSNAN(d128 x)
+    internal static bool d128_isSignaling(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 57) & 0x3F) == 0x3F;
     }
 
-    internal static bool d128_isNotSNAN(d128 x)
+    internal static bool d128_isNotSignaling(d128 x)
     {
         return (ushr_64_64(x.bidHi64, 57) & 0x3F) != 0x3F;
     }
 
     internal static bool d128_isSubnormal(d128 x)
     {
-        return d128_isFNZ(x) && d128_sciExp(x) < -6143;
+        return d128_isFiniteNonzero(x) && d128_sciExp(x) < -6143;
     }
 
     internal static bool d128_isNormal(d128 x)
     {
-        return d128_isFNZ(x) && d128_sciExp(x) >= -6143;
+        return d128_isFiniteNonzero(x) && d128_sciExp(x) >= -6143;
     }
 
     // Whether x is finite and canonical: Case A (not the 11 prefix of Case B and the
@@ -335,10 +330,10 @@ internal readonly struct d128
     }
 
     // Whether x is zero, for an x already known to be canonical finite (after a D8 gate):
-    // its coefficient bits are all zero. One test, where d128_isZER also classifies
+    // its coefficient bits are all zero. One test, where d128_isZero also classifies
     // specials and non-canonical patterns.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static bool d128_isZERGivenFiniteCanonical(d128 x)
+    internal static bool d128_isZeroGivenFiniteCanonical(d128 x)
     {
         verify("", d128_isCanonicalFinite(x));
         return (d128_hi49(x) | x.bidLo64) == 0;
@@ -358,7 +353,7 @@ internal readonly struct d128
         {
             return false; // Case B
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return ((x.bidHi64 & ((1L << 58) - 1L)) | x.bidLo64) == 0;
         }
@@ -368,7 +363,7 @@ internal readonly struct d128
 
     internal static bool d128_bothFinite(d128 x, d128 y)
     {
-        return d128_isFIN(x) && d128_isFIN(y);
+        return d128_isFinite(x) && d128_isFinite(y);
     }
 
     // canonicalized: the canonical encoding of the datum x represents (IEEE
@@ -392,11 +387,11 @@ internal readonly struct d128
         {
             return d128_zero(d128_signFlag(x), d128_qExpFinite(x));
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return d128_infinity(d128_signFlag(x));
         }
-        return d128_nan_64x64(d128_signFlag(x), d128_isSNAN(x),
+        return d128_nan_64x64(d128_signFlag(x), d128_isSignaling(x),
             x.bidLo64, x.bidHi64 & ((1L << 46) - 1L));
     }
 
@@ -415,27 +410,27 @@ internal readonly struct d128
 
     internal static int d128_ieeeClass(d128 x)
     {
-        if (d128_isSNAN(x))
+        if (d128_isSignaling(x))
         {
             return CLASS_SIGNALING_NAN;
         }
-        if (d128_isQNAN(x))
+        if (d128_isQuietNaN(x))
         {
             return CLASS_QUIET_NAN;
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
-            return d128_isNegative(x) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
+            return d128_isSignMinus(x) ? CLASS_NEGATIVE_INFINITY : CLASS_POSITIVE_INFINITY;
         }
-        if (d128_isZER(x))
+        if (d128_isZero(x))
         {
-            return d128_isNegative(x) ? CLASS_NEGATIVE_ZERO : CLASS_POSITIVE_ZERO;
+            return d128_isSignMinus(x) ? CLASS_NEGATIVE_ZERO : CLASS_POSITIVE_ZERO;
         }
         if (d128_isSubnormal(x))
         {
-            return d128_isNegative(x) ? CLASS_NEGATIVE_SUBNORMAL : CLASS_POSITIVE_SUBNORMAL;
+            return d128_isSignMinus(x) ? CLASS_NEGATIVE_SUBNORMAL : CLASS_POSITIVE_SUBNORMAL;
         }
-        return d128_isNegative(x) ? CLASS_NEGATIVE_NORMAL : CLASS_POSITIVE_NORMAL;
+        return d128_isSignMinus(x) ? CLASS_NEGATIVE_NORMAL : CLASS_POSITIVE_NORMAL;
     }
 
     // --- non-finite factories ---
@@ -477,7 +472,7 @@ internal readonly struct d128
 
     internal static U128 d128_nanPayload(d128 x)
     {
-        if (!d128_isNAN(x))
+        if (!d128_isNaN(x))
         {
             return new U128(0);
         }
@@ -487,7 +482,7 @@ internal readonly struct d128
 
     internal static d128 d128_quieted(d128 x)
     {
-        verify("", d128_isNAN(x));
+        verify("", d128_isNaN(x));
         return new d128(x.bidLo64, x.bidHi64 & ~(1L << 57));
     }
 

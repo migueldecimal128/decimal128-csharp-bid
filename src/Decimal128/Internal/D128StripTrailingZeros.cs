@@ -49,15 +49,15 @@ internal static class D128StripTrailingZeros
                 return stripTrailingZerosImpl(x, maxToStrip, ctxnull);
             }
         }
-        if (d128_isNAN(x))
+        if (d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return x;
         }
-        if (d128_isZER(x))
+        if (d128_isZero(x))
         {
             return d128_zero(d128_signFlag(x), 0);
         }

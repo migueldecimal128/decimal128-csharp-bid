@@ -75,16 +75,16 @@ public class Dpd64DecodeTests
         {
             d128 decoded = d128_from_dpd64((ulong)tc.dpd64);
             Assert.True(d128_bitwiseEQ(decoded, tc.expected), "dpd64 decode mismatch for " + tc.name);
-            Check.Equal(d128_isNAN(tc.expected), d128_isNAN(decoded), "isNAN " + tc.name);
-            Check.Equal(d128_isSNAN(tc.expected), d128_isSNAN(decoded), "isSNAN " + tc.name);
-            Check.Equal(d128_isINF(tc.expected), d128_isINF(decoded), "isINF " + tc.name);
-            Check.Equal(d128_isZER(tc.expected), d128_isZER(decoded), "isZER " + tc.name);
+            Check.Equal(d128_isNaN(tc.expected), d128_isNaN(decoded), "isNaN " + tc.name);
+            Check.Equal(d128_isSignaling(tc.expected), d128_isSignaling(decoded), "isSignaling " + tc.name);
+            Check.Equal(d128_isInfinite(tc.expected), d128_isInfinite(decoded), "isInfinite " + tc.name);
+            Check.Equal(d128_isZero(tc.expected), d128_isZero(decoded), "isZero " + tc.name);
             Check.Equal(d128_signFlag(tc.expected), d128_signFlag(decoded), "signFlag " + tc.name);
-            if (d128_isFNZ(tc.expected))
+            if (d128_isFiniteNonzero(tc.expected))
             {
                 Check.Equal(d128_qExp(tc.expected), d128_qExp(decoded), "qExp " + tc.name);
             }
-            if (d128_isNAN(tc.expected))
+            if (d128_isNaN(tc.expected))
             {
                 Check.Equal(d128_nanPayload(tc.expected), d128_nanPayload(decoded), "payload " + tc.name);
             }

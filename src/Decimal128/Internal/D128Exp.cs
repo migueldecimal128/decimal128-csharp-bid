@@ -115,9 +115,9 @@ internal static class D128Exp
                 return expDispatch(x, logBase, rounding, ctxnull);
             }
         }
-        if (d128_isFIN(x))
+        if (d128_isFinite(x))
         {
-            if (d128_isZER(x))
+            if (d128_isZero(x))
             {
                 return d128_fromInt64(1);                  // exp(±0) = 1 exactly
             }
@@ -163,11 +163,11 @@ internal static class D128Exp
             }
             return roundUnroundedResult_ctxnull(r, rounding, ctxnull);
         }
-        if (d128_isNAN(x))
+        if (d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        verify("", d128_isINF(x));
+        verify("", d128_isInfinite(x));
         if (d128_signFlag(x))
         {
             return d128_zero(false, 0);                  // exp(-inf) = +0

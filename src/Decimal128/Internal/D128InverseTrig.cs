@@ -196,16 +196,16 @@ internal static class D128InverseTrig
                 return arcTangent(pi, x, rounding, ctxnull);
             }
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
         bool neg = d128.d128_signFlag(x);
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             return pi ? exact(neg, 5, -1, ctxnull) : halfPi(neg, rounding, ctxnull); // 9.2.1
         }
-        if (d128.d128_isZER(x))
+        if (d128.d128_isZero(x))
         {
             return d128.d128_zero(neg, 0);
         }
@@ -241,16 +241,16 @@ internal static class D128InverseTrig
                 return arcSineCosine(acos, pi, x, rounding, ctxnull);
             }
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_OUTSIDE_DOMAIN, d128.D128_QNAN0);
         }
         bool neg = d128.d128_signFlag(x);
-        if (d128.d128_isZER(x))
+        if (d128.d128_isZero(x))
         {
             if (!acos)
             {
@@ -347,13 +347,13 @@ internal static class D128InverseTrig
                 return arcTangent2(pi, y, x, rounding, ctxnull);
             }
         }
-        if (d128.d128_isNAN(y) || d128.d128_isNAN(x))
+        if (d128.d128_isNaN(y) || d128.d128_isNaN(x))
         {
             return ctxNanOperand2_ctxnull(ctxnull, y, x);
         }
         bool neg = d128.d128_signFlag(y), left = d128.d128_signFlag(x);
-        bool yinf = d128.d128_isINF(y), xinf = d128.d128_isINF(x);
-        bool yzero = !yinf && d128.d128_isZER(y), xzero = !xinf && d128.d128_isZER(x);
+        bool yinf = d128.d128_isInfinite(y), xinf = d128.d128_isInfinite(x);
+        bool yzero = !yinf && d128.d128_isZero(y), xzero = !xinf && d128.d128_isZero(x);
         // 9.2.1's special cases: constants, inexact unless 0 in radians, exact in half-revolutions
         if (yzero)
         {

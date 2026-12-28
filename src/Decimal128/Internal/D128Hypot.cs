@@ -62,7 +62,7 @@ internal static class D128Hypot
                 return d128_hypot_rnd_ctxnull(x, y, rounding, ctxnull);
             }
         }
-        if (d128.d128_isFNZ(x) && d128.d128_isFNZ(y))
+        if (d128.d128_isFiniteNonzero(x) && d128.d128_isFiniteNonzero(y))
         {
             return hypotFnzFnz(x, y, rounding, ctxnull);
         }
@@ -74,15 +74,15 @@ internal static class D128Hypot
     // operand's magnitude, exactly.
     private static d128 hypotSpecial(d128 x, d128 y, context? ctxnull)
     {
-        if (d128.d128_isNAN(x) || d128.d128_isNAN(y))
+        if (d128.d128_isNaN(x) || d128.d128_isNaN(y))
         {
-            if ((d128.d128_isINF(x) && d128.d128_isQNAN(y)) || (d128.d128_isQNAN(x) && d128.d128_isINF(y)))
+            if ((d128.d128_isInfinite(x) && d128.d128_isQuietNaN(y)) || (d128.d128_isQuietNaN(x) && d128.d128_isInfinite(y)))
             {
                 return d128.D128_POS_INFINITY;
             }
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
-        if (d128.d128_isINF(x) || d128.d128_isINF(y))
+        if (d128.d128_isInfinite(x) || d128.d128_isInfinite(y))
         {
             return d128.D128_POS_INFINITY;
         }
@@ -90,11 +90,11 @@ internal static class D128Hypot
         // to it as 34 digits allow.
         int qx = d128.d128_qExp(x), qy = d128.d128_qExp(y);
         int low = (qx < qy) ? qx : qy;
-        if (d128.d128_isZER(x) && d128.d128_isZER(y))
+        if (d128.d128_isZero(x) && d128.d128_isZero(y))
         {
             return d128.d128_zero(false, low);
         }
-        d128 other = d128.d128_isZER(x) ? y : x;
+        d128 other = d128.d128_isZero(x) ? y : x;
         UInt128 c = d128.d128_u128(other).Value;
         int q = d128.d128_qExp(other);
         int pad = q - low;

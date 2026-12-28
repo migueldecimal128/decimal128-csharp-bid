@@ -39,7 +39,7 @@ internal static class Round05Up
     // truncated unchanged.
     internal static d128 round05Up_fromTowardZero(d128 truncated, bool inexact)
     {
-        if (!inexact || !d128.d128_isFIN(truncated))
+        if (!inexact || !d128.d128_isFinite(truncated))
         {
             return truncated;
         }

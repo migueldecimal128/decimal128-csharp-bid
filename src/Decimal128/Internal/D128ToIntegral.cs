@@ -318,16 +318,16 @@ internal static class D128ToIntegral
                 return roundToIntegral128_ctxnull(x, rounding, ctxnull, suppressInexact);
             }
         }
-        if (d128_isNAN(x))
+        if (d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        if (!d128_isFIN(x) || d128_qExp(x) >= 0)
+        if (!d128_isFinite(x) || d128_qExp(x) >= 0)
         {
             return x;
         }
         bool xSign = d128_signFlag(x);
-        if (d128_isZER(x))
+        if (d128_isZero(x))
         {
             return d128_zero(xSign, 0);
         }
@@ -496,14 +496,14 @@ internal static class D128ToIntegral
                 return d128ConvertToInt64_ctxnull(x, rounding, suppressInexact, ctxnull);
             }
         }
-        if (d128_isFIN(x))
+        if (d128_isFinite(x))
         {
             long signMask = (long)d128_signMask(x);
             bool sign = d128_signFlag(x);
             int qExp = d128_qExp(x);
             long dw0 = d128_coeffLo64(x);
 
-            if (d128_isZER(x))
+            if (d128_isZero(x))
             {
                 return 0;
             }
@@ -615,7 +615,7 @@ internal static class D128ToIntegral
         {
             return false;
         }
-        bool nonNegative = (d128_isZER(x) || !d128_isNegative(x));
+        bool nonNegative = (d128_isZero(x) || !d128_isSignMinus(x));
         d128 hi = d128_fromUInt64(ulong.MaxValue);
         return (nonNegative && D128ArithCompare.d128_isLessEqual(x, hi));
     }

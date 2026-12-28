@@ -289,7 +289,7 @@ internal static class MsDispatch
         d128 x = SerdeXchk.decode(c.Operands[0]);
         d128 y = SerdeXchk.decode(c.Operands[1]);
         d128 expected = unwrapTrap(c, SerdeXchk.decode(c.Result));
-        if (d128.d128_isNAN(expected))
+        if (d128.d128_isNaN(expected))
         {
             if (nan == Nan.Skip) return (Verdict.SkipNaNResult, "NaN result deferred");
             if (nan == Nan.Oracle)
@@ -299,8 +299,8 @@ internal static class MsDispatch
                 // signaling. Overrides the corpus choice (GDAS for dectest/fptest, Intel for
                 // intel) → all sources reworked to MS's Intel-first. No NaN operand (invalid op:
                 // Inf-Inf, 0*Inf, …) → MS yields +qNaN0 == corpus expected.
-                if (d128.d128_isNAN(x)) expected = d128.d128_quieted(x);
-                else if (d128.d128_isNAN(y)) expected = d128.d128_quieted(y);
+                if (d128.d128_isNaN(x)) expected = d128.d128_quieted(x);
+                else if (d128.d128_isNaN(y)) expected = d128.d128_quieted(y);
             }
             // Nan.Direct (copySign): §5.5.1 sign-bit op — MS reproduces the corpus NaN result
             // (x's payload/NaN-ness with y's sign), so compare the corpus expected as-is.
@@ -339,7 +339,7 @@ internal static class MsDispatch
         if (c.Operands.Count != 1) return (Verdict.SkipUnsupported, "bad operand count");
         d128 x = SerdeXchk.decode(c.Operands[0]);
         d128 expected = unwrapTrap(c, SerdeXchk.decode(c.Result));
-        if (d128.d128_isNAN(expected) && nan == Nan.Oracle && d128.d128_isNAN(x))
+        if (d128.d128_isNaN(expected) && nan == Nan.Oracle && d128.d128_isNaN(x))
             expected = d128.d128_quieted(x);
         d128 got = MsBits.toD128(op(MsBits.toMs(x)));
         var (v, detail) = compareValue(got, expected);
@@ -355,7 +355,7 @@ internal static class MsDispatch
     // The addend that turns fma into the cairo `*-` (a*b - c): -c, except that a NaN c
     // propagates unchanged (754-2019 §6.3 leaves a NaN result's sign unspecified, and the
     // corpus expects the operand's).
-    private static d128 fmsAddend(d128 z) => d128.d128_isNAN(z) ? z : D128NonComputational.d128_negate(z);
+    private static d128 fmsAddend(d128 z) => d128.d128_isNaN(z) ? z : D128NonComputational.d128_negate(z);
 
     private static (Verdict, string) valueTernary(RosettaCase c, System.Func<Sys, Sys, Sys, Sys> op,
                                                   System.Func<d128, d128>? addend = null)
@@ -366,11 +366,11 @@ internal static class MsDispatch
         d128 z = SerdeXchk.decode(c.Operands[2]);
         if (addend != null) z = addend(z);
         d128 expected = unwrapTrap(c, SerdeXchk.decode(c.Result));
-        if (d128.d128_isNAN(expected))
+        if (d128.d128_isNaN(expected))
         {
-            if (d128.d128_isNAN(y)) expected = d128.d128_quieted(y);
-            else if (d128.d128_isNAN(z)) expected = d128.d128_quieted(z);
-            else if (d128.d128_isNAN(x)) expected = d128.d128_quieted(x);
+            if (d128.d128_isNaN(y)) expected = d128.d128_quieted(y);
+            else if (d128.d128_isNaN(z)) expected = d128.d128_quieted(z);
+            else if (d128.d128_isNaN(x)) expected = d128.d128_quieted(x);
         }
         d128 got = MsBits.toD128(op(MsBits.toMs(x), MsBits.toMs(y), MsBits.toMs(z)));
         return compareValue(got, expected);
@@ -385,7 +385,7 @@ internal static class MsDispatch
         if (!int.TryParse(c.Operands[1], out int n)) return (Verdict.SkipUnsupported, "non-integer exponent");
         d128 x = SerdeXchk.decode(c.Operands[0]);
         d128 expected = unwrapTrap(c, SerdeXchk.decode(c.Result));
-        if (d128.d128_isNAN(expected) && d128.d128_isNAN(x))
+        if (d128.d128_isNaN(expected) && d128.d128_isNaN(x))
             expected = d128.d128_quieted(x);
         d128 got = MsBits.toD128(op(MsBits.toMs(x), n));
         var (v, detail) = compareValue(got, expected);
@@ -461,7 +461,7 @@ internal static class MsDispatch
     // invalid — x=Inf or y=0 — keeps its NaN expected.)
     private static (Verdict, string) remainderTruncNearArm(RosettaCase c, System.Func<Sys, Sys, Sys> op)
     {
-        if (c.Operands.Count == 2 && d128.d128_isNAN(SerdeXchk.decode(c.Result)))
+        if (c.Operands.Count == 2 && d128.d128_isNaN(SerdeXchk.decode(c.Result)))
         {
             Sys mx = MsBits.toMs(SerdeXchk.decode(c.Operands[0]));
             Sys my = MsBits.toMs(SerdeXchk.decode(c.Operands[1]));
@@ -500,7 +500,7 @@ internal static class MsDispatch
         // Classify: same numeric value but different cohort member (quantum) vs a real
         // wrong value. A pure-cohort divergence is a quantum-selection difference, not a
         // value error. (Both non-NaN here; NaN results are handled/skipped upstream.)
-        bool sameValue = !d128.d128_isNAN(got) && !d128.d128_isNAN(expected)
+        bool sameValue = !d128.d128_isNaN(got) && !d128.d128_isNaN(expected)
             && D128ArithCompare.comparePartialQuiet754(got, expected) == Comparison754.CMP754_EQ;
         string tag = sameValue ? "[COHORT]" : "[VALUE]";
         return (Verdict.Fail,
@@ -528,7 +528,7 @@ internal static class MsDispatch
         d128 expected = d128.d128_canonicalized(SerdeXchk.decode(c.Result)); // raw hex under identity serde
         if (d128.d128_bitwiseEQ(got, expected)) return (Verdict.Pass, "");
         // Both NaN but not bit-equal ⇒ MS's canonical NaN sign (negative) — the finding, not a bug.
-        if (d128.d128_isNAN(got) && d128.d128_isNAN(expected)) return (Verdict.SkipExcluded, RParseNaNSign);
+        if (d128.d128_isNaN(got) && d128.d128_isNaN(expected)) return (Verdict.SkipExcluded, RParseNaNSign);
         return (Verdict.Fail, $"[VALUE] \"{s}\" -> got {D128Print.d128_format(got, D128Print.FORMAT_AUTO)} want {D128Print.d128_format(expected, D128Print.FORMAT_AUTO)}");
     }
 
@@ -564,7 +564,7 @@ internal static class MsDispatch
 
         // Specials: MS spells Infinity/NaN in .NET vocabulary and drops NaN payloads, and its own
         // output is not reparseable under NumberStyles.Float — a vocabulary gap, not a 5.12 defect.
-        if (d128.d128_isNAN(operand) || d128.d128_isINF(operand))
+        if (d128.d128_isNaN(operand) || d128.d128_isInfinite(operand))
             return (Verdict.SkipExcluded, RFmtSpecial);
 
         Sys back;
@@ -599,8 +599,8 @@ internal static class MsDispatch
         else
         {
             d128 e = SerdeXchk.decode(r);
-            if (d128.d128_isNAN(e)) return (Verdict.SkipNaNResult, "unordered compare — no MS scalar analog");
-            expected = d128.d128_isNegative(e) ? -1 : (d128.d128_isZER(e) ? 0 : 1);
+            if (d128.d128_isNaN(e)) return (Verdict.SkipNaNResult, "unordered compare — no MS scalar analog");
+            expected = d128.d128_isSignMinus(e) ? -1 : (d128.d128_isZero(e) ? 0 : 1);
         }
         int got = op(MsBits.toMs(SerdeXchk.decode(c.Operands[0])),
                      MsBits.toMs(SerdeXchk.decode(c.Operands[1])));

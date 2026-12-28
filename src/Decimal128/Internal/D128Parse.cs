@@ -90,7 +90,7 @@ internal static class D128Parse
         {
             return (r.value, true);
         }
-        verify("", d128.d128_isNAN(r.value));
+        verify("", d128.d128_isNaN(r.value));
         ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_PARSE_MALFORMED, d128.D128_QNAN0);
         return (d128.D128_QNAN0, false);
     }

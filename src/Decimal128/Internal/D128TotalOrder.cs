@@ -59,8 +59,8 @@ internal static class D128TotalOrder
                 return d128_compareTotalMag(x, y);
             }
         }
-        bool xNaN = d128.d128_isNAN(x);
-        bool yNaN = d128.d128_isNAN(y);
+        bool xNaN = d128.d128_isNaN(x);
+        bool yNaN = d128.d128_isNaN(y);
         if (!xNaN && !yNaN)
         {
             return compareTotalMagNonNaN(x, y);
@@ -70,31 +70,31 @@ internal static class D128TotalOrder
 
     private static int compareTotalMagNonNaN(d128 x, d128 y)
     {
-        if (d128.d128_isFNZ(x) && d128.d128_isFNZ(y))
+        if (d128.d128_isFiniteNonzero(x) && d128.d128_isFiniteNonzero(y))
         {
             return compareTotalMagFnzFnz(x, y);
         }
         // INF beats everything else in magnitude.
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
-            return (d128.d128_isINF(y)) ? 0 : 1;
+            return (d128.d128_isInfinite(y)) ? 0 : 1;
         }
-        if (d128.d128_isINF(y))
+        if (d128.d128_isInfinite(y))
         {
             return -1;
         }
         // No INF, no NaN. Remaining: FNZ vs ZER, ZER vs FNZ, ZER vs ZER.
         // FNZ has greater magnitude than ZER.
-        if (d128.d128_isFNZ(x))
+        if (d128.d128_isFiniteNonzero(x))
         {
             return 1;
         }
-        if (d128.d128_isFNZ(y))
+        if (d128.d128_isFiniteNonzero(y))
         {
             return -1;
         }
         // both ZER (possibly distinct cohorts)
-        verify("", d128.d128_isZER(x) && d128.d128_isZER(y));
+        verify("", d128.d128_isZero(x) && d128.d128_isZero(y));
         return cmpInt(d128.d128_qExp(x), d128.d128_qExp(y));
     }
 
@@ -120,8 +120,8 @@ internal static class D128TotalOrder
             return 1;
         }
         // Both NaN. sNaN sorts after qNaN in the positive half (larger magnitude).
-        bool xSNAN = d128.d128_isSNAN(x);
-        bool ySNAN = d128.d128_isSNAN(y);
+        bool xSNAN = d128.d128_isSignaling(x);
+        bool ySNAN = d128.d128_isSignaling(y);
         if (xSNAN != ySNAN)
         {
             if (xSNAN)

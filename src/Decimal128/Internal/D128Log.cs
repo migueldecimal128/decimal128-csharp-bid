@@ -114,9 +114,9 @@ internal static class D128Log
                 return logDispatch(x, logBase, rounding, ctxnull);
             }
         }
-        if (d128_isFIN(x))
+        if (d128_isFinite(x))
         {
-            if (d128_isZER(x))
+            if (d128_isZero(x))
             {
                 return ctxSignalDivByZero_ctxnull(ctxnull, true);   // log(±0) = -inf
             }
@@ -130,11 +130,11 @@ internal static class D128Log
             }
             return logImplFNZ(x, logBase, rounding, ctxnull);
         }
-        if (d128_isNAN(x))
+        if (d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        verify("", d128_isINF(x));
+        verify("", d128_isInfinite(x));
         if (d128_signFlag(x))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_LOG_OF_NEG_NUMBER, d128.D128_QNAN0);

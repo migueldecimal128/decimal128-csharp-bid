@@ -89,7 +89,7 @@ internal static class D128MinMax
                 return minMaxImpl(x, y, op);
             }
         }
-        if (!d128.d128_isNAN(x) && !d128.d128_isNAN(y))
+        if (!d128.d128_isNaN(x) && !d128.d128_isNaN(y))
         {
             return minMaxNonNaN(x, y, op);
         }
@@ -118,21 +118,21 @@ internal static class D128MinMax
 
     private static d128 minMaxNaN(d128 x, d128 y, int op)
     {
-        verify("", d128.d128_isNAN(x) || d128.d128_isNAN(y));
+        verify("", d128.d128_isNaN(x) || d128.d128_isNaN(y));
         if ((op & numMask) != 0)
         {
             // numeric variant: NaN treated as a missing operand.
-            if (!d128.d128_isNAN(x))
+            if (!d128.d128_isNaN(x))
             {
-                if (d128.d128_isSNAN(y))
+                if (d128.d128_isSignaling(y))
                 {
                     signalInvalidCompare_quiet();
                 }
                 return x;
             }
-            if (!d128.d128_isNAN(y))
+            if (!d128.d128_isNaN(y))
             {
-                if (d128.d128_isSNAN(x))
+                if (d128.d128_isSignaling(x))
                 {
                     signalInvalidCompare_quiet();
                 }
@@ -145,16 +145,16 @@ internal static class D128MinMax
 
     private static d128 propagateNAN(d128 x, d128 y)
     {
-        verify("", d128.d128_isNAN(x) || d128.d128_isNAN(y));
-        if (d128.d128_isSNAN(x))
+        verify("", d128.d128_isNaN(x) || d128.d128_isNaN(y));
+        if (d128.d128_isSignaling(x))
         {
             return d128.d128_quieted(x);
         }
-        if (d128.d128_isSNAN(y))
+        if (d128.d128_isSignaling(y))
         {
             return d128.d128_quieted(y);
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             return d128.d128_quieted(x);
         }
@@ -165,14 +165,14 @@ internal static class D128MinMax
     // Treats +0 == -0. Cohort differences yield 0.
     private static int compareNumericSigned(d128 x, d128 y)
     {
-        verify("", !d128.d128_isNAN(x) && !d128.d128_isNAN(y));
+        verify("", !d128.d128_isNaN(x) && !d128.d128_isNaN(y));
         if (d128.d128_bothFinite(x, y))
         {
-            if (d128.d128_isZER(x) && d128.d128_isZER(y))
+            if (d128.d128_isZero(x) && d128.d128_isZero(y))
             {
                 return 0;
             }
-            if (d128.d128_isZER(x))
+            if (d128.d128_isZero(x))
             {
                 if (d128.d128_signFlag(y))
                 {
@@ -180,7 +180,7 @@ internal static class D128MinMax
                 }
                 return -1;
             }
-            if (d128.d128_isZER(y))
+            if (d128.d128_isZero(y))
             {
                 if (d128.d128_signFlag(x))
                 {
@@ -206,7 +206,7 @@ internal static class D128MinMax
             return cmpMag;
         }
         // at least one INF
-        if (d128.d128_isINF(x) && d128.d128_isINF(y))
+        if (d128.d128_isInfinite(x) && d128.d128_isInfinite(y))
         {
             if (d128.d128_signFlag(x) == d128.d128_signFlag(y))
             {
@@ -218,7 +218,7 @@ internal static class D128MinMax
             }
             return 1;
         }
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             if (d128.d128_signFlag(x))
             {
@@ -236,15 +236,15 @@ internal static class D128MinMax
     // Unsigned magnitude compare for min/max. Returns -1/0/1. Assumes no NaN.
     private static int compareNumericMagnitude(d128 x, d128 y)
     {
-        verify("", !d128.d128_isNAN(x) && !d128.d128_isNAN(y));
-        if (d128.d128_isFNZ(x) && d128.d128_isFNZ(y))
+        verify("", !d128.d128_isNaN(x) && !d128.d128_isNaN(y));
+        if (d128.d128_isFiniteNonzero(x) && d128.d128_isFiniteNonzero(y))
         {
             return cmpMagFnzFnz(x, y);
         }
-        int xInf = d128.d128_isINF(x) ? 1 : 0;
-        int yInf = d128.d128_isINF(y) ? 1 : 0;
-        int xZer = d128.d128_isZER(x) ? 1 : 0;
-        int yZer = d128.d128_isZER(y) ? 1 : 0;
+        int xInf = d128.d128_isInfinite(x) ? 1 : 0;
+        int yInf = d128.d128_isInfinite(y) ? 1 : 0;
+        int xZer = d128.d128_isZero(x) ? 1 : 0;
+        int yZer = d128.d128_isZero(y) ? 1 : 0;
         return (xInf - yInf) | (yZer - xZer);
     }
 }

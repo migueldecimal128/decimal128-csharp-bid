@@ -41,7 +41,7 @@ internal static class D128ArithSub
     {
         x = d128_canonicalized(x);
         y = d128_canonicalized(y);
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
@@ -195,7 +195,7 @@ internal static class D128ArithSub
 
     internal static d128 subMagUnalignedFnzFnz_rnd_ctxnull(bool zSign, d128 m, d128 s, Round rounding, context? ctxnull)
     {
-        verify("", d128_isFNZ(m) && d128_isFNZ(s));
+        verify("", d128_isFiniteNonzero(m) && d128_isFiniteNonzero(s));
         verify("", d128_qExp(m) != d128_qExp(s));
         verify("", cmpMagFnzFnz(m, s) > 0);
         int mQ = d128_qExp(m);

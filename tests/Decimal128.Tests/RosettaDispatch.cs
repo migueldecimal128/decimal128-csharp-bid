@@ -47,21 +47,21 @@ public partial class Rosetta
             case "d128_isSigned":
                 return checkPredicate(c, d128.d128_signFlag);
             case "d128_isInf":
-                return checkPredicate(c, d128.d128_isINF);
+                return checkPredicate(c, d128.d128_isInfinite);
             case "d128_isFinite":
-                return checkPredicate(c, d128.d128_isFIN);
+                return checkPredicate(c, d128.d128_isFinite);
             case "d128_isNaN":
-                return checkPredicate(c, d128.d128_isNAN);
+                return checkPredicate(c, d128.d128_isNaN);
             case "d128_isSignaling":
-                return checkPredicate(c, d128.d128_isSNAN);
+                return checkPredicate(c, d128.d128_isSignaling);
             case "d128_isQNaN":
-                return checkPredicate(c, d128.d128_isQNAN);
+                return checkPredicate(c, d128.d128_isQuietNaN);
             case "d128_isNormal":
                 return checkPredicate(c, d128.d128_isNormal);
             case "d128_isSubnormal":
                 return checkPredicate(c, d128.d128_isSubnormal);
             case "d128_isZero":
-                return checkPredicate(c, d128.d128_isZER);
+                return checkPredicate(c, d128.d128_isZero);
             case "d128_fitsInt64":
                 return checkPredicate(c, D128ToIntegral.d128_fitsInt64);
             case "d128_fitsUInt64":
@@ -614,7 +614,7 @@ public partial class Rosetta
     // The addend that makes fma compute the cairo `*-` (a*b - c): -c, except that a
     // NaN c propagates unchanged (CairoVectorsWorkOrder.md D-1 (a); 754-2019 §6.3
     // leaves a NaN result's sign unspecified, and the corpus expects the operand's).
-    private static d128 fmsAddend(d128 c) => d128.d128_isNAN(c) ? c : D128NonComputational.d128_negate(c);
+    private static d128 fmsAddend(d128 c) => d128.d128_isNaN(c) ? c : D128NonComputational.d128_negate(c);
 
     // Cairo has no trap column and no `#` result (CairoVectorsWorkOrder.md C-3). A
     // cairo case that shows either is a failure, never an fptest-style un-wrap or
@@ -877,8 +877,8 @@ public partial class Rosetta
         else
         {
             d128 expVal = decodeOperand(c.Result);
-            if (d128.d128_isNegative(expVal)) expected = -1;
-            else if (d128.d128_isZER(expVal)) expected = 0;
+            if (d128.d128_isSignMinus(expVal)) expected = -1;
+            else if (d128.d128_isZero(expVal)) expected = 0;
             else expected = 1;
         }
         if (got == expected)
@@ -964,13 +964,13 @@ public partial class Rosetta
         // operator under test classifies them.
         op1 = d128.d128_canonicalized(op1);
         op2 = d128.d128_canonicalized(op2);
-        if (!(d128.d128_isNAN(expected) && d128.d128_isNAN(op1) && d128.d128_isNAN(op2))) return expected;
+        if (!(d128.d128_isNaN(expected) && d128.d128_isNaN(op1) && d128.d128_isNaN(op2))) return expected;
 
         d128 intelChoice = d128.d128_quieted(op1);
         if (d128.d128_bitwiseEQ(expected, intelChoice))
         {
-            if (d128.d128_isSNAN(op1)) return d128.d128_quieted(op1);
-            if (d128.d128_isSNAN(op2)) return d128.d128_quieted(op2);
+            if (d128.d128_isSignaling(op1)) return d128.d128_quieted(op1);
+            if (d128.d128_isSignaling(op2)) return d128.d128_quieted(op2);
             return d128.d128_quieted(op1);
         }
         return expected;
@@ -981,21 +981,21 @@ public partial class Rosetta
         op1 = d128.d128_canonicalized(op1); // classify raw operands — see intelNanBinary
         op2 = d128.d128_canonicalized(op2);
         op3 = d128.d128_canonicalized(op3);
-        if (!d128.d128_isNAN(expected)) return expected;
-        bool anyNaN = d128.d128_isNAN(op1) || d128.d128_isNAN(op2) || d128.d128_isNAN(op3);
+        if (!d128.d128_isNaN(expected)) return expected;
+        bool anyNaN = d128.d128_isNaN(op1) || d128.d128_isNaN(op2) || d128.d128_isNaN(op3);
         if (!anyNaN) return expected;
 
         d128 src = op3;
-        if (d128.d128_isNAN(op2)) src = op2;
-        if (d128.d128_isNAN(op1)) src = op1;
+        if (d128.d128_isNaN(op2)) src = op2;
+        if (d128.d128_isNaN(op1)) src = op1;
         d128 intelChoice = d128.d128_quieted(src);
         if (!d128.d128_bitwiseEQ(expected, intelChoice)) return expected;
 
-        if (d128.d128_isSNAN(op1)) return d128.d128_quieted(op1);
-        if (d128.d128_isSNAN(op2)) return d128.d128_quieted(op2);
-        if (d128.d128_isSNAN(op3)) return d128.d128_quieted(op3);
-        if (d128.d128_isNAN(op1)) return d128.d128_quieted(op1);
-        if (d128.d128_isNAN(op2)) return d128.d128_quieted(op2);
+        if (d128.d128_isSignaling(op1)) return d128.d128_quieted(op1);
+        if (d128.d128_isSignaling(op2)) return d128.d128_quieted(op2);
+        if (d128.d128_isSignaling(op3)) return d128.d128_quieted(op3);
+        if (d128.d128_isNaN(op1)) return d128.d128_quieted(op1);
+        if (d128.d128_isNaN(op2)) return d128.d128_quieted(op2);
         return d128.d128_quieted(op3);
     }
 
@@ -1005,13 +1005,13 @@ public partial class Rosetta
     {
         op1 = d128.d128_canonicalized(op1); // classify raw operands — see intelNanBinary
         op2 = d128.d128_canonicalized(op2);
-        bool xNaN = d128.d128_isNAN(op1);
-        bool yNaN = d128.d128_isNAN(op2);
+        bool xNaN = d128.d128_isNaN(op1);
+        bool yNaN = d128.d128_isNaN(op2);
 
-        if (xNaN != yNaN && d128.d128_isNAN(expected))
+        if (xNaN != yNaN && d128.d128_isNaN(expected))
         {
-            if (xNaN && d128.d128_isSNAN(op1)) return op2;
-            if (yNaN && d128.d128_isSNAN(op2)) return op1;
+            if (xNaN && d128.d128_isSignaling(op1)) return op2;
+            if (yNaN && d128.d128_isSignaling(op2)) return op1;
         }
 
         if (!xNaN && !yNaN &&

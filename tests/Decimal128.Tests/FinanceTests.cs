@@ -60,7 +60,7 @@ public class FinanceTests
 
         // IRR + NPV-at-IRR ~ 0
         d128 irrResult = BasicFinance.d128_irr_tte(flows, Dec("0.1"), Dec("1e-10"), 200);
-        Assert.False(d128.d128_isNAN(irrResult), "IRR did not converge");
+        Assert.False(d128.d128_isNaN(irrResult), "IRR did not converge");
         Check("irr", "0.14332259275356270085", irrResult);
         Check("npv at irr", "0", BasicFinance.d128_npv_tte(irrResult, flows), "1e-8");
 

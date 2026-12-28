@@ -58,9 +58,9 @@ internal static class D128Sqrt
                 return d128_sqrt_rnd_ctxnull(x, rounding, ctxnull);
             }
         }
-        if (d128.d128_isFIN(x))
+        if (d128.d128_isFinite(x))
         {
-            if (d128.d128_isZER(x))
+            if (d128.d128_isZero(x))
             {
                 // §6.3: squareRoot(±0) = ±0, sign preserved; qExp = floor(Q/2).
                 return d128.d128_zero(d128.d128_signFlag(x), d128.d128_qExp(x) >> 1);
@@ -71,11 +71,11 @@ internal static class D128Sqrt
             }
             return sqrtMagnitudeFnz_ctxnull(x, rounding, ctxnull);
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
-        verify("", d128.d128_isINF(x));
+        verify("", d128.d128_isInfinite(x));
         if (d128.d128_signFlag(x))
         {
             return ctxSignalInvalidOperation_ctxnull(ctxnull, InvalidCause.CAUSE_SQUARE_ROOT_OF_NEG_INFINITY, d128.D128_QNAN0);

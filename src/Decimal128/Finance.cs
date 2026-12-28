@@ -119,7 +119,7 @@ public static class Finance
     public static Decimal128? Irr(IReadOnlyList<Decimal128> cashFlows, Decimal128 guess, Decimal128 tolerance, int maxIter)
     {
         d128 result = BasicFinance.d128_irr_tte(Cores(cashFlows), guess.core, tolerance.core, maxIter);
-        return d128.d128_isNAN(result) ? (Decimal128?)null : new Decimal128(result);
+        return d128.d128_isNaN(result) ? (Decimal128?)null : new Decimal128(result);
     }
 
     /// <summary>

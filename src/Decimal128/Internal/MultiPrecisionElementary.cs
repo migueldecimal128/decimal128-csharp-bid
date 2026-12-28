@@ -3086,7 +3086,7 @@ internal static class MultiPrecisionElementary
     /// unpacked.</summary>
     internal static UnpackedDecimal unpackedFromD128(d128 x)
     {
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             return unpacked(UnpackedKind.Infinity, d128.d128_signFlag(x), 0, 0);
         }

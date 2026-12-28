@@ -46,12 +46,12 @@ internal static class D128Hyperbolic
                 return hyperbolic(fn, x, rounding, ctxnull);
             }
         }
-        if (d128.d128_isNAN(x))
+        if (d128.d128_isNaN(x))
         {
             return ctxNanOperand1_ctxnull(ctxnull, x);
         }
         bool neg = d128.d128_signFlag(x);
-        if (d128.d128_isINF(x))
+        if (d128.d128_isInfinite(x))
         {
             if ((fn == WideHyperbolic.WIDE_ATANH) || ((fn == WideHyperbolic.WIDE_ACOSH) && neg))
             {
@@ -63,7 +63,7 @@ internal static class D128Hyperbolic
             }
             return ((fn == WideHyperbolic.WIDE_COSH) || !neg) ? d128.D128_POS_INFINITY : d128.D128_NEG_INFINITY;
         }
-        if (d128.d128_isZER(x))
+        if (d128.d128_isZero(x))
         {
             if (fn == WideHyperbolic.WIDE_COSH)
             {

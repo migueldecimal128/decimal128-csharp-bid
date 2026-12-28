@@ -78,10 +78,10 @@ internal static class D128Pow
         }
 
         // NaN operands (y is not an exact integer here).
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             // pow(1, qNaN) = 1 with no exception.
-            if (d128_isFNZ(x) && !d128_signFlag(x) && d128_isQNAN(y) && cmpMagFnzFnz(x, D128_POW_ONE) == 0)
+            if (d128_isFiniteNonzero(x) && !d128_signFlag(x) && d128_isQuietNaN(y) && cmpMagFnzFnz(x, D128_POW_ONE) == 0)
             {
                 return d128_fromInt64(1);
             }
@@ -89,25 +89,25 @@ internal static class D128Pow
         }
 
         // y is non-integer (y may be inf).
-        if (d128_isZER(x))
+        if (d128_isZero(x))
         {
-            if (d128_isINF(y))
+            if (d128_isInfinite(y))
             {
                 // pow(±0, ±inf): y>0 -> +0, y<0 -> +inf (no divideByZero).
                 return d128_signFlag(y) ? D128_POS_INFINITY : d128_zero(false, 0);
             }
             return powZerFnz(y, ctxnull);
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
-            if (d128_isINF(y))
+            if (d128_isInfinite(y))
             {
                 return powFnzInf(x, y);
             }
             return powInfFnz(y);
         }
         // x finite non-zero.
-        if (d128_isINF(y))
+        if (d128_isInfinite(y))
         {
             return powFnzInf(x, y);
         }
@@ -120,13 +120,13 @@ internal static class D128Pow
     // does: by pown for |y| < 2^62, else as e^(y ln |x|).
     private static d128 powHugeIntegerY(d128 x, d128 y, Round rounding, context? ctxnull)
     {
-        if (d128_isNAN(x))
+        if (d128_isNaN(x))
         {
             return ctxNanOperand2_ctxnull(ctxnull, x, y);
         }
         bool neg = d128_signFlag(x) && d128_isOddIntegral(y);
         bool yNeg = d128_signFlag(y);
-        if (d128_isZER(x))
+        if (d128_isZero(x))
         {
             if (yNeg)
             {
@@ -134,7 +134,7 @@ internal static class D128Pow
             }
             return d128_zero(neg, d128_qExp(x) * 9999);    // pownZER's cohort (clamped)
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return yNeg ? d128_zero(neg, 0) : d128_infinity(neg);
         }
@@ -174,11 +174,11 @@ internal static class D128Pow
     // pow(x, +/-inf), x finite non-zero or +/-inf.
     private static d128 powFnzInf(d128 x, d128 y)
     {
-        if (d128_isFNZ(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0)
+        if (d128_isFiniteNonzero(x) && cmpMagFnzFnz(x, D128_POW_ONE) == 0)
         {
             return d128_fromInt64(1);                         // pow(±1, ±inf) = 1
         }
-        bool xLessThanOne = d128_isFNZ(x) && d128_sciExp(x) < 0;
+        bool xLessThanOne = d128_isFiniteNonzero(x) && d128_sciExp(x) < 0;
         bool yNeg = d128_signFlag(y);
         return (xLessThanOne != yNeg) ? d128_zero(false, 0) : D128_POS_INFINITY;
     }
@@ -209,11 +209,11 @@ internal static class D128Pow
     /// True iff x is an exact integer (a finite value with no fractional part).
     internal static bool d128_isExactIntegral(d128 x)
     {
-        if (!d128_isFIN(x))
+        if (!d128_isFinite(x))
         {
             return false;
         }
-        if (d128_isZER(x))
+        if (d128_isZero(x))
         {
             return true;
         }

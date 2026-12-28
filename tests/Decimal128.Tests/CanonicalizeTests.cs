@@ -64,7 +64,7 @@ public class CanonicalizeTests
                 // coefficient exactly 10^34: the smallest oversized Case A.
                 d128 nc = new d128(tenPow34Lo, caseAHi(sign, biasedE, tenPow34Hi));
                 Assert.False(d128_isCanonical(nc));
-                Assert.True(d128_isZER(nc));
+                Assert.True(d128_isZero(nc));
                 Assert.Equal(biasedE - 6176, d128_qExpFinite(nc));
                 AssertBits(d128_zero(sign != 0, biasedE - 6176), d128_canonicalized(nc));
 
@@ -87,7 +87,7 @@ public class CanonicalizeTests
                     caseBHi(sign, biasedE, 0x3FFF_FFFF_FFFFL));
                 Assert.False(d128_isCanonical(nc));
                 Assert.True(d128_isFinite(nc));
-                Assert.True(d128_isZER(nc));
+                Assert.True(d128_isZero(nc));
                 Assert.Equal(biasedE - 6176, d128_qExpFinite(nc));
                 AssertBits(d128_zero(sign != 0, biasedE - 6176), d128_canonicalized(nc));
 
@@ -106,7 +106,7 @@ public class CanonicalizeTests
             long infPrefix = ((long)sign << 63) | (0x1EL << 58);
             d128 junkT = new d128(-1L, infPrefix | ((1L << 46) - 1L));      // junk T
             d128 junkG = new d128(0, infPrefix | (0x7FFL << 46));           // junk G5..G16
-            Assert.True(d128_isINF(junkT) && d128_isINF(junkG));
+            Assert.True(d128_isInfinite(junkT) && d128_isInfinite(junkG));
             Assert.False(d128_isCanonical(junkT) || d128_isCanonical(junkG));
             AssertBits(d128_infinity(sign != 0), d128_canonicalized(junkT));
             AssertBits(d128_infinity(sign != 0), d128_canonicalized(junkG));
@@ -136,7 +136,7 @@ public class CanonicalizeTests
         // Signaling + sign preserved through canonicalization.
         d128 sJunk = new d128(7, unchecked((long)0xFE00_0000_0000_0000UL) | (0x7FFL << 46));
         d128 sCanon = d128_canonicalized(sJunk);
-        Assert.True(d128_isSNAN(sCanon) && d128_signFlag(sCanon));
+        Assert.True(d128_isSignaling(sCanon) && d128_signFlag(sCanon));
         AssertBits(new d128(7, unchecked((long)0xFE00_0000_0000_0000UL)), sCanon);
     }
 

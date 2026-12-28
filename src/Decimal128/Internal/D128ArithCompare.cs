@@ -125,7 +125,7 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int compareSpecialsQuiet(d128 x, d128 y)
     {
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             return CMP754_UNORDERED;
         }
@@ -135,7 +135,7 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int compareSpecialsSignaling(d128 x, d128 y)
     {
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             signalInvalidCompare_quiet();
             return CMP754_UNORDERED;
@@ -146,9 +146,9 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int compareSpecialsQuiet_ctx(d128 x, d128 y, context ctx)
     {
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
-            if (d128_isSNAN(x) || d128_isSNAN(y))
+            if (d128_isSignaling(x) || d128_isSignaling(y))
             {
                 ctxSignalInvalidOperation_ctxnull(ctx, InvalidCause.CAUSE_SNAN_OPERAND, d128.D128_QNAN0);
             }
@@ -160,10 +160,10 @@ internal static class D128ArithCompare
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static int compareSpecialsSignaling_ctx(d128 x, d128 y, context ctx)
     {
-        if (d128_isNAN(x) || d128_isNAN(y))
+        if (d128_isNaN(x) || d128_isNaN(y))
         {
             InvalidCause cause = InvalidCause.CAUSE_NAN_OPERAND;
-            if (d128_isSNAN(x) || d128_isSNAN(y))
+            if (d128_isSignaling(x) || d128_isSignaling(y))
             {
                 cause = InvalidCause.CAUSE_SNAN_OPERAND;
             }
@@ -390,7 +390,7 @@ internal static class D128ArithCompare
     // add and subtract cores.
     internal static int cmpMagFnzFnz(d128 x, d128 y)
     {
-        verify("", d128.d128_isFNZ(x) && d128.d128_isFNZ(y));
+        verify("", d128.d128_isFiniteNonzero(x) && d128.d128_isFiniteNonzero(y));
         int qDelta = d128.d128_qExp(x) - d128.d128_qExp(y);
         if (qDelta >= 34)
         {
@@ -617,9 +617,9 @@ internal static class D128ArithCompare
     private static int compareFinFin(d128 x, d128 y)
     {
         verify("", d128_bothFinite(x, y));
-        if (d128_isZERGivenFiniteCanonical(x))
+        if (d128_isZeroGivenFiniteCanonical(x))
         {
-            if (d128_isZERGivenFiniteCanonical(y))
+            if (d128_isZeroGivenFiniteCanonical(y))
             {
                 return CMP754_EQ;
             }
@@ -629,7 +629,7 @@ internal static class D128ArithCompare
             }
             return CMP754_LT;
         }
-        if (d128_isZERGivenFiniteCanonical(y))
+        if (d128_isZeroGivenFiniteCanonical(y))
         {
             if (d128_signFlag(x))
             {
@@ -661,9 +661,9 @@ internal static class D128ArithCompare
 
     private static int compareNonFinite(d128 x, d128 y)
     {
-        verify("", !d128_isNAN(x) && !d128_isNAN(y));
-        verify("", d128_isINF(x) || d128_isINF(y));
-        if (d128_isINF(x) && d128_isINF(y))
+        verify("", !d128_isNaN(x) && !d128_isNaN(y));
+        verify("", d128_isInfinite(x) || d128_isInfinite(y));
+        if (d128_isInfinite(x) && d128_isInfinite(y))
         {
             if (d128_signFlag(x) == d128_signFlag(y))
             {
@@ -675,7 +675,7 @@ internal static class D128ArithCompare
             }
             return CMP754_GT;
         }
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             if (d128_signFlag(x))
             {

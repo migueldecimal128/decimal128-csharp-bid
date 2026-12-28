@@ -234,7 +234,7 @@ internal static class D128Print
             }
         }
         output[0] = CH_MINUS; // routines overwrite it for non-negative values
-        if (d128_isFIN(x))
+        if (d128_isFinite(x))
         {
             return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, output);
         }
@@ -255,11 +255,11 @@ internal static class D128Print
     private static int toNonFiniteString(d128 x, Span<char> p)
     {
         int signBit = d128_signBit(x);
-        if (d128_isINF(x))
+        if (d128_isInfinite(x))
         {
             return copyLiteral(p, SPECIAL_VALUE_STRINGS[signBit]);
         }
-        int snanBit = d128_isNotSNAN(x) ? 0 : 1;
+        int snanBit = d128_isNotSignaling(x) ? 0 : 1;
         int nanIndex = 2 + (snanBit << 1);
         string nanStr = SPECIAL_VALUE_STRINGS[nanIndex + signBit];
         int prefLen = copyLiteral(p, nanStr);
@@ -464,7 +464,7 @@ internal static class D128Print
     private static int toIntelLibbidNonFinite(d128 x, Span<char> p)
     {
         int signBit = d128_signBit(x);
-        int index = d128_isINF(x) ? 0 : (d128_isNotSNAN(x) ? 2 : 4);
+        int index = d128_isInfinite(x) ? 0 : (d128_isNotSignaling(x) ? 2 : 4);
         return copyLiteral(p, INTEL_LIBBID_SPECIAL_STRINGS[index + signBit]);
     }
 }
