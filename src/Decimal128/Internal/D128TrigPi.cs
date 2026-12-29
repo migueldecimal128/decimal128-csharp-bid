@@ -38,7 +38,7 @@ internal static class D128TrigPi
             // cos pi g = 1 - (pi g)^2/2 + ..., g below 10^-18: less than a tenth of a unit below 1
             return fixedNudge(neg, UInt128.One, 0, false, rounding, ctxnull);
         }
-        if (fixedPointTrigPi(fn, neg, n, k, a, rounding, ctxnull, out d128 r))
+        if (fixedPointTrigPi(out d128 r, fn, neg, n, k, a, rounding, ctxnull))
         {
             return r;
         }
@@ -94,7 +94,7 @@ internal static class D128TrigPi
             return kernel(fn, (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) ? false : xneg, c, k, 0, rounding, ctxnull);
         }
         // |x| = m + lo / 10^k, m odd or even
-        UInt128 d = powerOfTen128(k), lo = fixedFractionOfTen(c, k, out bool odd);
+        UInt128 d = powerOfTen128(k), lo = fixedFractionOfTen(out bool odd, c, k);
         if (lo == UInt128.Zero)
         {
             if (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS)

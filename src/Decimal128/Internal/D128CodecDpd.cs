@@ -157,7 +157,7 @@ internal static class D128CodecDpd
         {
             // The coefficient is below 10^34, so its high word is below 10^18 and the quotient
             // fits one word.
-            long binHi = (long)udiv128_pow10((ulong)coeff.dw1, (ulong)coeff.dw0, 18, out ulong rem18);
+            long binHi = (long)udiv128_pow10(out ulong rem18, (ulong)coeff.dw1, (ulong)coeff.dw0, 18);
             binLo = (long)rem18;
             if (ucmp_int_64x64(binHi, tenPow15U64) >= 0)
             {

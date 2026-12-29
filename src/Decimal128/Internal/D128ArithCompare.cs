@@ -287,7 +287,7 @@ internal static class D128ArithCompare
         long gapMagnitude = (gap ^ swapped) - swapped;
         long past19 = gapMagnitude - 19;
         int powerIndex = (int)(19 + (past19 & (past19 >> 63))); // min(gapMagnitude, 19) without a branch
-        ulong high = mul64(scaled, p10lo(powerIndex), out ulong low);
+        ulong high = mul64(out ulong low, scaled, p10lo(powerIndex));
         ulong far = ((ulong)(19 - gapMagnitude) >> 63) & ((scaled | (0UL - scaled)) >> 63);
         long below = low < other ? 1 : 0, above = other < low ? 1 : 0;
         long beyond = (long)(((high | (0UL - high)) >> 63) | far);

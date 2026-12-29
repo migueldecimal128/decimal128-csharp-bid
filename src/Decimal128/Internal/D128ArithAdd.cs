@@ -159,7 +159,7 @@ internal static class D128ArithAdd
             {
                 // One exponent, opposite signs: the difference that did not borrow, chosen
                 // by a select (either way about half the time). An exact zero is +0.
-                ulong dv = sub64(xl, yl, 0, out ulong bw0);
+                ulong dv = sub64(out ulong bw0, xl, yl, 0);
                 if (bw0 != 0)
                 {
                     dv = yl - xl;
@@ -189,19 +189,19 @@ internal static class D128ArithAdd
             ulong gap = (ulong)(((ah & EXP_MASK) >> 49) - ((bh & EXP_MASK) >> 49));
             if (gap <= 19)
             {
-                ulong hi = mul64(al, p10lo((int)gap), out ulong lo);
+                ulong hi = mul64(out ulong lo, al, p10lo((int)gap));
                 long sign = ah & SIGN;
                 if (((ah ^ bh) & SIGN) == 0)
                 {
-                    lo = add64(lo, bl, 0, out ulong c);
+                    lo = add64(out ulong c, lo, bl, 0);
                     hi += c;
                 }
                 else
                 {
                     // a * 10^gap - b is negative only when a * 10^gap is below 2^64: then
                     // b's magnitude, the larger, less it, by a select.
-                    ulong d = sub64(lo, bl, 0, out ulong b);
-                    hi = sub64(hi, 0, b, out ulong bw);
+                    ulong d = sub64(out ulong b, lo, bl, 0);
+                    hi = sub64(out ulong bw, hi, 0, b);
                     lo = d;
                     if (bw != 0)
                     {
@@ -215,8 +215,8 @@ internal static class D128ArithAdd
                     }
                 }
                 // Below 10^34: the borrow of the subtraction.
-                sub64(lo, p10lo(34), 0, out ulong lt);
-                sub64(hi, p10hi(34), lt, out lt);
+                sub64(out ulong lt, lo, p10lo(34), 0);
+                sub64(out lt, hi, p10hi(34), lt);
                 if (lt != 0)
                 {
                     return canonical_tte((long)lo, (bh & EXP_MASK) | sign | (long)hi);
@@ -252,10 +252,10 @@ internal static class D128ArithAdd
             if ((((ulong)(xh ^ yh)) >> 49) == 0)
             {
                 // One exponent and one sign: the two-word sum, exact below 10^34.
-                ulong lo = add64(xl, yl, 0, out ulong c);
+                ulong lo = add64(out ulong c, xl, yl, 0);
                 ulong hi = ((ulong)xh & HI49) + ((ulong)yh & HI49) + c;
-                sub64(lo, p10lo(34), 0, out ulong lt);
-                sub64(hi, p10hi(34), lt, out lt);
+                sub64(out ulong lt, lo, p10lo(34), 0);
+                sub64(out lt, hi, p10hi(34), lt);
                 if (lt != 0)
                 {
                     return canonical_tte((long)lo, (xh & ~(long)HI49) | (long)hi);
@@ -267,11 +267,11 @@ internal static class D128ArithAdd
                 // chosen by selects. Its magnitude is at most the larger operand's, below
                 // 10^34, so it is exact: no digit count and no 10^34 check. An exact zero is
                 // +0.
-                ulong lo = sub64(xl, yl, 0, out ulong b);
-                ulong hi = sub64((ulong)xh & HI49, (ulong)yh & HI49, b, out ulong bw);
+                ulong lo = sub64(out ulong b, xl, yl, 0);
+                ulong hi = sub64(out ulong bw, (ulong)xh & HI49, (ulong)yh & HI49, b);
                 ulong m = 0 - bw; // all ones when y's magnitude was the larger
-                ulong nlo = sub64(0, lo, 0, out ulong nb);
-                ulong nhi = sub64(0, hi, nb, out _);
+                ulong nlo = sub64(out ulong nb, 0, lo, 0);
+                ulong nhi = sub64(out _, 0, hi, nb);
                 lo = (lo & ~m) | (nlo & m);
                 hi = (hi & ~m) | (nhi & m);
                 long sign = (xh ^ ((long)bw << 63)) & SIGN;
@@ -294,22 +294,22 @@ internal static class D128ArithAdd
             if (gap <= 34 - da)
             {
                 ulong t0 = p10lo(gap), t1 = p10hi(gap);
-                ulong hi = mul64(al, t0, out ulong lo);
+                ulong hi = mul64(out ulong lo, al, t0);
                 hi += al * t1 + a1 * t0;
                 long sign = ah & SIGN;
                 if (((ah ^ bh) & SIGN) == 0)
                 {
-                    lo = add64(lo, bl, 0, out ulong c);
-                    hi = add64(hi, b1, c, out _);
+                    lo = add64(out ulong c, lo, bl, 0);
+                    hi = add64(out _, hi, b1, c);
                 }
                 else
                 {
-                    ulong l0 = sub64(lo, bl, 0, out ulong b);
-                    ulong h0 = sub64(hi, b1, b, out b);
+                    ulong l0 = sub64(out ulong b, lo, bl, 0);
+                    ulong h0 = sub64(out b, hi, b1, b);
                     // A borrow means b's magnitude was the larger: the negation and b's
                     // sign, by selects (the borrow goes either way on aligned data).
-                    ulong nl = sub64(0, l0, 0, out ulong nb);
-                    ulong nh = sub64(0, h0, nb, out _);
+                    ulong nl = sub64(out ulong nb, 0, l0, 0);
+                    ulong nh = sub64(out _, 0, h0, nb);
                     lo = (b != 0) ? nl : l0;
                     hi = (b != 0) ? nh : h0;
                     sign ^= (long)b << 63;
@@ -318,8 +318,8 @@ internal static class D128ArithAdd
                         sign = 0; // an exact cancellation: +0
                     }
                 }
-                sub64(lo, p10lo(34), 0, out ulong lt);
-                sub64(hi, p10hi(34), lt, out lt);
+                sub64(out ulong lt, lo, p10lo(34), 0);
+                sub64(out lt, hi, p10hi(34), lt);
                 if (lt != 0)
                 {
                     return canonical_tte((long)lo, (bh & EXP_MASK) | sign | (long)hi);
@@ -336,7 +336,7 @@ internal static class D128ArithAdd
                 int dd = gap - m;
                 int exp = (int)((bh & EXP_MASK) >> 49) + dd; // biased
                 ulong t0 = p10lo(m), t1 = p10hi(m);
-                ulong sh = mul64(al, t0, out ulong sl);
+                ulong sh = mul64(out ulong sl, al, t0);
                 sh += al * t1 + a1 * t0;
                 ulong q0 = 0, q1 = 0, rb0 = 1, rb1 = 0, h0 = 0, h1 = 0, c;
                 if (dd <= 34)
@@ -344,37 +344,37 @@ internal static class D128ArithAdd
                     ulong d0 = p10lo(dd), d1 = p10hi(dd);
                     h0 = (d0 >> 1) | (d1 << 63);
                     h1 = d1 >> 1;
-                    ulong tl = add64(bl, h0, 0, out c);
-                    ulong th = add64(b1, h1, c, out _);
+                    ulong tl = add64(out c, bl, h0, 0);
+                    ulong th = add64(out _, b1, h1, c);
                     // (th:tl) / 10^d by the reciprocal (FinalizeTte.cs).
-                    divRemPow10_recip128(tl, th, dd, out q0, out q1, out rb0, out rb1);
+                    divRemPow10_recip128(out q0, out q1, out rb0, out rb1, tl, th, dd);
                 }
                 bool tie = (rb0 | rb1) == 0;
                 long sign = ah & SIGN; // p is the larger magnitude
                 bool slow = false;
                 if (((ah ^ bh) & SIGN) == 0)
                 {
-                    sl = add64(sl, q0, 0, out c);
+                    sl = add64(out c, sl, q0, 0);
                     sh += q1 + c;
-                    sub64(sl, p10lo(34), 0, out ulong bw);
-                    sub64(sh, p10hi(34), bw, out bw);
+                    sub64(out ulong bw, sl, p10lo(34), 0);
+                    sub64(out bw, sh, p10hi(34), bw);
                     if (bw == 0)
                     {
                         // 35 digits: round once more, at exp + 1, from the truncated sum
                         // (less the unit q's rounding added) and whether anything below it
                         // is nonzero.
-                        sub64(rb0, h0, 0, out ulong lt);
-                        sub64(rb1, h1, lt, out lt);
+                        sub64(out ulong lt, rb0, h0, 0);
+                        sub64(out lt, rb1, h1, lt);
                         if (dd <= 34 && lt != 0)
                         {
-                            sl = sub64(sl, 1, 0, out c);
+                            sl = sub64(out c, sl, 1, 0);
                             sh -= c;
                         }
                         bool sticky = dd > 34 || rb0 != h0 || rb1 != h1;
-                        divRemPow10_recip128(sl, sh, 1, out sl, out sh, out ulong u, out _);
+                        divRemPow10_recip128(out sl, out sh, out ulong u, out _, sl, sh, 1);
                         if (u > 5 || (u == 5 && (sticky || (sl & 1) != 0)))
                         {
-                            sl = add64(sl, 1, 0, out c);
+                            sl = add64(out c, sl, 1, 0);
                             sh += c;
                         }
                         exp = exp + 1;
@@ -386,16 +386,16 @@ internal static class D128ArithAdd
                 }
                 else
                 {
-                    sl = sub64(sl, q0, 0, out c);
+                    sl = sub64(out c, sl, q0, 0);
                     sh -= q1 + c;
                     if (tie)
                     {
                         // p - b / 10^d lies halfway between s and s + 1: the even one.
-                        sl = add64(sl, sl & 1, 0, out c);
+                        sl = add64(out c, sl, sl & 1, 0);
                         sh += c;
                     }
-                    sub64(p10lo(33), sl, 0, out ulong bw);
-                    sub64(p10hi(33), sh, bw, out bw);
+                    sub64(out ulong bw, p10lo(33), sl, 0);
+                    sub64(out bw, p10hi(33), sh, bw);
                     if (bw == 0)
                     {
                         // At most 10^33: a digit was lost to the scale. For d up to 4 the
@@ -408,18 +408,18 @@ internal static class D128ArithAdd
                         else
                         {
                             ulong g0 = p10lo(gap), g1 = p10hi(gap);
-                            sh = mul64(al, g0, out sl);
+                            sh = mul64(out sl, al, g0);
                             sh += al * g1 + a1 * g0;
-                            sl = sub64(sl, bl, 0, out c);
-                            sh = sub64(sh, b1, c, out _);
+                            sl = sub64(out c, sl, bl, 0);
+                            sh = sub64(out _, sh, b1, c);
                             exp = (int)((bh & EXP_MASK) >> 49);
                             int j = digitLen_u128(sl, sh) - 34;
                             if (j > 0)
                             {
                                 ulong j0 = p10lo(j), j1 = p10hi(j);
-                                sl = add64(sl, (j0 >> 1) | (j1 << 63), 0, out c);
+                                sl = add64(out c, sl, (j0 >> 1) | (j1 << 63), 0);
                                 sh += (j1 >> 1) + c;
-                                divRemPow10_recip128(sl, sh, j, out sl, out sh, out ulong r0, out ulong r1);
+                                divRemPow10_recip128(out sl, out sh, out ulong r0, out ulong r1, sl, sh, j);
                                 if ((r0 | r1) == 0)
                                 {
                                     sl &= ~1UL; // a tie: the even neighbour
@@ -431,8 +431,8 @@ internal static class D128ArithAdd
                 }
                 if (!slow)
                 {
-                    sub64(sl, p10lo(34), 0, out ulong bw2);
-                    sub64(sh, p10hi(34), bw2, out bw2);
+                    sub64(out ulong bw2, sl, p10lo(34), 0);
+                    sub64(out bw2, sh, p10hi(34), bw2);
                     if (bw2 != 0 && exp <= 12287)
                     {
                         return canonical_tte((long)sl, ((long)exp << 49) | sign | (long)sh);

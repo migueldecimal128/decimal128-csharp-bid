@@ -126,7 +126,7 @@ internal static class D128Hyperbolic
         {
             return finalizeOverflow_ctxnull(neg, rounding, ctxnull);
         }
-        if (fixedPointHyperbolic(fn, neg, c, q, rounding, ctxnull, out d128 r))
+        if (fixedPointHyperbolic(out d128 r, fn, neg, c, q, rounding, ctxnull))
         {
             return r;
         }

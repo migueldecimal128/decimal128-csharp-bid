@@ -76,11 +76,11 @@ internal static class D128Trig
             return fixedNudge(neg, c, q, fn == TrigFunction.TRIG_FUNCTION_TAN, rounding, ctxnull);
         }
         d128 r;
-        if ((q + n <= 38) && fixedPointTrig(fn, neg, c, q, rounding, ctxnull, out r))
+        if ((q + n <= 38) && fixedPointTrig(out r, fn, neg, c, q, rounding, ctxnull))
         {
             return r;
         }
-        if ((q + n <= -3) && fixedPointTrigNearZero(fn, neg, c, q, rounding, ctxnull, out r))
+        if ((q + n <= -3) && fixedPointTrigNearZero(out r, fn, neg, c, q, rounding, ctxnull))
         {
             return r;
         }

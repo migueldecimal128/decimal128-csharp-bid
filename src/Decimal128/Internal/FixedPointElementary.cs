@@ -54,8 +54,8 @@ internal static class FixedPointElementary
     /// up to three times, and whether the fraction after z is above a half. False when the
     /// fraction is within 2^-window (window at most 256) of 0 or of a half, so that an error
     /// below that might change the rounding (the C's fixedDecimal).</summary>
-    internal static bool fixedDecimal(ReadOnlySpan<ulong> m, int n, int sh, ref int guess, int window,
-                                     out UInt128 zOut, out bool aboveHalf)
+    internal static bool fixedDecimal(out UInt128 zOut, out bool aboveHalf, ReadOnlySpan<ulong> m, int n, int sh,
+                                     ref int guess, int window)
     {
         zOut = UInt128.Zero;
         aboveHalf = false;
@@ -70,7 +70,7 @@ internal static class FixedPointElementary
             {
                 return false;
             }
-            pow10_4(33 - d, out t[0], out t[1], out t[2], out t[3]);
+            pow10_4(out t[0], out t[1], out t[2], out t[3], 33 - d);
             mul_u64Array(p.Slice(1), m, n, t, 4); // and 64 more fraction bits, so that sh + 64 >= 256
             shr_u64Array(o, 7, p, n + 5, sh - 192);
             z = new UInt128(o[5], o[4]);
@@ -142,10 +142,10 @@ internal static class FixedPointElementary
     }
 
     /// <summary>fixedDecimal, then rounded.</summary>
-    private static bool fixedRound(ReadOnlySpan<ulong> m, int n, int sh, int guess, bool neg, int window,
-                                   Round rounding, context? ctxnull, out d128 result)
+    private static bool fixedRound(out d128 result, ReadOnlySpan<ulong> m, int n, int sh, int guess, bool neg,
+                                   int window, Round rounding, context? ctxnull)
     {
-        if (!fixedDecimal(m, n, sh, ref guess, window, out UInt128 z, out bool aboveHalf))
+        if (!fixedDecimal(out UInt128 z, out bool aboveHalf, m, n, sh, ref guess, window))
         {
             result = default;
             return false;
@@ -175,7 +175,7 @@ internal static class FixedPointElementary
 
     /// <summary>Whether c * 10^q, at least 1 and below 10^4, is a whole number, and the
     /// number when it is.</summary>
-    private static bool wholeNumber(UInt128 c, int q, out ulong w)
+    private static bool wholeNumber(out ulong w, UInt128 c, int q)
     {
         w = 0;
         if (q >= 0)
@@ -191,7 +191,7 @@ internal static class FixedPointElementary
         {
             // c / 10^-q, 19 digits at a time, while nothing is left over
             int step = (k < 19) ? k : 19;
-            UInt128 quotient = divPow10_q128r64_128(c, step, out ulong r);
+            UInt128 quotient = divPow10_q128r64_128(out ulong r, c, step);
             if (r != 0)
             {
                 return false;
@@ -204,7 +204,7 @@ internal static class FixedPointElementary
     }
 
     /// <summary>e^x for a finite nonzero x.</summary>
-    internal static bool fixedPointExp(d128 x, Round rounding, context? ctxnull, out d128 result)
+    internal static bool fixedPointExp(out d128 result, d128 x, Round rounding, context? ctxnull)
     {
         result = default;
         FixedOperand a = new FixedOperand(x);
@@ -218,7 +218,7 @@ internal static class FixedPointElementary
         {
             return false;
         }
-        if (!expFixed(o, a.neg, 0, false, 74, out UInt128 z, out bool aboveHalf, out int e10))
+        if (!expFixed(out UInt128 z, out bool aboveHalf, out int e10, o, a.neg, 0, false, 74))
         {
             return false;
         }
@@ -229,7 +229,7 @@ internal static class FixedPointElementary
     /// <summary>10^x for a finite nonzero x. A whole x gives its exact power of ten, with the
     /// preferred exponent 0 (IEEE 754-2019 9.2.2) or as near to it as 34 digits
     /// allow.</summary>
-    internal static bool fixedPointExp10(d128 x, Round rounding, context? ctxnull, out d128 result)
+    internal static bool fixedPointExp10(out d128 result, d128 x, Round rounding, context? ctxnull)
     {
         result = default;
         FixedOperand a = new FixedOperand(x);
@@ -238,7 +238,7 @@ internal static class FixedPointElementary
             return false;
         }
         // A whole x is the only exact one, and there is no half way.
-        if ((a.sci >= 0) && wholeNumber(a.c, a.q, out ulong w))
+        if ((a.sci >= 0) && wholeNumber(out ulong w, a.c, a.q))
         {
             int whole = a.neg ? -(int)w : (int)w;
             if ((whole < -6176) || (whole > 6144))
@@ -271,13 +271,13 @@ internal static class FixedPointElementary
         for (int i = 0; i < 4; i++)
         {
             // FIXED_LN10 is ln 10 - 2: add 2 o[i], a 65-bit value, and the carry
-            ulong s = add64(o[i] << 1, p[i + 4], 0, out ulong c1);
-            s = add64(s, carry, 0, out ulong c2);
+            ulong s = add64(out ulong c1, o[i] << 1, p[i + 4], 0);
+            s = add64(out ulong c2, s, carry, 0);
             p[i + 4] = s;
             carry = (o[i] >> 63) + c1 + c2;
         }
         p[8] = carry;
-        if (!expFixed(p.Slice(4), false, n, false, 74, out UInt128 z, out bool aboveHalf, out int e10))
+        if (!expFixed(out UInt128 z, out bool aboveHalf, out int e10, p.Slice(4), false, n, false, 74))
         {
             return false;
         }
@@ -299,7 +299,7 @@ internal static class FixedPointElementary
 
     /// <summary>2^x for a finite nonzero x that is not a whole number (the caller takes those:
     /// 2^n is pown).</summary>
-    internal static bool fixedPointExp2(d128 x, Round rounding, context? ctxnull, out d128 result)
+    internal static bool fixedPointExp2(out d128 result, d128 x, Round rounding, context? ctxnull)
     {
         result = default;
         FixedOperand a = new FixedOperand(x);
@@ -315,7 +315,7 @@ internal static class FixedPointElementary
         {
             return false;
         }
-        if (!expFixed(o, a.neg, 0, false, 74, out UInt128 z, out bool aboveHalf, out int e10))
+        if (!expFixed(out UInt128 z, out bool aboveHalf, out int e10, o, a.neg, 0, false, 74))
         {
             return false;
         }
@@ -336,8 +336,8 @@ internal static class FixedPointElementary
         {
             // FIXED_LN10 is ln 10 - 2; the integer word stays below 2^15
             ulong oi = o[i];
-            ulong s = add64(oi << 1, p[i + 4], 0, out ulong c1);
-            s = add64(s, carry, 0, out ulong c2);
+            ulong s = add64(out ulong c1, oi << 1, p[i + 4], 0);
+            s = add64(out ulong c2, s, carry, 0);
             o[i] = s;
             carry = (oi >> 63) + c1 + c2;
         }
@@ -346,8 +346,8 @@ internal static class FixedPointElementary
     /// <summary>e^u - 1 for |u| = p / 2^sh below 2^-16 (p has n words, at most 12): the
     /// series, with 192 bits kept after the leading zeros. The error is below 2^-187 of the
     /// result.</summary>
-    private static bool expMinusOneNear0(bool neg, ReadOnlySpan<ulong> p, int n, int sh, int guess, Round rounding,
-                                         context? ctxnull, out d128 result)
+    private static bool expMinusOneNear0(out d128 result, bool neg, ReadOnlySpan<ulong> p, int n, int sh, int guess,
+                                         Round rounding, context? ctxnull)
     {
         int top = n - 1;
         while (p[top] == 0)
@@ -368,19 +368,19 @@ internal static class FixedPointElementary
         for (int k = 12; k >= 2; k--)
         {
             Fixed192 t1 = mul_fixed192(h, f);
-            h = neg ? sub_fixed192(load_fixed192(FIXED_FACT, k), t1) : add_fixed192(load_fixed192(FIXED_FACT, k), t1, out carry);
+            h = neg ? sub_fixed192(load_fixed192(FIXED_FACT, k), t1) : add_fixed192(out carry, load_fixed192(FIXED_FACT, k), t1);
         }
         Fixed192 t = mul_fixed192(z, mul_fixed192(f, h));
         carry = 0;
-        Fixed192 y = neg ? sub_fixed192(z, t) : add_fixed192(z, t, out carry);
+        Fixed192 y = neg ? sub_fixed192(z, t) : add_fixed192(out carry, z, t);
         Span<ulong> m = stackalloc ulong[4] { y.w0, y.w1, y.w2, carry };
-        return fixedRound(m, 4, 192 + g, guess, neg, 70, rounding, ctxnull, out result);
+        return fixedRound(out result, m, 4, 192 + g, guess, neg, 70, rounding, ctxnull);
     }
 
     /// <summary>base^x - 1, for base FIXED_POINT_BASE_E, _2 or _10, for a finite nonzero
     /// x.</summary>
-    internal static bool fixedPointExpMinusOne(d128 x, int logBase, Round rounding, context? ctxnull,
-                                               out d128 result)
+    internal static bool fixedPointExpMinusOne(out d128 result, d128 x, int logBase, Round rounding,
+                                               context? ctxnull)
     {
         result = default;
         FixedOperand a = new FixedOperand(x);
@@ -407,7 +407,7 @@ internal static class FixedPointElementary
             int sh = ofDecimal_u64Array(p, a.c, a.q);
             if (logBase == FIXED_POINT_BASE_E)
             {
-                return expMinusOneNear0(a.neg, p, 7, sh, a.sci, rounding, ctxnull, out result);
+                return expMinusOneNear0(out result, a.neg, p, 7, sh, a.sci, rounding, ctxnull);
             }
             Span<ulong> ln = stackalloc ulong[5] { FIXED_LN2[0], FIXED_LN2[1], FIXED_LN2[2], FIXED_LN2[3], 0 };
             if (logBase == FIXED_POINT_BASE_10)
@@ -420,7 +420,7 @@ internal static class FixedPointElementary
             }
             Span<ulong> w = stackalloc ulong[12];
             mul_u64Array(w, p, 7, ln, 5);
-            return expMinusOneNear0(a.neg, w, 12, sh + 256, a.sci, rounding, ctxnull, out result);
+            return expMinusOneNear0(out result, a.neg, w, 12, sh + 256, a.sci, rounding, ctxnull);
         }
         UInt128 z;
         bool aboveHalf;
@@ -433,14 +433,14 @@ internal static class FixedPointElementary
                 result = roundFixed(true, powerOfTen128(34) - UInt128.One, true, -34, rounding, ctxnull);
                 return true;
             }
-            if ((o[4] > 14200) || !expFixed(o, false, 0, true, 74, out z, out aboveHalf, out e10))
+            if ((o[4] > 14200) || !expFixed(out z, out aboveHalf, out e10, o, false, 0, true, 74))
             {
                 return false;
             }
             result = roundFixed(false, z, aboveHalf, e10, rounding, ctxnull);
             return true;
         }
-        if (!expCore(o, a.neg, out Fixed192 y, out long k))
+        if (!expCore(out Fixed192 y, out long k, o, a.neg))
         {
             return false;
         }
@@ -475,11 +475,11 @@ internal static class FixedPointElementary
             ulong b = 0;
             for (int i = 0; i < 3; i++)
             {
-                m[i] = sub64(0, m[i], b, out b);
+                m[i] = sub64(out b, 0, m[i], b);
             }
             guess = (a.sci < 0) ? a.sci : -1;
         }
-        return fixedRound(m, 6, 192, guess, a.neg, 55, rounding, ctxnull, out result);
+        return fixedRound(out result, m, 6, 192, guess, a.neg, 55, rounding, ctxnull);
     }
 
     // --- Logarithms ---
@@ -526,7 +526,7 @@ internal static class FixedPointElementary
         for (ulong t = s[2]; (s[3] == 0) && (d > -6);)
         {
             // after the point
-            ulong hi = mul64(t, 10, out ulong lo);
+            ulong hi = mul64(out ulong lo, t, 10);
             d--;
             if (hi != 0)
             {
@@ -540,8 +540,8 @@ internal static class FixedPointElementary
     /// <summary>The log of 1 + d * 10^q or, when neg, of 1 - d * 10^q, both below 2^-16: the
     /// series, with 192 bits kept after the leading zeros. The error is below 2^-187 of the
     /// result.</summary>
-    private static bool logNear1(int logBase, UInt128 d, int q, bool neg, Round rounding, context? ctxnull,
-                                 out d128 result)
+    private static bool logNear1(out d128 result, int logBase, UInt128 d, int q, bool neg, Round rounding,
+                                 context? ctxnull)
     {
         Span<ulong> m = stackalloc ulong[4];
         int shift = lnNear1(d, q, neg, m);
@@ -555,13 +555,13 @@ internal static class FixedPointElementary
         {
             divideByLn10(m);
         }
-        return fixedRound(m, 4, shift, guess, neg, 70, rounding, ctxnull, out result);
+        return fixedRound(out result, m, 4, shift, guess, neg, 70, rounding, ctxnull);
     }
 
     /// <summary>s, the log of x, rounded. Below 6 last bits of error, and 10 in base 2. |ln
     /// x| >= 2^-17 here, so that is below 2^-62 of a unit in the last place. In base 10 both
     /// are smaller by ln 10, but for the last bit lost by the division.</summary>
-    private static bool roundLog(Span<ulong> s, int logBase, Round rounding, context? ctxnull, out d128 result)
+    private static bool roundLog(out d128 result, Span<ulong> s, int logBase, Round rounding, context? ctxnull)
     {
         bool neg = (long)s[3] < 0;
         if (neg)
@@ -569,11 +569,11 @@ internal static class FixedPointElementary
             neg_u64Array(s, 4);
         }
         divideByLnBase(s, logBase);
-        return fixedRound(s, 4, 192, firstDigit(s), neg, 58, rounding, ctxnull, out result);
+        return fixedRound(out result, s, 4, 192, firstDigit(s), neg, 58, rounding, ctxnull);
     }
 
     /// <summary>The log of x in base FIXED_POINT_BASE_*, for a finite x above zero.</summary>
-    internal static bool fixedPointLog(d128 x, int logBase, Round rounding, context? ctxnull, out d128 result)
+    internal static bool fixedPointLog(out d128 result, d128 x, int logBase, Round rounding, context? ctxnull)
     {
         result = default;
         FixedOperand a = new FixedOperand(x);
@@ -588,7 +588,7 @@ internal static class FixedPointElementary
             }
             if (d < (one >> 16))
             {
-                return logNear1(logBase, d, a.q, below, rounding, ctxnull, out result);
+                return logNear1(out result, logBase, d, a.q, below, rounding, ctxnull);
             }
         }
         // x = 10^q 2^e (1 + v)
@@ -600,12 +600,12 @@ internal static class FixedPointElementary
         addMultiple(s, FIXED_LN10, 2, a.q);
         addMultiple(s, FIXED_LN2, 0, e);
         lnCore(v, s);
-        return roundLog(s, logBase, rounding, ctxnull, out result);
+        return roundLog(out result, s, logBase, rounding, ctxnull);
     }
 
     /// <summary>The log of 1 + x in base FIXED_POINT_BASE_*, for a finite nonzero x above
     /// -1.</summary>
-    internal static bool fixedPointLogOnePlus(d128 x, int logBase, Round rounding, context? ctxnull, out d128 result)
+    internal static bool fixedPointLogOnePlus(out d128 result, d128 x, int logBase, Round rounding, context? ctxnull)
     {
         result = default;
         FixedOperand a = new FixedOperand(x);
@@ -626,14 +626,14 @@ internal static class FixedPointElementary
         if (q < -38)
         {
             // so |x| is below 10^-5
-            return logNear1(logBase, a.c, q, a.neg, rounding, ctxnull, out result);
+            return logNear1(out result, logBase, a.c, q, a.neg, rounding, ctxnull);
         }
         if (q < 0)
         {
             UInt128 one = powerOfTen128(-q);
             if (a.c < (one >> 16))
             {
-                return logNear1(logBase, a.c, q, a.neg, rounding, ctxnull, out result);
+                return logNear1(out result, logBase, a.c, q, a.neg, rounding, ctxnull);
             }
             if (a.neg && !(a.c < one))
             {
@@ -652,12 +652,12 @@ internal static class FixedPointElementary
             // and beyond that, 1 is too small to matter
             Span<ulong> t = stackalloc ulong[4];
             Span<ulong> cw = stackalloc ulong[2] { (ulong)a.c, (ulong)(a.c >> 64) };
-            pow10_4(q, out t[0], out t[1], out t[2], out t[3]);
+            pow10_4(out t[0], out t[1], out t[2], out t[3], q);
             mul_u64Array(w, cw, 2, t, 4);
             ulong b = 1;
             for (int i = 0; i < 3; i++)
             {
-                w[i] = add64(w[i], 0, b, out b);
+                w[i] = add64(out b, w[i], 0, b);
             }
             q = 0;
         }
@@ -675,6 +675,6 @@ internal static class FixedPointElementary
         addMultiple(s, FIXED_LN10, 2, q);
         addMultiple(s, FIXED_LN2, 0, e);
         lnCore(v, s);
-        return roundLog(s, logBase, rounding, ctxnull, out result); // the error is as for the log of x
+        return roundLog(out result, s, logBase, rounding, ctxnull); // the error is as for the log of x
     }
 }

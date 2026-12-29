@@ -66,7 +66,7 @@ internal static class D128PowFixedPoint
     /// preferred exponent), one within the error of half way between two decimal128
     /// values, a result near or beyond the ends of the range, or |y ln x| below 10^-36. The
     /// caller computes those another way.</summary>
-    internal static bool d128_powFixedPoint(d128 x, d128 y, Round rounding, context? ctxnull, out d128 result)
+    internal static bool d128_powFixedPoint(out d128 result, d128 x, d128 y, Round rounding, context? ctxnull)
     {
         result = default;
         UInt128 c = d128.d128_u128(x).Value;
@@ -134,7 +134,7 @@ internal static class D128PowFixedPoint
         shift += 64;
         if (yq >= 0)
         {
-            pow10_4(yq, out ulong t0, out ulong t1, out ulong t2, out ulong t3);
+            pow10_4(out ulong t0, out ulong t1, out ulong t2, out ulong t3, yq);
             Span<ulong> t = stackalloc ulong[4] { t0, t1, t2, t3 };
             mul_u64Array(w, p, 7, t, 4);
         }
@@ -153,7 +153,7 @@ internal static class D128PowFixedPoint
         }
         shr_u64Array(o, 5, w, 11, shift - 256);
 
-        if (!expFixed(o, neg, 0, false, 42, out UInt128 z, out bool aboveHalf, out int e10))
+        if (!expFixed(out UInt128 z, out bool aboveHalf, out int e10, o, neg, 0, false, 42))
         {
             return false;
         }

@@ -119,7 +119,7 @@ internal static class D128Hypot
         Span<ulong> t = stackalloc ulong[4];
         Span<ulong> p = stackalloc ulong[6];
         Span<ulong> cw = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
-        pow10_4(k, out t[0], out t[1], out t[2], out t[3]);
+        pow10_4(out t[0], out t[1], out t[2], out t[3], k);
         mul_u64Array(p, t, 4, cw, 2);
         for (int i = 0; i < 4; i++)
         {
@@ -155,8 +155,8 @@ internal static class D128Hypot
             bool below = u.w2 < quarter.w2;
             Fixed192 t = below ? sub_fixed192(quarter, u) : sub_fixed192(u, quarter);
             t = mul_fixed192(t, q);
-            t = add_fixed192(t, t, out _);
-            q = below ? add_fixed192(q, t, out _) : sub_fixed192(q, t);
+            t = add_fixed192(out _, t, t);
+            q = below ? add_fixed192(out _, q, t) : sub_fixed192(q, t);
         }
         Fixed192 s = mul_fixed192(a, q); // sqrt(a) / 2, low by a few last bits
         Span<ulong> sw = stackalloc ulong[3] { s.w0, s.w1, s.w2 };
@@ -169,13 +169,13 @@ internal static class D128Hypot
             ulong b = 0, any = 0;
             for (int i = 0; i < 6; i++)
             {
-                e[i] = sub64(n[i], p[i], b, out b);
+                e[i] = sub64(out b, n[i], p[i], b);
                 any |= e[i];
             }
             if (b != 0)
             {
-                r[0] = sub64(r[0], 1, 0, out b);
-                r[1] = sub64(r[1], 0, b, out b);
+                r[0] = sub64(out b, r[0], 1, 0);
+                r[1] = sub64(out b, r[1], 0, b);
                 r[2] -= b;
                 continue;
             }
@@ -194,8 +194,8 @@ internal static class D128Hypot
                     return false;
                 }
             }
-            r[0] = add64(r[0], 1, 0, out b);
-            r[1] = add64(r[1], 0, b, out b);
+            r[0] = add64(out b, r[0], 1, 0);
+            r[1] = add64(out b, r[1], 0, b);
             r[2] += b;
         }
     }
@@ -250,7 +250,7 @@ internal static class D128Hypot
         sqr_u64Array(s, v, 3);
         for (int i = 0; i < 6; i++)
         {
-            s[i] = add64(p[i], s[i], c, out c);
+            s[i] = add64(out c, p[i], s[i], c);
         }
         bool exact = rootExact(r, s);
         int drop = sa - e - 36; // the root has sa - e or sa - e + 1 digits; keep 36 or 37
@@ -260,7 +260,7 @@ internal static class D128Hypot
             UInt128 z = new UInt128(r[1], r[0]);
             while (e < low)
             {
-                UInt128 q10 = divPow10_q128r64_128(z, 1, out ulong r10);
+                UInt128 q10 = divPow10_q128r64_128(out ulong r10, z, 1);
                 if (r10 != 0)
                 {
                     break;
@@ -277,7 +277,7 @@ internal static class D128Hypot
             ulong rem = 0;
             for (int i = 2; i >= 0; i--)
             {
-                r[i] = udiv128_pow10(rem, r[i], t, out rem);
+                r[i] = udiv128_pow10(out rem, rem, r[i], t);
             }
             sticky |= rem;
             e += (drop < 18) ? drop : 18;

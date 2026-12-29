@@ -142,7 +142,7 @@ internal static class D128Exp
                     return d128_pown_rnd_ctxnull(d128_fromInt64(2), (int)d128_toInt64TowardZero_ctxnull(x, null),
                                                  rounding, ctxnull);
                 }
-                if (fixedPointExp2(x, rounding, ctxnull, out fixedResult))
+                if (fixedPointExp2(out fixedResult, x, rounding, ctxnull))
                 {
                     return fixedResult;
                 }
@@ -150,7 +150,7 @@ internal static class D128Exp
             }
             else if (logBase == FIXED_POINT_BASE_10)
             {
-                if (fixedPointExp10(x, rounding, ctxnull, out fixedResult))
+                if (fixedPointExp10(out fixedResult, x, rounding, ctxnull))
                 {
                     return fixedResult;
                 }
@@ -158,7 +158,7 @@ internal static class D128Exp
             }
             else
             {
-                if (fixedPointExp(x, rounding, ctxnull, out fixedResult))
+                if (fixedPointExp(out fixedResult, x, rounding, ctxnull))
                 {
                     return fixedResult;
                 }

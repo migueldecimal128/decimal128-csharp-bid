@@ -55,14 +55,14 @@ internal static class FinalizeTte
 
     /// <summary>a * b as (hi, lo): Go's bits.Mul64.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong mul64(ulong a, ulong b, out ulong lo)
+    internal static ulong mul64(out ulong lo, ulong a, ulong b)
     {
         return Math.BigMul(a, b, out lo);
     }
 
     /// <summary>a + b + c and its carry: Go's bits.Add64, c in {0, 1}.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong add64(ulong a, ulong b, ulong c, out ulong carry)
+    internal static ulong add64(out ulong carry, ulong a, ulong b, ulong c)
     {
         ulong s1 = a + b;
         ulong s2 = s1 + c;
@@ -72,7 +72,7 @@ internal static class FinalizeTte
 
     /// <summary>a - b - c and its borrow: Go's bits.Sub64, c in {0, 1}.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong sub64(ulong a, ulong b, ulong c, out ulong borrow)
+    internal static ulong sub64(out ulong borrow, ulong a, ulong b, ulong c)
     {
         ulong d1 = a - b;
         ulong d2 = d1 - c;
@@ -113,7 +113,7 @@ internal static class FinalizeTte
 
     /// <summary>pow10_4 returns 10^t, t in [0, 77], as four words.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void pow10_4(int t, out ulong w0, out ulong w1, out ulong w2, out ulong w3)
+    internal static void pow10_4(out ulong w0, out ulong w1, out ulong w2, out ulong w3, int t)
     {
         if (t <= 38)
         {
@@ -137,8 +137,8 @@ internal static class FinalizeTte
     {
         int n = (hi != 0) ? 64 + bitLen_u64(hi) : bitLen_u64(lo);
         int t = (n * 1233) >> 12;
-        sub64(lo, p10lo(t), 0, out ulong b);
-        sub64(hi, p10hi(t), b, out b);
+        sub64(out ulong b, lo, p10lo(t), 0);
+        sub64(out b, hi, p10hi(t), b);
         return t + 1 - (int)b;
     }
 
@@ -154,19 +154,19 @@ internal static class FinalizeTte
         n = (p2 != 0) ? 128 + bitLen_u64(p2) : n;
         n = (p3 != 0) ? 192 + bitLen_u64(p3) : n;
         int t = (n * 1233) >> 12;
-        pow10_4(t, out ulong w0, out ulong w1, out ulong w2, out ulong w3);
-        sub64(p0, w0, 0, out ulong b);
-        sub64(p1, w1, b, out b);
-        sub64(p2, w2, b, out b);
-        sub64(p3, w3, b, out b);
+        pow10_4(out ulong w0, out ulong w1, out ulong w2, out ulong w3, t);
+        sub64(out ulong b, p0, w0, 0);
+        sub64(out b, p1, w1, b);
+        sub64(out b, p2, w2, b);
+        sub64(out b, p3, w3, b);
         return t + 1 - (int)b;
     }
 
     /// <summary>divRemPow10_recip128 returns (hi:lo) / 10^j and its remainder, for j in
     /// [1, 34] and a quotient below 2^120, by the reciprocal above and one correction.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void divRemPow10_recip128(ulong lo, ulong hi, int j,
-                                              out ulong q0, out ulong q1, out ulong r0, out ulong r1)
+    internal static void divRemPow10_recip128(out ulong q0, out ulong q1, out ulong r0,
+                                              out ulong r1, ulong lo, ulong hi, int j)
     {
         ulong d0 = p10lo(j), d1 = p10hi(j);
         int s = recip10_128_s(j & 63);
@@ -180,37 +180,37 @@ internal static class FinalizeTte
         }
         ulong m0 = recip10_128_m((j << 1) & 127);
         ulong m1 = recip10_128_m(((j << 1) | 1) & 127);
-        ulong h00 = mul64(a0, m0, out _);
-        ulong h01 = mul64(a0, m1, out ulong l01);
-        ulong h10 = mul64(a1, m0, out ulong l10);
-        ulong h11 = mul64(a1, m1, out ulong l11);
-        ulong mid = add64(h00, l01, 0, out ulong c1);
-        add64(mid, l10, 0, out ulong c2);
-        q0 = add64(h01, h10, c1, out c1);
-        q0 = add64(q0, l11, c2, out c2);
+        ulong h00 = mul64(out _, a0, m0);
+        ulong h01 = mul64(out ulong l01, a0, m1);
+        ulong h10 = mul64(out ulong l10, a1, m0);
+        ulong h11 = mul64(out ulong l11, a1, m1);
+        ulong mid = add64(out ulong c1, h00, l01, 0);
+        add64(out ulong c2, mid, l10, 0);
+        q0 = add64(out c1, h01, h10, c1);
+        q0 = add64(out c2, q0, l11, c2);
         q1 = h11 + c1 + c2;
-        ulong rh = mul64(q0, d0, out ulong rl);
+        ulong rh = mul64(out ulong rl, q0, d0);
         rh += q0 * d1 + q1 * d0;
-        r0 = sub64(lo, rl, 0, out ulong c);
-        r1 = sub64(hi, rh, c, out _);
-        sub64(r0, d0, 0, out ulong lt);
-        sub64(r1, d1, lt, out lt);
+        r0 = sub64(out ulong c, lo, rl, 0);
+        r1 = sub64(out _, hi, rh, c);
+        sub64(out ulong lt, r0, d0, 0);
+        sub64(out lt, r1, d1, lt);
         ulong ge = lt ^ 1; // 1 when the remainder reaches d
-        q0 = add64(q0, ge, 0, out c);
+        q0 = add64(out c, q0, ge, 0);
         q1 += c;
-        r0 = sub64(r0, d0 & (0 - ge), 0, out c);
-        r1 = sub64(r1, d1 & (0 - ge), c, out _);
+        r0 = sub64(out c, r0, d0 & (0 - ge), 0);
+        r1 = sub64(out _, r1, d1 & (0 - ge), c);
     }
 
     /// <summary>divRemPow10_256 returns (p3:p2:p1:p0) / 10^j and the remainder, for j in
     /// [1, 76] and a quotient below 2^120: the reciprocal above, with the divisor and the
     /// remainder in four words, and one correction.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void divRemPow10_256(ulong p0, ulong p1, ulong p2, ulong p3, int j,
-                                         out ulong q0, out ulong q1, out ulong r0, out ulong r1,
-                                         out ulong r2, out ulong r3)
+    internal static void divRemPow10_256(out ulong q0, out ulong q1, out ulong r0, out ulong r1, out ulong r2,
+                                         out ulong r3, ulong p0, ulong p1, ulong p2,
+                                         ulong p3, int j)
     {
-        pow10_4(j, out ulong d0, out ulong d1, out ulong d2, out ulong d3);
+        pow10_4(out ulong d0, out ulong d1, out ulong d2, out ulong d3, j);
         // a = p >> s, below 2^127: words w and w + 1 of p shifted by sh (s < 248, so
         // w <= 3; the words past p3 are zero).
         int s = recip10_128_s(j & 127);
@@ -222,44 +222,44 @@ internal static class FinalizeTte
         ulong a1 = (uw1 >> sh) | shl64(uw2, 64 - sh);
         ulong m0 = recip10_128_m((j << 1) & 255);
         ulong m1 = recip10_128_m(((j << 1) | 1) & 255);
-        ulong h00 = mul64(a0, m0, out _);
-        ulong h01 = mul64(a0, m1, out ulong l01);
-        ulong h10 = mul64(a1, m0, out ulong l10);
-        ulong h11 = mul64(a1, m1, out ulong l11);
-        ulong mid = add64(h00, l01, 0, out ulong c1);
-        add64(mid, l10, 0, out ulong c2);
-        q0 = add64(h01, h10, c1, out c1);
-        q0 = add64(q0, l11, c2, out c2);
+        ulong h00 = mul64(out _, a0, m0);
+        ulong h01 = mul64(out ulong l01, a0, m1);
+        ulong h10 = mul64(out ulong l10, a1, m0);
+        ulong h11 = mul64(out ulong l11, a1, m1);
+        ulong mid = add64(out ulong c1, h00, l01, 0);
+        add64(out ulong c2, mid, l10, 0);
+        q0 = add64(out c1, h01, h10, c1);
+        q0 = add64(out c2, q0, l11, c2);
         q1 = h11 + c1 + c2;
         // r = p - q * d, modulo 2^256.
-        ulong t1 = mul64(q0, d0, out ulong t0);
-        ulong g1 = mul64(q0, d1, out ulong f1);
-        ulong g2 = mul64(q0, d2, out ulong f2);
-        ulong e1 = mul64(q1, d0, out ulong k1);
-        ulong e2 = mul64(q1, d1, out ulong k2);
-        ulong x1 = add64(t1, f1, 0, out ulong c);
-        ulong x2 = add64(g1, f2, c, out ulong c3);
+        ulong t1 = mul64(out ulong t0, q0, d0);
+        ulong g1 = mul64(out ulong f1, q0, d1);
+        ulong g2 = mul64(out ulong f2, q0, d2);
+        ulong e1 = mul64(out ulong k1, q1, d0);
+        ulong e2 = mul64(out ulong k2, q1, d1);
+        ulong x1 = add64(out ulong c, t1, f1, 0);
+        ulong x2 = add64(out ulong c3, g1, f2, c);
         ulong x3 = g2 + q0 * d3 + c3;
-        x1 = add64(x1, k1, 0, out c);
-        x2 = add64(x2, e1, c, out c3);
+        x1 = add64(out c, x1, k1, 0);
+        x2 = add64(out c3, x2, e1, c);
         x3 += c3;
-        x2 = add64(x2, k2, 0, out c);
+        x2 = add64(out c, x2, k2, 0);
         x3 += e2 + q1 * d2 + c;
-        r0 = sub64(p0, t0, 0, out c);
-        r1 = sub64(p1, x1, c, out c);
-        r2 = sub64(p2, x2, c, out c);
-        r3 = sub64(p3, x3, c, out _);
-        sub64(r0, d0, 0, out ulong lt);
-        sub64(r1, d1, lt, out lt);
-        sub64(r2, d2, lt, out lt);
-        sub64(r3, d3, lt, out lt);
+        r0 = sub64(out c, p0, t0, 0);
+        r1 = sub64(out c, p1, x1, c);
+        r2 = sub64(out c, p2, x2, c);
+        r3 = sub64(out _, p3, x3, c);
+        sub64(out ulong lt, r0, d0, 0);
+        sub64(out lt, r1, d1, lt);
+        sub64(out lt, r2, d2, lt);
+        sub64(out lt, r3, d3, lt);
         ulong ge = lt ^ 1; // 1 when the remainder reaches d
-        q0 = add64(q0, ge, 0, out c);
+        q0 = add64(out c, q0, ge, 0);
         q1 += c;
         ulong mask = 0 - ge;
-        r0 = sub64(r0, d0 & mask, 0, out c);
-        r1 = sub64(r1, d1 & mask, c, out c);
-        r2 = sub64(r2, d2 & mask, c, out c);
-        r3 = sub64(r3, d3 & mask, c, out _);
+        r0 = sub64(out c, r0, d0 & mask, 0);
+        r1 = sub64(out c, r1, d1 & mask, c);
+        r2 = sub64(out c, r2, d2 & mask, c);
+        r3 = sub64(out _, r3, d3 & mask, c);
     }
 }

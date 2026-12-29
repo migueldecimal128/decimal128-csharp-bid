@@ -108,14 +108,14 @@ internal static class D128ArithFma
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }
         // The product, four words.
-        ulong g00 = mul64(xl, yl, out ulong p0);
-        ulong g01 = mul64(xl, yh, out ulong f01);
-        ulong g10 = mul64(xh, yl, out ulong f10);
-        ulong g11 = mul64(xh, yh, out ulong f11);
-        ulong p1 = add64(g00, f01, 0, out ulong k1);
-        p1 = add64(p1, f10, 0, out ulong k2);
-        ulong p2 = add64(g01, g10, k1, out k1);
-        p2 = add64(p2, f11, k2, out k2);
+        ulong g00 = mul64(out ulong p0, xl, yl);
+        ulong g01 = mul64(out ulong f01, xl, yh);
+        ulong g10 = mul64(out ulong f10, xh, yl);
+        ulong g11 = mul64(out ulong f11, xh, yh);
+        ulong p1 = add64(out ulong k1, g00, f01, 0);
+        p1 = add64(out ulong k2, p1, f10, 0);
+        ulong p2 = add64(out k1, g01, g10, k1);
+        p2 = add64(out k2, p2, f11, k2);
         ulong p3 = g11 + k1 + k2;
         // The biased exponents of the product, which may lie outside the format's range, and
         // of the addend.
@@ -155,24 +155,24 @@ internal static class D128ArithFma
             sign = mSign;
             if (pSign == aSign)
             {
-                s0 = add64(m0, n0, 0, out c);
-                s1 = add64(m1, n1, c, out c);
-                s2 = add64(m2, n2, c, out c);
+                s0 = add64(out c, m0, n0, 0);
+                s1 = add64(out c, m1, n1, c);
+                s2 = add64(out c, m2, n2, c);
                 s3 = m3 + n3 + c;
             }
             else
             {
-                s0 = sub64(m0, n0, 0, out c);
-                s1 = sub64(m1, n1, c, out c);
-                s2 = sub64(m2, n2, c, out c);
-                s3 = sub64(m3, n3, c, out c);
+                s0 = sub64(out c, m0, n0, 0);
+                s1 = sub64(out c, m1, n1, c);
+                s2 = sub64(out c, m2, n2, c);
+                s3 = sub64(out c, m3, n3, c);
                 if (c != 0)
                 {
                     // n was the larger: negate, take its sign.
-                    s0 = sub64(0, s0, 0, out c);
-                    s1 = sub64(0, s1, c, out c);
-                    s2 = sub64(0, s2, c, out c);
-                    s3 = sub64(0, s3, c, out _);
+                    s0 = sub64(out c, 0, s0, 0);
+                    s1 = sub64(out c, 0, s1, c);
+                    s2 = sub64(out c, 0, s2, c);
+                    s3 = sub64(out _, 0, s3, c);
                     sign = nSign;
                 }
                 if ((s0 | s1 | s2 | s3) == 0 && exp >= 0 && exp <= 12287)
@@ -189,16 +189,16 @@ internal static class D128ArithFma
                     // The subnormal range removes more digits than the precision does.
                     return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
                 }
-                pow10_4(j, out ulong h0, out ulong h1, out ulong h2, out ulong h3);
+                pow10_4(out ulong h0, out ulong h1, out ulong h2, out ulong h3, j);
                 h0 = (h0 >> 1) | (h1 << 63);
                 h1 = (h1 >> 1) | (h2 << 63);
                 h2 = (h2 >> 1) | (h3 << 63);
                 h3 = h3 >> 1;
-                s0 = add64(s0, h0, 0, out c);
-                s1 = add64(s1, h1, c, out c);
-                s2 = add64(s2, h2, c, out c);
+                s0 = add64(out c, s0, h0, 0);
+                s1 = add64(out c, s1, h1, c);
+                s2 = add64(out c, s2, h2, c);
                 s3 += h3 + c;
-                divRemPow10_256(s0, s1, s2, s3, j, out s0, out s1, out ulong r0, out ulong r1, out ulong r2, out ulong r3);
+                divRemPow10_256(out s0, out s1, out ulong r0, out ulong r1, out ulong r2, out ulong r3, s0, s1, s2, s3, j);
                 s2 = 0; // the quotient is below 10^34 + 1
                 s3 = 0;
                 if ((r0 | r1 | r2 | r3) == 0)
@@ -221,7 +221,7 @@ internal static class D128ArithFma
             // unit and only says the result is inexact).
             int m = 34 - da;
             ulong t0 = p10lo(m), t1 = p10hi(m);
-            s1 = mul64(al, t0, out s0);
+            s1 = mul64(out s0, al, t0);
             s1 += al * t1 + ah * t0;
             exp = ea - m;
             int dd = exp - ep;
@@ -229,45 +229,45 @@ internal static class D128ArithFma
             bool rbZero = false, rbBelowHalf = false, rbHalf = false;
             if (dd <= 76)
             {
-                pow10_4(dd, out ulong h0, out ulong h1, out ulong h2, out ulong h3);
+                pow10_4(out ulong h0, out ulong h1, out ulong h2, out ulong h3, dd);
                 h0 = (h0 >> 1) | (h1 << 63);
                 h1 = (h1 >> 1) | (h2 << 63);
                 h2 = (h2 >> 1) | (h3 << 63);
                 h3 = h3 >> 1;
-                ulong u0 = add64(p0, h0, 0, out c);
-                ulong u1 = add64(p1, h1, c, out c);
-                ulong u2 = add64(p2, h2, c, out c);
+                ulong u0 = add64(out c, p0, h0, 0);
+                ulong u1 = add64(out c, p1, h1, c);
+                ulong u2 = add64(out c, p2, h2, c);
                 ulong u3 = p3 + h3 + c;
-                divRemPow10_256(u0, u1, u2, u3, dd, out q0, out q1, out ulong r0, out ulong r1, out ulong r2, out ulong r3);
+                divRemPow10_256(out q0, out q1, out ulong r0, out ulong r1, out ulong r2, out ulong r3, u0, u1, u2, u3, dd);
                 rbZero = (r0 | r1 | r2 | r3) == 0;
-                sub64(r0, h0, 0, out ulong lt);
-                sub64(r1, h1, lt, out lt);
-                sub64(r2, h2, lt, out lt);
-                sub64(r3, h3, lt, out lt);
+                sub64(out ulong lt, r0, h0, 0);
+                sub64(out lt, r1, h1, lt);
+                sub64(out lt, r2, h2, lt);
+                sub64(out lt, r3, h3, lt);
                 rbBelowHalf = lt != 0;
                 rbHalf = r0 == h0 && r1 == h1 && r2 == h2 && r3 == h3;
             }
             sign = aSign; // a scaled is the larger magnitude
             if (pSign == aSign)
             {
-                s0 = add64(s0, q0, 0, out c);
+                s0 = add64(out c, s0, q0, 0);
                 s1 += q1 + c;
-                sub64(s0, p10lo(34), 0, out ulong bw);
-                sub64(s1, p10hi(34), bw, out bw);
+                sub64(out ulong bw, s0, p10lo(34), 0);
+                sub64(out bw, s1, p10hi(34), bw);
                 if (bw == 0)
                 {
                     // 35 digits: rounded once more, at exp + 1, from the truncated sum and
                     // whether anything below it is nonzero.
                     if (dd <= 76 && rbBelowHalf)
                     {
-                        s0 = sub64(s0, 1, 0, out c);
+                        s0 = sub64(out c, s0, 1, 0);
                         s1 -= c;
                     }
                     bool sticky = dd > 76 || !rbHalf;
-                    divRemPow10_recip128(s0, s1, 1, out s0, out s1, out ulong u, out _);
+                    divRemPow10_recip128(out s0, out s1, out ulong u, out _, s0, s1, 1);
                     if (u > 5 || (u == 5 && (sticky || (s0 & 1) != 0)))
                     {
-                        s0 = add64(s0, 1, 0, out c);
+                        s0 = add64(out c, s0, 1, 0);
                         s1 += c;
                     }
                     exp = exp + 1;
@@ -279,15 +279,15 @@ internal static class D128ArithFma
             }
             else
             {
-                s0 = sub64(s0, q0, 0, out c);
+                s0 = sub64(out c, s0, q0, 0);
                 s1 -= q1 + c;
                 if (rbZero)
                 {
-                    s0 = add64(s0, s0 & 1, 0, out c); // halfway: the even one
+                    s0 = add64(out c, s0, s0 & 1, 0); // halfway: the even one
                     s1 += c;
                 }
-                sub64(p10lo(33), s0, 0, out ulong bw);
-                sub64(p10hi(33), s1, bw, out bw);
+                sub64(out ulong bw, p10lo(33), s0, 0);
+                sub64(out bw, p10hi(33), s1, bw);
                 if (bw == 0)
                 {
                     // At most 10^33: a digit was lost to the scale.
@@ -303,8 +303,8 @@ internal static class D128ArithFma
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);
         }
-        sub64(s0, p10lo(34), 0, out ulong bw3);
-        sub64(s1, p10hi(34), bw3, out bw3);
+        sub64(out ulong bw3, s0, p10lo(34), 0);
+        sub64(out bw3, s1, p10hi(34), bw3);
         if (bw3 == 0)
         {
             return d128_fma_rnd_ctxnull(x, y, a, Round.ROUND_TIES_TO_EVEN, null);

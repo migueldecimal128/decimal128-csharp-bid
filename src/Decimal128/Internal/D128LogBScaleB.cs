@@ -408,7 +408,7 @@ internal static class D128LogBScaleB
         }
         else
         {
-            divPow10Recip_128(c0, c1, d, out q0, out q1, out r0, out r1);
+            divPow10Recip_128(out q0, out q1, out r0, out r1, c0, c1, d);
             ulong p0 = (ulong)pow10_128_dw0(d), p1 = (ulong)pow10_128_dw1(d);
             h0 = (p0 >> 1) | (p1 << 63);
             h1 = p1 >> 1;
@@ -444,7 +444,7 @@ internal static class D128LogBScaleB
     // m_k fits one word and so does the quotient (below 2^128/10^20 < 2^62); for
     // k <= 19, 10^k fits one word and so does the remainder.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void divPow10Recip_128(ulong c0, ulong c1, int k, out ulong q0, out ulong q1, out ulong r0, out ulong r1)
+    internal static void divPow10Recip_128(out ulong q0, out ulong q1, out ulong r0, out ulong r1, ulong c0, ulong c1, int k)
     {
         ulong m0 = RECIP10_128[2 * k], m1 = RECIP10_128[2 * k + 1];
         ulong d0 = (ulong)pow10_128_dw0(k), d1 = (ulong)pow10_128_dw1(k);

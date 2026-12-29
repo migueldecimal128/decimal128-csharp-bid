@@ -68,13 +68,13 @@ internal static class D128InverseTrig
     /// <summary>y/x = yc 10^yq / (xc 10^xq) as z 10^e, z of 36 digits (35 if it is 10^35 less 1)
     /// and the remainder: true when the quotient is exact. Long division, digit by
     /// digit.</summary>
-    private static bool quotient(UInt128 yc, int yq, UInt128 xc, int xq, out UInt128 zOut, out int eOut)
+    private static bool quotient(out UInt128 zOut, out int eOut, UInt128 yc, int yq, UInt128 xc, int xq)
     {
         Span<uint> digits = stackalloc uint[34];
         int ny = 0;
         for (UInt128 t = yc; t != UInt128.Zero; ny++)
         {
-            UInt128 tq = divPow10_q128r64_128(t, 1, out ulong digit);
+            UInt128 tq = divPow10_q128r64_128(out ulong digit, t, 1);
             digits[ny] = (uint)digit;
             t = tq;
         }
@@ -148,23 +148,23 @@ internal static class D128InverseTrig
             }
             if (!pi) // y/x less a relative 10^-78 at most: 36 digits leave it on the same side of each half
             {
-                bool exactQ = quotient(yc, yq, xc, xq, out UInt128 z, out int e);
+                bool exactQ = quotient(out UInt128 z, out int e, yc, yq, xc, xq);
                 return quotientRounded(neg, z, e, exactQ, rounding, ctxnull);
             }
             // (y/x)/pi, its series' second term below 10^-78 of the first: y/x moved to 10^-40, and the
             // power of ten after
             int q = -40 - ny + nx, e10 = (yq - xq) - q;
-            if (fixedPointAngle(true, neg, false, yc, xc, q, e10, rounding, ctxnull, out r))
+            if (fixedPointAngle(out r, true, neg, false, yc, xc, q, e10, rounding, ctxnull))
             {
                 return r;
             }
             return base2FloatAngle(ArcFunction.ARC_FUNCTION_ATAN2, true, neg, false, yc, yq, xc, xq, rounding, ctxnull);
         }
-        if (fixedPointAngle(pi, neg, left, yc, xc, yq - xq, 0, rounding, ctxnull, out r))
+        if (fixedPointAngle(out r, pi, neg, left, yc, xc, yq - xq, 0, rounding, ctxnull))
         {
             return r;
         }
-        if (!pi && !left && (delta <= -3) && fixedPointArcNearZero(false, neg, yc, xc, yq - xq, rounding, ctxnull, out r))
+        if (!pi && !left && (delta <= -3) && fixedPointArcNearZero(out r, false, neg, yc, xc, yq - xq, rounding, ctxnull))
         {
             return r;
         }
@@ -172,7 +172,7 @@ internal static class D128InverseTrig
         {
             // A y/x below 10^-18 that is exact in 36 digits leaves atan(y/x) = y/x (1 - (y/x)^2/3 + ...)
             // too near it for the fixed-point bound; it is y/x nudged down.
-            if (quotient(yc, yq, xc, xq, out UInt128 z, out int e))
+            if (quotient(out UInt128 z, out int e, yc, yq, xc, xq))
             {
                 return quotientRounded(neg, z, e, true, rounding, ctxnull);
             }
@@ -299,18 +299,18 @@ internal static class D128InverseTrig
         else if (pi && (sci <= -40)) // x / pi: as atanPi, the terms in x^3 below 10^-78 of it
         {
             int qs = -40 - n, e10 = q - qs;
-            if (fixedPointAngle(true, neg, false, c, UInt128.One, qs, e10, rounding, ctxnull, out r))
+            if (fixedPointAngle(out r, true, neg, false, c, UInt128.One, qs, e10, rounding, ctxnull))
             {
                 return r;
             }
             return base2FloatAngle(ArcFunction.ARC_FUNCTION_ASIN, true, neg, false, c, q, UInt128.Zero, 0, rounding,
                                    ctxnull);
         }
-        if (fixedPointArcSinCos(acos, pi, neg, c, q, rounding, ctxnull, out r))
+        if (fixedPointArcSinCos(out r, acos, pi, neg, c, q, rounding, ctxnull))
         {
             return r;
         }
-        if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(true, neg, c, UInt128.One, q, rounding, ctxnull, out r))
+        if (!acos && !pi && (sci <= -3) && fixedPointArcNearZero(out r, true, neg, c, UInt128.One, q, rounding, ctxnull))
         {
             return r;
         }

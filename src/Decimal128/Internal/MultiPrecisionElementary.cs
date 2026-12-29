@@ -116,7 +116,7 @@ internal static class MultiPrecisionElementary
     /// <summary>divide128By64 is Go's bits.Div64, for hi &lt; d: the quotient of hi*2^64 +
     /// lo by d, and the remainder. Go's software division (Hacker's Delight divlu): .NET has
     /// no 128-by-64 division, and UInt128's is a long loop.</summary>
-    internal static ulong divide128By64(ulong hi, ulong lo, ulong d, out ulong rem)
+    internal static ulong divide128By64(out ulong rem, ulong hi, ulong lo, ulong d)
     {
         if (hi == 0)
         {
@@ -540,34 +540,34 @@ internal static class MultiPrecisionElementary
     private static void multiplyThreeWords(out SixWords w, in ThreeWords x, in ThreeWords y)
     {
         ulong c, h0, l0, h1, l1, h2, l2;
-        h0 = mul64(x.w0, y.w0, out l0);
-        h1 = mul64(x.w0, y.w1, out l1);
-        h2 = mul64(x.w0, y.w2, out l2);
+        h0 = mul64(out l0, x.w0, y.w0);
+        h1 = mul64(out l1, x.w0, y.w1);
+        h2 = mul64(out l2, x.w0, y.w2);
         ulong w0 = l0;
-        ulong w1 = add64(l1, h0, 0, out c);
-        ulong w2 = add64(l2, h1, c, out c);
+        ulong w1 = add64(out c, l1, h0, 0);
+        ulong w2 = add64(out c, l2, h1, c);
         ulong w3 = h2 + c;
 
-        h0 = mul64(x.w1, y.w0, out l0);
-        h1 = mul64(x.w1, y.w1, out l1);
-        h2 = mul64(x.w1, y.w2, out l2);
-        w1 = add64(w1, l0, 0, out c);
-        w2 = add64(w2, l1, c, out c);
-        w3 = add64(w3, l2, c, out c);
+        h0 = mul64(out l0, x.w1, y.w0);
+        h1 = mul64(out l1, x.w1, y.w1);
+        h2 = mul64(out l2, x.w1, y.w2);
+        w1 = add64(out c, w1, l0, 0);
+        w2 = add64(out c, w2, l1, c);
+        w3 = add64(out c, w3, l2, c);
         ulong w4 = c;
-        w2 = add64(w2, h0, 0, out c);
-        w3 = add64(w3, h1, c, out c);
+        w2 = add64(out c, w2, h0, 0);
+        w3 = add64(out c, w3, h1, c);
         w4 += h2 + c;
 
-        h0 = mul64(x.w2, y.w0, out l0);
-        h1 = mul64(x.w2, y.w1, out l1);
-        h2 = mul64(x.w2, y.w2, out l2);
-        w2 = add64(w2, l0, 0, out c);
-        w3 = add64(w3, l1, c, out c);
-        w4 = add64(w4, l2, c, out c);
+        h0 = mul64(out l0, x.w2, y.w0);
+        h1 = mul64(out l1, x.w2, y.w1);
+        h2 = mul64(out l2, x.w2, y.w2);
+        w2 = add64(out c, w2, l0, 0);
+        w3 = add64(out c, w3, l1, c);
+        w4 = add64(out c, w4, l2, c);
         ulong w5 = c;
-        w3 = add64(w3, h0, 0, out c);
-        w4 = add64(w4, h1, c, out c);
+        w3 = add64(out c, w3, h0, 0);
+        w4 = add64(out c, w4, h1, c);
         w5 += h2 + c;
 
         w.w0 = w0;
@@ -583,20 +583,20 @@ internal static class MultiPrecisionElementary
     private static void squareThreeWords(out SixWords w, in ThreeWords x)
     {
         ulong c;
-        ulong h01 = mul64(x.w0, x.w1, out ulong c1);
-        ulong h02 = mul64(x.w0, x.w2, out ulong l02);
-        ulong h12 = mul64(x.w1, x.w2, out ulong l12);
-        ulong c2 = add64(h01, l02, 0, out c);
-        ulong c3 = add64(h02, l12, c, out c);
+        ulong h01 = mul64(out ulong c1, x.w0, x.w1);
+        ulong h02 = mul64(out ulong l02, x.w0, x.w2);
+        ulong h12 = mul64(out ulong l12, x.w1, x.w2);
+        ulong c2 = add64(out c, h01, l02, 0);
+        ulong c3 = add64(out c, h02, l12, c);
         ulong c4 = h12 + c;
 
-        ulong h0 = mul64(x.w0, x.w0, out ulong w0);
-        ulong h1 = mul64(x.w1, x.w1, out ulong l1);
-        ulong h2 = mul64(x.w2, x.w2, out ulong l2);
-        ulong w1 = add64(c1 << 1, h0, 0, out c);
-        ulong w2 = add64((c2 << 1) | (c1 >> 63), l1, c, out c);
-        ulong w3 = add64((c3 << 1) | (c2 >> 63), h1, c, out c);
-        ulong w4 = add64((c4 << 1) | (c3 >> 63), l2, c, out c);
+        ulong h0 = mul64(out ulong w0, x.w0, x.w0);
+        ulong h1 = mul64(out ulong l1, x.w1, x.w1);
+        ulong h2 = mul64(out ulong l2, x.w2, x.w2);
+        ulong w1 = add64(out c, c1 << 1, h0, 0);
+        ulong w2 = add64(out c, (c2 << 1) | (c1 >> 63), l1, c);
+        ulong w3 = add64(out c, (c3 << 1) | (c2 >> 63), h1, c);
+        ulong w4 = add64(out c, (c4 << 1) | (c3 >> 63), l2, c);
         ulong w5 = (c4 >> 63) + h2 + c;
 
         w.w0 = w0;
@@ -676,9 +676,9 @@ internal static class MultiPrecisionElementary
             ulong c = 0;
             for (int j = 0; j < y.wordCount; j++)
             {
-                ulong hi = mul64(xi, st[y.words + j], out ulong lo);
-                lo = add64(lo, st[p + i + j], 0, out ulong c1);
-                lo = add64(lo, c, 0, out ulong c2);
+                ulong hi = mul64(out ulong lo, xi, st[y.words + j]);
+                lo = add64(out ulong c1, lo, st[p + i + j], 0);
+                lo = add64(out ulong c2, lo, c, 0);
                 st[p + i + j] = lo;
                 c = hi + c1 + c2;
             }
@@ -704,8 +704,8 @@ internal static class MultiPrecisionElementary
         ulong c = 0;
         for (int i = 0; i < x.wordCount; i++)
         {
-            ulong hi = mul64(st[x.words + i], w, out ulong lo);
-            st[p + i] = add64(lo, c, 0, out ulong c1);
+            ulong hi = mul64(out ulong lo, st[x.words + i], w);
+            st[p + i] = add64(out ulong c1, lo, c, 0);
             c = hi + c1;
         }
         st[p + x.wordCount] = c;
@@ -717,7 +717,7 @@ internal static class MultiPrecisionElementary
     /// <summary>divideBySmallWord (Go's divSmall) returns the quotient and remainder of
     /// hi*2^64 + lo by d, for hi &lt; d &lt; 2^32.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong divideBySmallWord(ulong hi, ulong lo, ulong d, out ulong rem)
+    private static ulong divideBySmallWord(out ulong rem, ulong hi, ulong lo, ulong d)
     {
         ulong t = (hi << 32) | (lo >> 32);
         ulong qh = t / d, r = t % d;
@@ -744,22 +744,22 @@ internal static class MultiPrecisionElementary
         {
             for (int i = x.wordCount - 1; i >= 0; i--)
             {
-                st[q + i + k] = divideBySmallWord(rem, st[x.words + i], w, out rem);
+                st[q + i + k] = divideBySmallWord(out rem, rem, st[x.words + i], w);
             }
             for (int i = k - 1; i >= 0; i--)
             {
-                st[q + i] = divideBySmallWord(rem, 0, w, out rem);
+                st[q + i] = divideBySmallWord(out rem, rem, 0, w);
             }
         }
         else
         {
             for (int i = x.wordCount - 1; i >= 0; i--)
             {
-                st[q + i + k] = divide128By64(rem, st[x.words + i], w, out rem);
+                st[q + i + k] = divide128By64(out rem, rem, st[x.words + i], w);
             }
             for (int i = k - 1; i >= 0; i--)
             {
-                st[q + i] = divide128By64(rem, 0, w, out rem);
+                st[q + i] = divide128By64(out rem, rem, 0, w);
             }
         }
         MultiWordFloat z = normalizeIntoWords(st, r, n, q, lq, x.binaryExponent - 64L * k, x.negative);
@@ -784,11 +784,11 @@ internal static class MultiPrecisionElementary
         ulong rem = 0;
         for (int i = x.wordCount - 1; i >= 0; i--)
         {
-            st[q + i + kw] = udiv128_pow10(rem, st[x.words + i], k, out rem);
+            st[q + i + kw] = udiv128_pow10(out rem, rem, st[x.words + i], k);
         }
         for (int i = kw - 1; i >= 0; i--)
         {
-            st[q + i] = udiv128_pow10(rem, 0, k, out rem);
+            st[q + i] = udiv128_pow10(out rem, rem, 0, k);
         }
         MultiWordFloat z = normalizeIntoWords(st, r, n, q, lq, x.binaryExponent - 64L * kw, x.negative);
         arenaReleaseToMark(ref a, m);
@@ -902,11 +902,11 @@ internal static class MultiPrecisionElementary
             {
                 low = w >> (64 - bs);
             }
-            st[t + i] = sub ? sub64(st[t + i], v, c, out c) : add64(st[t + i], v, c, out c);
+            st[t + i] = sub ? sub64(out c, st[t + i], v, c) : add64(out c, st[t + i], v, c);
         }
         for (int i = y.wordCount; (c | low) != 0; i++)
         {
-            st[t + i] = sub ? sub64(st[t + i], low, c, out c) : add64(st[t + i], low, c, out c);
+            st[t + i] = sub ? sub64(out c, st[t + i], low, c) : add64(out c, st[t + i], low, c);
             low = 0;
         }
         MultiWordFloat z = normalizeIntoWords(st, r, n, p, l, e, x.negative);
@@ -934,11 +934,11 @@ internal static class MultiPrecisionElementary
     /// hi*2^64 + lo by d, whose top bit is set and whose reciprocal is inv, for hi &lt;
     /// d.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong divideByReciprocal(ulong hi, ulong lo, ulong d, ulong inv, out ulong rem)
+    private static ulong divideByReciprocal(out ulong rem, ulong hi, ulong lo, ulong d, ulong inv)
     {
-        ulong q = mul64(inv, hi, out ulong q0);
-        q0 = add64(q0, lo, 0, out ulong c);
-        q = add64(q, hi, c, out _);
+        ulong q = mul64(out ulong q0, inv, hi);
+        q0 = add64(out ulong c, q0, lo, 0);
+        q = add64(out _, q, hi, c);
         q++;
         ulong r = lo - q * d;
         if (r > q0)
@@ -966,7 +966,7 @@ internal static class MultiPrecisionElementary
             ulong r = 0;
             for (int i = lq - 1; i >= 0; i--)
             {
-                q[i] = divideByReciprocal(r, u[i], v[0], inv, out r);
+                q[i] = divideByReciprocal(out r, r, u[i], v[0], inv);
             }
             return;
         }
@@ -977,10 +977,10 @@ internal static class MultiPrecisionElementary
             ulong ujn = u[j + nv];
             if (ujn < vn1)
             {
-                qhat = divideByReciprocal(ujn, u[j + nv - 1], vn1, inv, out ulong rhat);
+                qhat = divideByReciprocal(out ulong rhat, ujn, u[j + nv - 1], vn1, inv);
                 for (;;)
                 {
-                    ulong hi = mul64(qhat, vn2, out ulong lo);
+                    ulong hi = mul64(out ulong lo, qhat, vn2);
                     if (hi < rhat || (hi == rhat && lo <= u[j + nv - 2]))
                     {
                         break;
@@ -996,19 +996,19 @@ internal static class MultiPrecisionElementary
             ulong borrow = 0, carry = 0;
             for (int i = 0; i < nv; i++)
             {
-                ulong hi = mul64(qhat, v[i], out ulong lo);
-                lo = add64(lo, carry, 0, out ulong c);
+                ulong hi = mul64(out ulong lo, qhat, v[i]);
+                lo = add64(out ulong c, lo, carry, 0);
                 carry = hi + c;
-                u[j + i] = sub64(u[j + i], lo, borrow, out borrow);
+                u[j + i] = sub64(out borrow, u[j + i], lo, borrow);
             }
-            u[j + nv] = sub64(u[j + nv], carry, borrow, out borrow);
+            u[j + nv] = sub64(out borrow, u[j + nv], carry, borrow);
             if (borrow != 0)
             {
                 qhat--;
                 ulong c = 0;
                 for (int i = 0; i < nv; i++)
                 {
-                    u[j + i] = add64(u[j + i], v[i], c, out c);
+                    u[j + i] = add64(out c, u[j + i], v[i], c);
                 }
                 u[j + nv] += c;
             }
@@ -1080,7 +1080,7 @@ internal static class MultiPrecisionElementary
             {
                 ulong below = (i > 0) ? dividend[i - 1] : 0;
                 ulong word = (shift == 0) ? dividend[i] : ((dividend[i] << shift) | (below >> (64 - shift)));
-                quotient[i] = divideByReciprocal(remainder, word, normalized, inverse, out remainder);
+                quotient[i] = divideByReciprocal(out remainder, remainder, word, normalized, inverse);
             }
             quotient[dividendCount] = 0;
             return remainder != 0;
@@ -1124,7 +1124,7 @@ internal static class MultiPrecisionElementary
 
     /// <summary>multiplyUnsigned128 (Go's mulU) returns a * b and whether it fits in 128
     /// bits (when it does not, the product is not used).</summary>
-    private static UInt128 multiplyUnsigned128(UInt128 a, UInt128 b, out bool fits)
+    private static UInt128 multiplyUnsigned128(out bool fits, UInt128 a, UInt128 b)
     {
         ulong ahi = (ulong)(a >> 64), alo = (ulong)a, bhi = (ulong)(b >> 64), blo = (ulong)b;
         if (ahi != 0 && bhi != 0)
@@ -1132,11 +1132,11 @@ internal static class MultiPrecisionElementary
             fits = false;
             return UInt128.Zero;
         }
-        ulong hi = mul64(alo, blo, out ulong lo);
-        ulong h1 = mul64(ahi, blo, out ulong l1);
-        ulong h2 = mul64(alo, bhi, out ulong l2);
-        hi = add64(hi, l1, 0, out ulong c1);
-        hi = add64(hi, l2, 0, out ulong c2);
+        ulong hi = mul64(out ulong lo, alo, blo);
+        ulong h1 = mul64(out ulong l1, ahi, blo);
+        ulong h2 = mul64(out ulong l2, alo, bhi);
+        hi = add64(out ulong c1, hi, l1, 0);
+        hi = add64(out ulong c2, hi, l2, 0);
         fits = (h1 | h2 | c1 | c2) == 0;
         return new UInt128(hi, lo);
     }
@@ -1144,11 +1144,11 @@ internal static class MultiPrecisionElementary
     /// <summary>divideUnsigned128ByWord (Go's divWordU) returns the quotient and remainder
     /// of a by d.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static UInt128 divideUnsigned128ByWord(UInt128 a, ulong d, out ulong rem)
+    private static UInt128 divideUnsigned128ByWord(out ulong rem, UInt128 a, ulong d)
     {
         ulong ahi = (ulong)(a >> 64);
         ulong hi = ahi / d, r = ahi % d;
-        ulong lo = divide128By64(r, (ulong)a, d, out rem);
+        ulong lo = divide128By64(out rem, r, (ulong)a, d);
         return new UInt128(hi, lo);
     }
 
@@ -1173,12 +1173,12 @@ internal static class MultiPrecisionElementary
 
     /// <summary>stripTrailingZeros128 (Go's stripU) returns a nonzero a without its trailing
     /// decimal zeros, and how many there were.</summary>
-    private static UInt128 stripTrailingZeros128(UInt128 a, out long n)
+    private static UInt128 stripTrailingZeros128(out long n, UInt128 a)
     {
         n = 0;
         while (((ulong)a & 1) == 0)
         {
-            UInt128 q = divideUnsigned128ByWord(a, 10, out ulong r);
+            UInt128 q = divideUnsigned128ByWord(out ulong r, a, 10);
             if (r != 0)
             {
                 break;
@@ -1191,7 +1191,7 @@ internal static class MultiPrecisionElementary
 
     /// <summary>powerUnsigned128 (Go's powU) returns a^n and whether it fits in 128
     /// bits.</summary>
-    private static UInt128 powerUnsigned128(UInt128 a, ulong n, out bool ok)
+    private static UInt128 powerUnsigned128(out bool ok, UInt128 a, ulong n)
     {
         ulong l = (ulong)bitLengthUnsigned128(a);
         if (l > 1 && (n >= 128 || (l - 1) * n >= 128))
@@ -1202,7 +1202,7 @@ internal static class MultiPrecisionElementary
         UInt128 r = UInt128.One;
         for (int i = bitLength64(n) - 1; i >= 0; i--)
         {
-            r = multiplyUnsigned128(r, r, out bool fits);
+            r = multiplyUnsigned128(out bool fits, r, r);
             if (!fits)
             {
                 ok = false;
@@ -1210,7 +1210,7 @@ internal static class MultiPrecisionElementary
             }
             if (((n >> i) & 1) != 0)
             {
-                r = multiplyUnsigned128(r, a, out fits);
+                r = multiplyUnsigned128(out fits, r, a);
                 if (!fits)
                 {
                     ok = false;
@@ -1296,7 +1296,7 @@ internal static class MultiPrecisionElementary
         long k = Math.Min(e - pref, DECIMAL128_DIGITS - decimalDigitCount128(c));
         if (k > 0)
         {
-            c = multiplyUnsigned128(c, powerOfTen128(k), out _);
+            c = multiplyUnsigned128(out _, c, powerOfTen128(k));
             e -= k;
         }
         return new UnroundedResult(unpacked(UnpackedKind.UNPACKED_FINITE, neg, c, clampExponent(e)), false);
@@ -1304,9 +1304,9 @@ internal static class MultiPrecisionElementary
 
     /// <summary>stripOperandTrailingZeros (Go's strip) returns x, finite and not zero, with
     /// no trailing zeros: its coefficient and exponent.</summary>
-    private static UInt128 stripOperandTrailingZeros(UnpackedDecimal x, out long e)
+    private static UInt128 stripOperandTrailingZeros(out long e, UnpackedDecimal x)
     {
-        UInt128 c = stripTrailingZeros128(x.coefficient, out long n);
+        UInt128 c = stripTrailingZeros128(out long n, x.coefficient);
         e = x.exponent + n;
         return c;
     }
@@ -1335,7 +1335,7 @@ internal static class MultiPrecisionElementary
     /// <summary>exactPower (Go's powExact) returns (c * 10^e)^n as N * 10^exp when that is a
     /// decimal of at most 38 digits; c has no trailing zeros and n is not 0. False
     /// otherwise.</summary>
-    private static bool exactPower(UInt128 c, long e, long n, out UInt128 bigN, out long exp)
+    private static bool exactPower(out UInt128 bigN, out long exp, UInt128 c, long e, long n)
     {
         exp = multiplyExponent(e, n);
         bigN = c;
@@ -1350,7 +1350,7 @@ internal static class MultiPrecisionElementary
         bool ok;
         if (n > 0)
         {
-            bigN = powerUnsigned128(c, (ulong)n, out ok);
+            bigN = powerUnsigned128(out ok, c, (ulong)n);
             return ok;
         }
         long m = -n;
@@ -1362,7 +1362,7 @@ internal static class MultiPrecisionElementary
             {
                 return false;
             }
-            bigN = powerUnsigned128(5, (ulong)a, out ok);
+            bigN = powerUnsigned128(out ok, 5, (ulong)a);
             exp -= a;
             return ok;
         }
@@ -1370,7 +1370,7 @@ internal static class MultiPrecisionElementary
         long b = 0;
         for (;;)
         {
-            UInt128 q = divideUnsigned128ByWord(c, 5, out ulong r);
+            UInt128 q = divideUnsigned128ByWord(out ulong r, c, 5);
             if (r != 0)
             {
                 break;
@@ -1391,9 +1391,9 @@ internal static class MultiPrecisionElementary
     /// <summary>onePlusOperand (Go's onePlus) returns 1 + x as c * 10^e with c below 10^38
     /// and no trailing zeros, if it can be written so (ok); it returns x stripped when it
     /// cannot. x is finite, not zero and above -1.</summary>
-    private static UInt128 onePlusOperand(UnpackedDecimal x, out long eOut, out bool ok)
+    private static UInt128 onePlusOperand(out long eOut, out bool ok, UnpackedDecimal x)
     {
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         eOut = e;
         ok = false;
         if (e >= 0)
@@ -1402,12 +1402,12 @@ internal static class MultiPrecisionElementary
             {
                 return c;
             }
-            UInt128 v0 = multiplyUnsigned128(c, powerOfTen128(e), out bool fits);
+            UInt128 v0 = multiplyUnsigned128(out bool fits, c, powerOfTen128(e));
             if (!fits || v0 >= powerOfTen128(38))
             {
                 return c;
             }
-            UInt128 v = stripTrailingZeros128(v0 + 1, out long nz);
+            UInt128 v = stripTrailingZeros128(out long nz, v0 + 1);
             eOut = nz;
             ok = v < powerOfTen128(38);
             return v;
@@ -1417,7 +1417,7 @@ internal static class MultiPrecisionElementary
             return c;
         }
         UInt128 one = powerOfTen128(-e);
-        UInt128 s = stripTrailingZeros128(x.negative ? one - c : one + c, out long n);
+        UInt128 s = stripTrailingZeros128(out long n, x.negative ? one - c : one + c);
         eOut = e + n;
         ok = true;
         return s;
@@ -1501,16 +1501,16 @@ internal static class MultiPrecisionElementary
         UInt128 y = powerOfTen128(k - 38);
         ulong xlo = (ulong)x, xhi = (ulong)(x >> 64), ylo = (ulong)y, yhi = (ulong)(y >> 64);
         ulong c, hi, lo;
-        ulong w1 = mul64(xlo, ylo, out ulong w0);
-        hi = mul64(xhi, ylo, out lo);
-        w1 = add64(w1, lo, 0, out c);
+        ulong w1 = mul64(out ulong w0, xlo, ylo);
+        hi = mul64(out lo, xhi, ylo);
+        w1 = add64(out c, w1, lo, 0);
         ulong w2 = hi + c;
-        hi = mul64(xlo, yhi, out lo);
-        w1 = add64(w1, lo, 0, out c);
-        w2 = add64(w2, hi, c, out c);
+        hi = mul64(out lo, xlo, yhi);
+        w1 = add64(out c, w1, lo, 0);
+        w2 = add64(out c, w2, hi, c);
         ulong w3 = c;
-        hi = mul64(xhi, yhi, out lo);
-        w2 = add64(w2, lo, 0, out c);
+        hi = mul64(out lo, xhi, yhi);
+        w2 = add64(out c, w2, lo, 0);
         w3 += hi + c;
         int l = (w3 != 0) ? 4 : (w2 != 0) ? 3 : (w1 != 0) ? 2 : 1;
         // The words in the store, then normalized in place (each word is read before the one
@@ -1811,8 +1811,8 @@ internal static class MultiPrecisionElementary
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool productAtLeast(ulong a, ulong b, ulong c, ulong d)
     {
-        ulong h1 = mul64(a, b, out ulong l1);
-        ulong h2 = mul64(c, d, out ulong l2);
+        ulong h1 = mul64(out ulong l1, a, b);
+        ulong h2 = mul64(out ulong l2, c, d);
         return h1 > h2 || (h1 == h2 && l1 >= l2);
     }
 
@@ -1873,13 +1873,13 @@ internal static class MultiPrecisionElementary
     /// not zero.</summary>
     private static MultiWordFloat naturalLogOnePlus(ref WordArena a, int n, UnpackedDecimal x)
     {
-        UInt128 bc = onePlusOperand(x, out long be, out bool bok);
+        UInt128 bc = onePlusOperand(out long be, out bool bok, x);
         if (bok)
         {
             return naturalLog(ref a, n, bc, be);
         }
         int m = arenaCurrentMark(ref a);
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         MultiWordFloat xf = floatFromDecimal(ref a, n, x.negative, c, e);
         MultiWordFloat two = floatFromWord(ref a, n, 2);
         if (e < 0)
@@ -1921,8 +1921,8 @@ internal static class MultiPrecisionElementary
     /// 128-bit integer; near reports that the fraction is within 2^guard units of x's last
     /// bit of 0 or of 1. False if the integer part does not fit or x has too few fraction
     /// bits.</summary>
-    private static bool integerPartAndNearness(Span<ulong> st, MultiWordFloat x, long guardBits, out UInt128 part,
-                                               out bool near)
+    private static bool integerPartAndNearness(out UInt128 part, out bool near, Span<ulong> st, MultiWordFloat x,
+                                               long guardBits)
     {
         part = 0;
         near = false;
@@ -2034,7 +2034,7 @@ internal static class MultiPrecisionElementary
         MultiWordFloat half = constantFloat(ref a, HALF_WORDS, -64);
         half.negative = t.negative;
         MultiWordFloat rounded = addFloats(ref a, 2, quotient, half);
-        integerPartAndNearness(a.words, rounded, 0, out UInt128 part, out _);
+        integerPartAndNearness(out UInt128 part, out _, a.words, rounded, 0);
         long k = (long)(ulong)part;
         if (t.negative)
         {
@@ -2056,8 +2056,8 @@ internal static class MultiPrecisionElementary
     /// is positive: c with 10^(k-1) &lt;= c &lt; 10^k and c &lt;= v/10^q &lt; c+1. ok is
     /// false if an error of up to 2^GUARD_BITS units in the last place of v could change
     /// c.</summary>
-    private static UInt128 leadingDecimalDigits(ref WordArena a, int n, MultiWordFloat v, long k, out long qOut,
-                                                out bool ok)
+    private static UInt128 leadingDecimalDigits(out long qOut, out bool ok, ref WordArena a, int n, MultiWordFloat v,
+                                                long k)
     {
         long q = (((binaryExponentAbove(v) - 1) * LOG10_TWO) >> 40) - (k - 1);
         UInt128 c = 0;
@@ -2065,7 +2065,7 @@ internal static class MultiPrecisionElementary
         {
             int m = arenaCurrentMark(ref a);
             MultiWordFloat s = scaleByPowerOfTen(ref a, n, v, q);
-            bool fits = integerPartAndNearness(a.words, s, GUARD_BITS, out UInt128 part, out bool near);
+            bool fits = integerPartAndNearness(out UInt128 part, out bool near, a.words, s, GUARD_BITS);
             arenaReleaseToMark(ref a, m);
             c = fits ? part : 0;
             if (fits && c < powerOfTen128(k) && c >= powerOfTen128(k - 1))
@@ -2429,7 +2429,7 @@ internal static class MultiPrecisionElementary
                     long j = k - decimalDigitCount128(r.value.coefficient);
                     if (j > 0)
                     {
-                        r.value.coefficient = multiplyUnsigned128(r.value.coefficient, powerOfTen128(j), out _);
+                        r.value.coefficient = multiplyUnsigned128(out _, r.value.coefficient, powerOfTen128(j));
                         r.value.exponent -= j;
                     }
                     if (ev == EvaluationOutcome.EVALUATION_JUST_BELOW)
@@ -2448,7 +2448,7 @@ internal static class MultiPrecisionElementary
                     break;
                 default: // EvaluationOutcome.EVALUATION_VALUE
                 {
-                    UInt128 c = leadingDecimalDigits(ref a, n, x, k, out long q, out bool ok);
+                    UInt128 c = leadingDecimalDigits(out long q, out bool ok, ref a, n, x, k);
                     if (a.overflowed)
                     {
                         n *= 2;
@@ -2498,8 +2498,8 @@ internal static class MultiPrecisionElementary
             }
             return infinityResult(neg);
         }
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
-        if (exactPower(c, e, n, out UInt128 bigN, out long exp))
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
+        if (exactPower(out UInt128 bigN, out long exp, c, e, n))
         {
             return exactResult(neg, bigN, exp, multiplyExponent(x.exponent, n));
         }
@@ -2542,7 +2542,7 @@ internal static class MultiPrecisionElementary
         {
             if (x.negative && !isZeroOperand(x))
             {
-                c = stripOperandTrailingZeros(x, out e);
+                c = stripOperandTrailingZeros(out e, x);
                 if (!isBelowOne(c, e) && !isExactlyOne(c, e))
                 {
                     return nanResult(); // x < -1, even for n = 0
@@ -2550,7 +2550,7 @@ internal static class MultiPrecisionElementary
             }
             return oneResult();
         }
-        c = stripOperandTrailingZeros(x, out e);
+        c = stripOperandTrailingZeros(out e, x);
         if (x.negative && !isBelowOne(c, e))
         {
             if (!isExactlyOne(c, e))
@@ -2565,12 +2565,12 @@ internal static class MultiPrecisionElementary
             // 9.2.2). Go returns +0E+0 here; fixed there too.
             return zeroResult(false, multiplyExponent(Math.Min(x.exponent, 0), n));
         }
-        UInt128 bc = onePlusOperand(x, out long be, out bool bok);
+        UInt128 bc = onePlusOperand(out long be, out bool bok, x);
         UInt128 bigN;
         long exp;
         if (bok)
         {
-            if (exactPower(bc, be, n, out bigN, out exp))
+            if (exactPower(out bigN, out exp, bc, be, n))
             {
                 return exactResult(false, bigN, exp, multiplyExponent(Math.Min(x.exponent, 0), n));
             }
@@ -2591,7 +2591,7 @@ internal static class MultiPrecisionElementary
             return evaluateWithRisingPrecision(false, NO_NEAR, in vl);
         }
         // x is 10^37 or more: the result is x^n, a little more or less of it.
-        bool pok = exactPower(c, e, n, out bigN, out exp);
+        bool pok = exactPower(out bigN, out exp, c, e, n);
         ulong an = unsignedAbs(n);
         long bit = bitLength64(an) + 1 - 3 * (decimalDigitCount128(c) - 1 + e);
         UnpackedDecimal near = unpacked(UnpackedKind.UNPACKED_FINITE, false, pok ? bigN : 0, clampExponent(pok ? exp : 0));
@@ -2609,7 +2609,7 @@ internal static class MultiPrecisionElementary
 
     /// <summary>rootUnsigned128 (Go's rootU) returns the integer u with u^n == a, if there is
     /// one, for n >= 1.</summary>
-    private static bool rootUnsigned128(UInt128 a, ulong n, out UInt128 root)
+    private static bool rootUnsigned128(out UInt128 root, UInt128 a, ulong n)
     {
         root = a;
         if (n == 1 || isOneUnsigned128(a))
@@ -2625,26 +2625,26 @@ internal static class MultiPrecisionElementary
         for (int b = (int)(127 / n + 1) - 1; b >= 0; b--)
         {
             UInt128 t = u | (UInt128.One << b);
-            UInt128 pt = powerUnsigned128(t, n, out bool okt);
+            UInt128 pt = powerUnsigned128(out bool okt, t, n);
             if (okt && pt <= a)
             {
                 u = t;
             }
         }
-        UInt128 p = powerUnsigned128(u, n, out bool ok);
+        UInt128 p = powerUnsigned128(out bool ok, u, n);
         root = u;
         return ok && p == a;
     }
 
     /// <summary>divideUnsigned128ByPowerOfTen (Go's divPow10U) returns a / 10^k truncated,
     /// for k in [0, 38], and whether the division is exact.</summary>
-    private static UInt128 divideUnsigned128ByPowerOfTen(UInt128 a, long k, out bool exact)
+    private static UInt128 divideUnsigned128ByPowerOfTen(out bool exact, UInt128 a, long k)
     {
         exact = true;
         while (k > 0)
         {
             long j = Math.Min(k, 19);
-            udiv128by64_pow10((ulong)(a >> 64), (ulong)a, (int)j, out ulong hi, out ulong lo, out ulong r);
+            udiv128by64_pow10(out ulong hi, out ulong lo, out ulong r, (ulong)(a >> 64), (ulong)a, (int)j);
             a = new UInt128(hi, lo);
             exact = exact && r == 0;
             k -= j;
@@ -2679,7 +2679,7 @@ internal static class MultiPrecisionElementary
     /// zero.</summary>
     internal static UnroundedResult multiPrecisionExp128(UnpackedDecimal x)
     {
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         Evaluation v = new Evaluation(EvaluationKind.EVALUATE_EXP);
         v.baseCoefficient = c;
         v.baseExponent = e;
@@ -2692,7 +2692,7 @@ internal static class MultiPrecisionElementary
     /// value.</summary>
     internal static UnroundedResult multiPrecisionExp10_128(UnpackedDecimal x)
     {
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         if (e >= 0)
         {
             long k = (long)(ulong)c * (long)p10lo((int)e); // below 10^6
@@ -2710,7 +2710,7 @@ internal static class MultiPrecisionElementary
     /// finite x above zero.</summary>
     internal static UnroundedResult multiPrecisionLog128(UnpackedDecimal x, bool base10)
     {
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         if (isOneUnsigned128(c) && (base10 || e == 0))
         {
             // The logarithm of 1 is 0, and log10 of 10^e is e. No other logarithm is rational.
@@ -2727,7 +2727,7 @@ internal static class MultiPrecisionElementary
     /// for q > 1 is irrational.</summary>
     internal static UnroundedResult multiPrecisionExp2_128(UnpackedDecimal x)
     {
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         Evaluation v = new Evaluation(EvaluationKind.EVALUATE_EXP2);
         v.baseCoefficient = c;
         v.baseExponent = e;
@@ -2737,7 +2737,7 @@ internal static class MultiPrecisionElementary
 
     /// <summary>powerOfTwoExponent reports whether c * 10^e, c without trailing zeros, is 2^k,
     /// and sets k.</summary>
-    private static bool powerOfTwoExponent(UInt128 c, long e, out long k)
+    private static bool powerOfTwoExponent(out long k, UInt128 c, long e)
     {
         k = 0;
         if (e == 0 && c != 0 && (c & (c - 1)) == 0)
@@ -2747,7 +2747,7 @@ internal static class MultiPrecisionElementary
         }
         if (e < 0 && -e <= 55) // 2^e = 5^-e * 10^e
         {
-            UInt128 p = powerUnsigned128(5, (ulong)(-e), out bool ok);
+            UInt128 p = powerUnsigned128(out bool ok, 5, (ulong)(-e));
             if (ok && p == c)
             {
                 k = e;
@@ -2761,8 +2761,8 @@ internal static class MultiPrecisionElementary
     /// power of two, 2^k, has a rational log2, k.</summary>
     internal static UnroundedResult multiPrecisionLog2_128(UnpackedDecimal x)
     {
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
-        if (powerOfTwoExponent(c, e, out long k))
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
+        if (powerOfTwoExponent(out long k, c, e))
         {
             return exactResult(k < 0, unsignedAbs(k), 0, 0);
         }
@@ -2779,7 +2779,7 @@ internal static class MultiPrecisionElementary
     {
         if (logBase != 0)
         {
-            UInt128 bc = onePlusOperand(x, out long be, out bool bok);
+            UInt128 bc = onePlusOperand(out long be, out bool bok, x);
             if (bok)
             {
                 long k = 0;
@@ -2796,7 +2796,7 @@ internal static class MultiPrecisionElementary
                 }
                 else if (be < 0 && -be <= 55)
                 {
-                    UInt128 p = powerUnsigned128(5, (ulong)(-be), out bool ok);
+                    UInt128 p = powerUnsigned128(out bool ok, 5, (ulong)(-be));
                     exact = ok && p == bc; // 5^-eb * 10^eb = 2^eb
                     k = be;
                 }
@@ -2806,7 +2806,7 @@ internal static class MultiPrecisionElementary
                 }
             }
         }
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         // The number a result just above or below is: x for a tiny x (base e), k for x = 10^k
         // (base 10).
         UnpackedDecimal near = unpacked(UnpackedKind.UNPACKED_FINITE, false, c, e);
@@ -2830,7 +2830,7 @@ internal static class MultiPrecisionElementary
     internal static UnroundedResult multiPrecisionExpMinusOne128(UnpackedDecimal x, long logBase)
     {
         bool base10 = logBase == 10;
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         if (logBase == 2 && e >= 0)
         {
             // 2^k - 1, k = +-c * 10^e below 10^6 in size: exact when short enough. For k > 0 it
@@ -2843,7 +2843,7 @@ internal static class MultiPrecisionElementary
             }
             if (x.negative && k <= 38)
             {
-                UInt128 five = powerUnsigned128(5, (ulong)k, out _);
+                UInt128 five = powerUnsigned128(out _, 5, (ulong)k);
                 return exactResult(true, powerOfTen128(k) - five, -k, 0);
             }
         }
@@ -2888,17 +2888,17 @@ internal static class MultiPrecisionElementary
     internal static UnroundedResult multiPrecisionRootn128(UnpackedDecimal x, long n)
     {
         bool neg = x.negative && (n & 1) != 0;
-        UInt128 c = stripOperandTrailingZeros(x, out long e);
+        UInt128 c = stripOperandTrailingZeros(out long e, x);
         ulong a = unsignedAbs(n);
         if (e == 0 || (a <= (ulong)FAR_EXPONENT && e % (long)a == 0))
         {
             // The root is rational only if c is an nth power and the exponent a multiple of
             // n: c has no trailing zeros, so neither has an nth power it might be.
-            if (rootUnsigned128(c, (a > 128) ? 128 : a, out UInt128 u))
+            if (rootUnsigned128(out UInt128 u, c, (a > 128) ? 128 : a))
             {
                 long sgn = (n < 0) ? -1 : 1;
                 long q = (e != 0) ? e / (long)a : 0;
-                if (exactPower(u, q, sgn, out UInt128 bigN, out long exp))
+                if (exactPower(out UInt128 bigN, out long exp, u, q, sgn))
                 {
                     return exactResult(neg, bigN, exp, floorDivide(x.exponent, n));
                 }
@@ -2916,7 +2916,7 @@ internal static class MultiPrecisionElementary
     private static long preferredPowerExponent(UnpackedDecimal y, long q)
     {
         bool neg = y.negative != (q < 0);
-        UInt128 m = multiplyUnsigned128(y.coefficient, unsignedAbs(q), out bool ok);
+        UInt128 m = multiplyUnsigned128(out bool ok, y.coefficient, unsignedAbs(q));
         bool exact = true;
         if (ok && m == 0)
         {
@@ -2928,7 +2928,7 @@ internal static class MultiPrecisionElementary
         }
         else if (y.exponent > 0)
         {
-            m = multiplyUnsigned128(m, powerOfTen128(y.exponent), out _);
+            m = multiplyUnsigned128(out _, m, powerOfTen128(y.exponent));
         }
         else if (y.exponent < -38)
         {
@@ -2937,7 +2937,7 @@ internal static class MultiPrecisionElementary
         }
         else if (y.exponent < 0)
         {
-            m = divideUnsigned128ByPowerOfTen(m, -y.exponent, out exact);
+            m = divideUnsigned128ByPowerOfTen(out exact, m, -y.exponent);
         }
         long v = FAR_EXPONENT;
         if (m < (ulong)FAR_EXPONENT)
@@ -2968,13 +2968,13 @@ internal static class MultiPrecisionElementary
     /// integer within +-2^62 (those go to pown, as in Go).</summary>
     internal static UnroundedResult multiPrecisionPow128(UnpackedDecimal x, UnpackedDecimal y)
     {
-        UInt128 cx = stripOperandTrailingZeros(x, out long ex);
-        UInt128 cy = stripOperandTrailingZeros(y, out long ey);
+        UInt128 cx = stripOperandTrailingZeros(out long ex, x);
+        UInt128 cy = stripOperandTrailingZeros(out long ey, y);
         bool yInt = ey >= 0;
         bool yOdd = ey == 0 && ((ulong)cy & 1) != 0;
         if (yInt && ey <= 18)
         {
-            UInt128 v62 = multiplyUnsigned128(cy, powerOfTen128(ey), out bool fits);
+            UInt128 v62 = multiplyUnsigned128(out bool fits, cy, powerOfTen128(ey));
             if (fits && v62 < (UInt128.One << 62))
             {
                 long yn = (long)(ulong)v62;
@@ -2992,7 +2992,7 @@ internal static class MultiPrecisionElementary
             {
                 return exactResult(neg, 1, 0, pref); // |x| is 1
             }
-            UInt128 m = multiplyUnsigned128(cy, a, out bool ok);
+            UInt128 m = multiplyUnsigned128(out bool ok, cy, a);
             if (ey > 0)
             {
                 m = (ulong)FAR_EXPONENT;
@@ -3003,7 +3003,7 @@ internal static class MultiPrecisionElementary
                 ok = ok && -ey <= 38;
                 if (ok)
                 {
-                    m = divideUnsigned128ByPowerOfTen(m, -ey, out ok);
+                    m = divideUnsigned128ByPowerOfTen(out ok, m, -ey);
                 }
             }
             if (ok)
@@ -3029,7 +3029,7 @@ internal static class MultiPrecisionElementary
             UInt128 t = cy;
             for (;;)
             {
-                UInt128 q5 = divideUnsigned128ByWord(t, 5, out ulong r);
+                UInt128 q5 = divideUnsigned128ByWord(out ulong r, t, 5);
                 if (r != 0)
                 {
                     break;
@@ -3049,14 +3049,14 @@ internal static class MultiPrecisionElementary
                 }
                 if (q <= 127 && ex % q == 0)
                 {
-                    if (rootUnsigned128(cx, (ulong)q, out UInt128 u))
+                    if (rootUnsigned128(out UInt128 u, cx, (ulong)q))
                     {
                         // p = cy / (2^(-ey-a) * 5^(-ey-b)), an exact division.
                         long sh = -ey - a;
                         UInt128 p = (sh >= 128) ? 0 : cy >> (int)sh; // Go's shift, as the C's two cases
                         for (long i = -ey - b; i > 0; i--)
                         {
-                            p = divideUnsigned128ByWord(p, 5, out _);
+                            p = divideUnsigned128ByWord(out _, p, 5);
                         }
                         if (p <= (UInt128.One << 31))
                         {
@@ -3065,7 +3065,7 @@ internal static class MultiPrecisionElementary
                             {
                                 pn = -pn;
                             }
-                            if (exactPower(u, ex / q, pn, out UInt128 bigN, out long exp))
+                            if (exactPower(out UInt128 bigN, out long exp, u, ex / q, pn))
                             {
                                 return exactResult(false, bigN, exp, pref);
                             }

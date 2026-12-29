@@ -108,7 +108,7 @@ internal static class D128RSqrt
         ulong rem = 0;
         for (int i = n - 1; i >= 0; i--)
         {
-            udiv128_pow10(rem, w[i], k, out rem);
+            udiv128_pow10(out rem, rem, w[i], k);
         }
         return rem == 0;
     }
@@ -133,8 +133,8 @@ internal static class D128RSqrt
         Span<ulong> t2 = stackalloc ulong[4];
         Span<ulong> n = stackalloc ulong[8];
         int m1 = (m > 77) ? 77 : m, m2 = m - m1;
-        pow10_4(m1, out t1[0], out t1[1], out t1[2], out t1[3]);
-        pow10_4(m2, out t2[0], out t2[1], out t2[2], out t2[3]);
+        pow10_4(out t1[0], out t1[1], out t1[2], out t1[3], m1);
+        pow10_4(out t2[0], out t2[1], out t2[2], out t2[3], m2);
         mul_u64Array(n, t1, 4, t2, 4);
         int nn = wordCount(n, 8), nc = wordCount(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
@@ -152,7 +152,7 @@ internal static class D128RSqrt
         sqr_u64Array(sq, s, 4);
         for (int i = 0; i < 4; i++)
         {
-            rem[i] = sub64(r[i], sq[i], b, out b);
+            rem[i] = sub64(out b, r[i], sq[i], b);
         }
         // N / c - s^2 = rem + f, with f = (N mod c) / c in [0, 1). Against (s + 1/2)^2 - s^2 =
         // s + 1/4: rem < s is below a half, rem > s above; at rem = s it is f against 1/4.
@@ -180,8 +180,8 @@ internal static class D128RSqrt
             // N mod c = N - R c, below c < 2^117; 4 (N mod c) against c.
             Span<ulong> rc = stackalloc ulong[6];
             mul_u64Array(rc, r, 4, c, 2);
-            ulong left0 = sub64(n[0], rc[0], 0, out b);
-            ulong left1 = sub64(n[1], rc[1], b, out _);
+            ulong left0 = sub64(out b, n[0], rc[0], 0);
+            ulong left1 = sub64(out _, n[1], rc[1], b);
             UInt128 four = new UInt128(left1, left0) << 2, cc = new UInt128(c[1], c[0]);
             residue = (four < cc) ? Residue.RESIDUE_LT_HALF : ((cc < four) ? Residue.RESIDUE_GT_HALF : Residue.RESIDUE_HALF);
         }

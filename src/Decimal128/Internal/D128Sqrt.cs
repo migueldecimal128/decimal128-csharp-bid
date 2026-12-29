@@ -119,10 +119,10 @@ internal static class D128Sqrt
     private static bool isMultipleOfPow10_4(U256 s)
     {
         ulong rem = 0;
-        udiv128_pow10(rem, (ulong)s.dw3, 4, out rem);
-        udiv128_pow10(rem, (ulong)s.dw2, 4, out rem);
-        udiv128_pow10(rem, (ulong)s.dw1, 4, out rem);
-        udiv128_pow10(rem, (ulong)s.dw0, 4, out rem);
+        udiv128_pow10(out rem, rem, (ulong)s.dw3, 4);
+        udiv128_pow10(out rem, rem, (ulong)s.dw2, 4);
+        udiv128_pow10(out rem, rem, (ulong)s.dw1, 4);
+        udiv128_pow10(out rem, rem, (ulong)s.dw0, 4);
         return rem == 0;
     }
 }

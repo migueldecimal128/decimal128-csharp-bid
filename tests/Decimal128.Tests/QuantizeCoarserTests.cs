@@ -45,7 +45,7 @@ public class QuantizeCoarserTests
         {
             return;
         }
-        divPow10Recip_128(lo(c), hi(c), k, out ulong q0, out ulong q1, out ulong r0, out ulong r1);
+        divPow10Recip_128(out ulong q0, out ulong q1, out ulong r0, out ulong r1, lo(c), hi(c), k);
         BigInteger wq = BigInteger.DivRem(c, p, out BigInteger wr);
         BigInteger gq = u128Big(q0, q1), gr = u128Big(r0, r1);
         if (gq != wq || gr != wr)

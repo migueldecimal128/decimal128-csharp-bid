@@ -103,14 +103,14 @@ internal static class D128ArithDiv
         if (xhi == 0)
         {
             int tb = System.Numerics.BitOperations.TrailingZeroCount(b);
-            int fb = factorsOf5_64(b >> tb, out ulong g);
+            int fb = factorsOf5_64(out ulong g, b >> tb);
             if (a % g == 0)
             {
                 int fa = factorsOf5UpTo_128(a, 0, fb);
                 int j = Math.Max(Math.Max(tb - System.Numerics.BitOperations.TrailingZeroCount(a), fb - fa), 0);
                 if (j <= 19)
                 {
-                    ulong hi = mul64(a, p10lo(j), out ulong lo);
+                    ulong hi = mul64(out ulong lo, a, p10lo(j));
                     if (hi == 0)
                     {
                         int e = exp - j;
@@ -134,10 +134,10 @@ internal static class D128ArithDiv
             // difference in digits, the other by 10^0.
             int e = db - digitLen_u64(a);
             int ea = Math.Max(e, 0), eb = Math.Max(-e, 0);
-            ulong ah = mul64(a, p10lo(ea), out ulong al);
-            ulong bh = mul64(b, p10lo(eb), out ulong bl);
-            sub64(al, bl, 0, out ulong lt);
-            sub64(ah, bh, lt, out lt);
+            ulong ah = mul64(out ulong al, a, p10lo(ea));
+            ulong bh = mul64(out ulong bl, b, p10lo(eb));
+            sub64(out ulong lt, al, bl, 0);
+            sub64(out lt, ah, bh, lt);
             k = 33 + e + (int)lt;
             ulong m = a;
             int p = k;
@@ -148,9 +148,9 @@ internal static class D128ArithDiv
                 m = a * p10lo(k - 38);
                 p = 38;
             }
-            ulong h0 = mul64(m, p10lo(p), out n0);
-            n2 = mul64(m, p10hi(p), out ulong l1);
-            n1 = add64(h0, l1, 0, out ulong c);
+            ulong h0 = mul64(out n0, m, p10lo(p));
+            n2 = mul64(out ulong l1, m, p10hi(p));
+            n1 = add64(out ulong c, h0, l1, 0);
             n2 += c;
         }
         else
@@ -158,23 +158,23 @@ internal static class D128ArithDiv
             // Two-word dividend: it is the longer by e >= 0 digits, and the divisor scaled
             // by 10^e still fits two words.
             int e = digitLen_int_128((long)a, (long)xhi) - db;
-            ulong bh = mul64(b, p10lo(e), out ulong bl);
+            ulong bh = mul64(out ulong bl, b, p10lo(e));
             bh += b * p10hi(e);
-            sub64(a, bl, 0, out ulong lt);
-            sub64(xhi, bh, lt, out lt);
+            sub64(out ulong lt, a, bl, 0);
+            sub64(out lt, xhi, bh, lt);
             k = 33 - e + (int)lt;
             ulong t0 = p10lo(k), t1 = p10hi(k);
-            ulong h00 = mul64(a, t0, out ulong l00);
-            ulong h01 = mul64(a, t1, out ulong l01);
-            ulong h10 = mul64(xhi, t0, out ulong l10);
+            ulong h00 = mul64(out ulong l00, a, t0);
+            ulong h01 = mul64(out ulong l01, a, t1);
+            ulong h10 = mul64(out ulong l10, xhi, t0);
             n0 = l00;
-            n1 = add64(h00, l01, 0, out ulong c1);
-            n1 = add64(n1, l10, 0, out ulong c2);
+            n1 = add64(out ulong c1, h00, l01, 0);
+            n1 = add64(out ulong c2, n1, l10, 0);
             n2 = h01 + h10 + xhi * t1 + c1 + c2;
         }
         ulong half = b >> 1;
-        n0 = add64(n0, half, 0, out ulong cc);
-        n1 = add64(n1, 0, cc, out cc);
+        n0 = add64(out ulong cc, n0, half, 0);
+        n1 = add64(out cc, n1, 0, cc);
         n2 += cc;
 
         // The quotient is below 2^113, so n2 < b: each step's quotient is one word.
@@ -215,14 +215,14 @@ internal static class D128ArithDiv
             // power for which b divides x * 10^j (see the one-word test above): one exact
             // division by 10^(k - j).
             int tb = System.Numerics.BitOperations.TrailingZeroCount(b);
-            int fb = factorsOf5_64(b >> tb, out _);
+            int fb = factorsOf5_64(out _, b >> tb);
             int tx = System.Numerics.BitOperations.TrailingZeroCount(a);
             if (a == 0)
             {
                 tx = 64 + System.Numerics.BitOperations.TrailingZeroCount(xhi);
             }
             int j = Math.Max(Math.Max(tb - tx, fb - factorsOf5UpTo_128(a, xhi, fb)), 0);
-            q0 = divExactPow10_128(q0, q1, k - j, out q1);
+            q0 = divExactPow10_128(out q1, q0, q1, k - j);
             e2 = exp - j;
         }
         else if (rem == 0 && (b & 1) == 0)
@@ -265,12 +265,12 @@ internal static class D128ArithDiv
         // coefficient is scaled by the difference, the other by 10^0.
         int e = dy - dx;
         int ex = Math.Max(e, 0), ey = Math.Max(-e, 0);
-        ulong xh = mul64(a, p10lo(ex), out ulong xl);
+        ulong xh = mul64(out ulong xl, a, p10lo(ex));
         xh += a * p10hi(ex) + xhi * p10lo(ex);
-        ulong yh = mul64(b, p10lo(ey), out ulong yl);
+        ulong yh = mul64(out ulong yl, b, p10lo(ey));
         yh += b * p10hi(ey) + yhi * p10lo(ey);
-        sub64(xl, yl, 0, out ulong lt);
-        sub64(xh, yh, lt, out lt);
+        sub64(out ulong lt, xl, yl, 0);
+        sub64(out lt, xh, yh, lt);
         int k = 33 + e + (int)lt;
 
         // n = x * 10^k, four words. Past the last 128-bit power, x takes the excess first: it
@@ -279,26 +279,26 @@ internal static class D128ArithDiv
         int kt = k;
         if (k > 38)
         {
-            mh = mul64(a, p10lo(k - 38), out ml);
+            mh = mul64(out ml, a, p10lo(k - 38));
             mh += a * p10hi(k - 38) + xhi * p10lo(k - 38);
             kt = 38;
         }
         ulong t0 = p10lo(kt), t1 = p10hi(kt);
-        ulong h00 = mul64(ml, t0, out ulong n0);
-        ulong h01 = mul64(ml, t1, out ulong l01);
-        ulong h10 = mul64(mh, t0, out ulong l10);
-        ulong h11 = mul64(mh, t1, out ulong l11);
-        ulong n1 = add64(h00, l01, 0, out ulong c1);
-        n1 = add64(n1, l10, 0, out ulong c2);
-        ulong n2 = add64(h01, h10, c1, out c1);
-        n2 = add64(n2, l11, c2, out c2);
+        ulong h00 = mul64(out ulong n0, ml, t0);
+        ulong h01 = mul64(out ulong l01, ml, t1);
+        ulong h10 = mul64(out ulong l10, mh, t0);
+        ulong h11 = mul64(out ulong l11, mh, t1);
+        ulong n1 = add64(out ulong c1, h00, l01, 0);
+        n1 = add64(out ulong c2, n1, l10, 0);
+        ulong n2 = add64(out c1, h01, h10, c1);
+        n2 = add64(out c2, n2, l11, c2);
         ulong n3 = h11 + c1 + c2;
 
         // Biased by half the divisor.
         ulong hl = (b >> 1) | (yhi << 63), hh = yhi >> 1;
-        n0 = add64(n0, hl, 0, out ulong c);
-        n1 = add64(n1, hh, c, out c);
-        n2 = add64(n2, 0, c, out c);
+        n0 = add64(out ulong c, n0, hl, 0);
+        n1 = add64(out c, n1, hh, c);
+        n2 = add64(out c, n2, 0, c);
         n3 += c;
 
         // Normalized: the divisor's top bit set (s >= 15, since yhi < 2^49), the dividend
@@ -341,7 +341,7 @@ internal static class D128ArithDiv
             }
             int fy = factorsOf5UpTo_128(yol, yoh, 64);
             int j = Math.Max(Math.Max(ty - tx, fy - factorsOf5UpTo_128(a, xhi, fy)), 0);
-            q0 = divExactPow10_128(q0, q1, k - j, out q1);
+            q0 = divExactPow10_128(out q1, q0, q1, k - j);
             e2 = exp - j;
         }
         else if ((remLo | remHi) == 0 && (b & 1) == 0)
@@ -362,7 +362,7 @@ internal static class D128ArithDiv
     private static int digitLen_u64(ulong c)
     {
         int t = (bitLen_u64(c) * 1233) >> 12;
-        sub64(c, p10lo(t), 0, out ulong b);
+        sub64(out ulong b, c, p10lo(t), 0);
         return t + 1 - (int)b;
     }
 
@@ -370,7 +370,7 @@ internal static class D128ArithDiv
     // rest. n is a multiple of 5 exactly when n times the inverse of 5 modulo 2^64 is at
     // most floor((2^64 - 1) / 5), and that product is then n / 5.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int factorsOf5_64(ulong n, out ulong rest)
+    private static int factorsOf5_64(out ulong rest, ulong n)
     {
         int c = 0;
         while (true)
@@ -395,7 +395,7 @@ internal static class D128ArithDiv
         while (c < limit)
         {
             // m = (hi:lo) * (2^128 inverse of 5), modulo 2^128.
-            ulong mh = mul64(lo, 0xCCCC_CCCC_CCCC_CCCDUL, out ulong ml);
+            ulong mh = mul64(out ulong ml, lo, 0xCCCC_CCCC_CCCC_CCCDUL);
             mh += lo * 0xCCCC_CCCC_CCCC_CCCCUL + hi * 0xCCCC_CCCC_CCCC_CCCDUL;
             if (mh > 0x3333_3333_3333_3333UL || (mh == 0x3333_3333_3333_3333UL && ml > 0x3333_3333_3333_3333UL))
             {
@@ -412,13 +412,13 @@ internal static class D128ArithDiv
     // [0, 34]: the low word, the high in qhi. The factor 2^s is a shift, and the factor
     // 5^s a multiply by its inverse modulo 2^128 (inv5pow_128, in PrimitiveTables).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong divExactPow10_128(ulong lo, ulong hi, int s, out ulong qhi)
+    private static ulong divExactPow10_128(out ulong qhi, ulong lo, ulong hi, int s)
     {
         lo = shr64(lo, s) | shl64(hi, 64 - s);
         hi = shr64(hi, s);
         ulong i0 = inv5pow_128((s << 1) & 127);
         ulong i1 = inv5pow_128(((s << 1) | 1) & 127);
-        qhi = mul64(lo, i0, out ulong ql);
+        qhi = mul64(out ulong ql, lo, i0);
         qhi += lo * i1 + hi * i0;
         return ql;
     }

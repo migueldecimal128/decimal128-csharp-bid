@@ -275,7 +275,7 @@ internal static class D128LogP1ExpM1
     // ln(1 + x) / ln(base) for a finite non-zero x > -1.
     private static d128 logP1FNZ(d128 x, int b, Round rounding, context? ctxnull)
     {
-        if (fixedPointLogOnePlus(x, b, rounding, ctxnull, out d128 r))
+        if (fixedPointLogOnePlus(out d128 r, x, b, rounding, ctxnull))
         {
             return r;
         }
@@ -291,7 +291,7 @@ internal static class D128LogP1ExpM1
         {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull);
         }
-        if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_E, rounding, ctxnull, out d128 r))
+        if (fixedPointExpMinusOne(out d128 r, x, FIXED_POINT_BASE_E, rounding, ctxnull))
         {
             return r;
         }
@@ -308,7 +308,7 @@ internal static class D128LogP1ExpM1
         {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 6200
         }
-        if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_10, rounding, ctxnull, out d128 r))
+        if (fixedPointExpMinusOne(out d128 r, x, FIXED_POINT_BASE_10, rounding, ctxnull))
         {
             return r;
         }
@@ -324,7 +324,7 @@ internal static class D128LogP1ExpM1
         {
             return finalizeOverflow_ctxnull(false, rounding, ctxnull); // x > 21000: 2^x > 10^6321
         }
-        if (fixedPointExpMinusOne(x, FIXED_POINT_BASE_2, rounding, ctxnull, out d128 r))
+        if (fixedPointExpMinusOne(out d128 r, x, FIXED_POINT_BASE_2, rounding, ctxnull))
         {
             return r;
         }

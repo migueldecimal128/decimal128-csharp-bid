@@ -179,7 +179,7 @@ internal static class D128ToIntegral
     {
         // The direct path inline (each wrapper passes a constant direction, so its
         // rounding switch folds), the rest out of line (decimal128-c dc8b876).
-        if (roundToIntegralDirect(x, rounding, ctxnull, suppressInexact, out d128 z))
+        if (roundToIntegralDirect(out d128 z, x, rounding, ctxnull, suppressInexact))
         {
             return z;
         }
@@ -207,7 +207,7 @@ internal static class D128ToIntegral
     // finite x is returned unchanged. Returns false for Round05Up and every x that is not
     // canonical finite, which the general body takes.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool roundToIntegralDirect(d128 x, Round rounding, context? ctxnull, bool suppressInexact, out d128 z)
+    private static bool roundToIntegralDirect(out d128 z, d128 x, Round rounding, context? ctxnull, bool suppressInexact)
     {
         z = x;
         if (!d128_isFiniteCanonical(x))
@@ -246,23 +246,23 @@ internal static class D128ToIntegral
                 // 2^128) is the quotient or one less (c < 2^113, so c * (2^128 / 10^k - m)
                 // < 2^128): one correction.
                 ulong m = RTI_RECIP10_WIDE[(k - 20) & 15];
-                ulong h00 = mul64(c0, m, out ulong l00);
-                ulong h10 = mul64(c1, m, out ulong l10);
-                add64(l10, h00, 0, out ulong carry);
+                ulong h00 = mul64(out ulong l00, c0, m);
+                ulong h10 = mul64(out ulong l10, c1, m);
+                add64(out ulong carry, l10, h00, 0);
                 q0 = h10 + carry;
-                ulong ph = mul64(q0, d0, out ulong pl) + q0 * d1;
-                r0 = sub64(c0, pl, 0, out ulong b);
-                r1 = sub64(c1, ph, b, out _);
-                sub64(r0, d0, 0, out ulong lt);
-                sub64(r1, d1, lt, out lt);
+                ulong ph = mul64(out ulong pl, q0, d0) + q0 * d1;
+                r0 = sub64(out ulong b, c0, pl, 0);
+                r1 = sub64(out _, c1, ph, b);
+                sub64(out ulong lt, r0, d0, 0);
+                sub64(out lt, r1, d1, lt);
                 ulong ge = lt ^ 1; // 1 when the remainder reaches 10^k
                 q0 += ge;
-                r0 = sub64(r0, d0 & (0 - ge), 0, out b);
-                r1 = sub64(r1, d1 & (0 - ge), b, out _);
+                r0 = sub64(out b, r0, d0 & (0 - ge), 0);
+                r1 = sub64(out _, r1, d1 & (0 - ge), b);
             }
             else
             {
-                divRemPow10_recip128(c0, c1, k, out q0, out q1, out r0, out r1);
+                divRemPow10_recip128(out q0, out q1, out r0, out r1, c0, c1, k);
             }
             ulong h0 = (d0 >> 1) | (d1 << 63), h1 = d1 >> 1;
             above = (r1 > h1) || (r1 == h1 && r0 > h0);

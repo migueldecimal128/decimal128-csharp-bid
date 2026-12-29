@@ -51,7 +51,7 @@ internal static class FixedPointExpLog
     /// <summary>a * b + x + y, which never exceeds 128 bits, as its high word, and its low
     /// word in low.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static ulong mulAdd_128_64x64(ulong a, ulong b, ulong x, ulong y, out ulong low)
+    private static ulong mulAdd_128_64x64(out ulong low, ulong a, ulong b, ulong x, ulong y)
     {
         ulong hi = Math.BigMul(a, b, out ulong lo);
         lo += x;
@@ -86,11 +86,11 @@ internal static class FixedPointExpLog
 
     /// <summary>a + b, and the carry out.</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static Fixed192 add_fixed192(Fixed192 a, Fixed192 b, out ulong carry)
+    internal static Fixed192 add_fixed192(out ulong carry, Fixed192 a, Fixed192 b)
     {
-        ulong s0 = add64(a.w0, b.w0, 0, out ulong c);
-        ulong s1 = add64(a.w1, b.w1, c, out c);
-        ulong s2 = add64(a.w2, b.w2, c, out carry);
+        ulong s0 = add64(out ulong c, a.w0, b.w0, 0);
+        ulong s1 = add64(out c, a.w1, b.w1, c);
+        ulong s2 = add64(out carry, a.w2, b.w2, c);
         return new Fixed192(s0, s1, s2);
     }
 
@@ -98,9 +98,9 @@ internal static class FixedPointExpLog
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Fixed192 sub_fixed192(Fixed192 a, Fixed192 b)
     {
-        ulong d0 = sub64(a.w0, b.w0, 0, out ulong c);
-        ulong d1 = sub64(a.w1, b.w1, c, out c);
-        ulong d2 = sub64(a.w2, b.w2, c, out _);
+        ulong d0 = sub64(out ulong c, a.w0, b.w0, 0);
+        ulong d1 = sub64(out c, a.w1, b.w1, c);
+        ulong d2 = sub64(out _, a.w2, b.w2, c);
         return new Fixed192(d0, d1, d2);
     }
 
@@ -109,26 +109,26 @@ internal static class FixedPointExpLog
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     internal static Fixed192 mul_fixed192(Fixed192 a, Fixed192 b)
     {
-        ulong t0hi = mul64(a.w0, b.w0, out _);
-        ulong th = mulAdd_128_64x64(a.w0, b.w1, t0hi, 0, out ulong tl);
+        ulong t0hi = mul64(out _, a.w0, b.w0);
+        ulong th = mulAdd_128_64x64(out ulong tl, a.w0, b.w1, t0hi, 0);
         ulong r1 = tl;
-        th = mulAdd_128_64x64(a.w0, b.w2, th, 0, out tl);
+        th = mulAdd_128_64x64(out tl, a.w0, b.w2, th, 0);
         ulong r2 = tl;
         ulong r3 = th;
-        th = mulAdd_128_64x64(a.w1, b.w0, r1, 0, out _);
+        th = mulAdd_128_64x64(out _, a.w1, b.w0, r1, 0);
         ulong c = th;
-        th = mulAdd_128_64x64(a.w1, b.w1, r2, c, out tl);
+        th = mulAdd_128_64x64(out tl, a.w1, b.w1, r2, c);
         r2 = tl;
         c = th;
-        th = mulAdd_128_64x64(a.w1, b.w2, r3, c, out tl);
+        th = mulAdd_128_64x64(out tl, a.w1, b.w2, r3, c);
         r3 = tl;
         ulong r4 = th;
-        th = mulAdd_128_64x64(a.w2, b.w0, r2, 0, out _);
+        th = mulAdd_128_64x64(out _, a.w2, b.w0, r2, 0);
         c = th;
-        th = mulAdd_128_64x64(a.w2, b.w1, r3, c, out tl);
+        th = mulAdd_128_64x64(out tl, a.w2, b.w1, r3, c);
         r3 = tl;
         c = th;
-        th = mulAdd_128_64x64(a.w2, b.w2, r4, c, out tl);
+        th = mulAdd_128_64x64(out tl, a.w2, b.w2, r4, c);
         return new Fixed192(r3, tl, th);
     }
 
@@ -137,16 +137,16 @@ internal static class FixedPointExpLog
     internal static Fixed192 sqr_fixed192(Fixed192 a)
     {
         // The products of two different words, doubled, and the squares of the words.
-        ulong th = mul64(a.w0, a.w1, out ulong c1);
-        th = mulAdd_128_64x64(a.w0, a.w2, th, 0, out ulong c2);
-        ulong c4 = mulAdd_128_64x64(a.w1, a.w2, th, 0, out ulong c3);
-        ulong s0h = mul64(a.w0, a.w0, out _);
-        ulong s1h = mul64(a.w1, a.w1, out ulong s1l);
-        ulong s2h = mul64(a.w2, a.w2, out ulong s2l);
-        add64(c1 << 1, s0h, 0, out ulong c);
-        add64((c2 << 1) | (c1 >> 63), s1l, c, out c);
-        ulong r0 = add64((c3 << 1) | (c2 >> 63), s1h, c, out c);
-        ulong r1 = add64((c4 << 1) | (c3 >> 63), s2l, c, out c);
+        ulong th = mul64(out ulong c1, a.w0, a.w1);
+        th = mulAdd_128_64x64(out ulong c2, a.w0, a.w2, th, 0);
+        ulong c4 = mulAdd_128_64x64(out ulong c3, a.w1, a.w2, th, 0);
+        ulong s0h = mul64(out _, a.w0, a.w0);
+        ulong s1h = mul64(out ulong s1l, a.w1, a.w1);
+        ulong s2h = mul64(out ulong s2l, a.w2, a.w2);
+        add64(out ulong c, c1 << 1, s0h, 0);
+        add64(out c, (c2 << 1) | (c1 >> 63), s1l, c);
+        ulong r0 = add64(out c, (c3 << 1) | (c2 >> 63), s1h, c);
+        ulong r1 = add64(out c, (c4 << 1) | (c3 >> 63), s2l, c);
         return new Fixed192(r0, r1, s2h + (c4 >> 63) + c);
     }
 
@@ -155,14 +155,14 @@ internal static class FixedPointExpLog
     private static Fixed128 mul_fixed128(Fixed128 a, Fixed128 b)
     {
         ulong a0 = (ulong)a, a1 = (ulong)(a >> 64), b0 = (ulong)b, b1 = (ulong)(b >> 64);
-        ulong p00h = mul64(a0, b0, out _);
-        ulong p01h = mul64(a0, b1, out ulong p01l);
-        ulong p10h = mul64(a1, b0, out ulong p10l);
-        ulong p11h = mul64(a1, b1, out ulong p11l);
-        ulong w1 = add64(p00h, p01l, 0, out ulong c1);
-        add64(w1, p10l, 0, out ulong c1b);
-        ulong w2 = add64(p11l, p01h, c1, out ulong c2);
-        ulong w2b = add64(w2, p10h, c1b, out ulong c2b);
+        ulong p00h = mul64(out _, a0, b0);
+        ulong p01h = mul64(out ulong p01l, a0, b1);
+        ulong p10h = mul64(out ulong p10l, a1, b0);
+        ulong p11h = mul64(out ulong p11l, a1, b1);
+        ulong w1 = add64(out ulong c1, p00h, p01l, 0);
+        add64(out ulong c1b, w1, p10l, 0);
+        ulong w2 = add64(out ulong c2, p11l, p01h, c1);
+        ulong w2b = add64(out ulong c2b, w2, p10h, c1b);
         return pack_128_64x64(p11h + c2 + c2b, w2b);
     }
 
@@ -176,7 +176,7 @@ internal static class FixedPointExpLog
             ulong ai = a[i];
             for (int j = 0; j < nb; j++)
             {
-                c = mulAdd_128_64x64(ai, b[j], r[i + j], c, out ulong l);
+                c = mulAdd_128_64x64(out ulong l, ai, b[j], r[i + j], c);
                 r[i + j] = l;
             }
             r[i + nb] = c;
@@ -195,7 +195,7 @@ internal static class FixedPointExpLog
             ulong ai = a[i];
             for (int j = i + 1; j < n; j++)
             {
-                c = mulAdd_128_64x64(ai, a[j], r[i + j], c, out ulong l);
+                c = mulAdd_128_64x64(out ulong l, ai, a[j], r[i + j], c);
                 r[i + j] = l;
             }
             r[i + n] = c;
@@ -209,9 +209,9 @@ internal static class FixedPointExpLog
         }
         for (int i = 0; i < n; i++)
         {
-            ulong sh = mul64(a[i], a[i], out ulong sl);
-            r[2 * i] = add64(r[2 * i], sl, cy, out cy);
-            r[2 * i + 1] = add64(r[2 * i + 1], sh, cy, out cy);
+            ulong sh = mul64(out ulong sl, a[i], a[i]);
+            r[2 * i] = add64(out cy, r[2 * i], sl, cy);
+            r[2 * i + 1] = add64(out cy, r[2 * i + 1], sh, cy);
         }
     }
 
@@ -233,7 +233,7 @@ internal static class FixedPointExpLog
         ulong b = 0;
         for (int i = 0; i < n; i++)
         {
-            a[i] = sub64(0, a[i], b, out b);
+            a[i] = sub64(out b, 0, a[i], b);
         }
     }
 
@@ -243,8 +243,8 @@ internal static class FixedPointExpLog
     {
         int j = (15 - q) >> 4;
         ulong m = p10lo(16 * j + q);
-        ulong t0hi = mul64((ulong)c, m, out ulong t0lo);
-        ulong th = mulAdd_128_64x64((ulong)(c >> 64), m, t0hi, 0, out ulong tl);
+        ulong t0hi = mul64(out ulong t0lo, (ulong)c, m);
+        ulong th = mulAdd_128_64x64(out ulong tl, (ulong)(c >> 64), m, t0hi, 0);
         Span<ulong> cw = stackalloc ulong[3] { t0lo, tl, th };
         mul_u64Array(p, cw, 3, FIXED_P10.Slice(FIXED_P10_ROW_U64_COUNT * j, FIXED_P10_ROW_U64_COUNT), 4);
         return FIXED_P10_SHIFT[j];
@@ -273,9 +273,9 @@ internal static class FixedPointExpLog
     /// <summary>floor(a / 10^k), k from 0 to 19, with a mod 10^k in rem: reciprocal
     /// multiplies, no divide (the C's divPow10_q128r64_128).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static UInt128 divPow10_q128r64_128(UInt128 a, int k, out ulong rem)
+    internal static UInt128 divPow10_q128r64_128(out ulong rem, UInt128 a, int k)
     {
-        udiv128by64_pow10((ulong)(a >> 64), (ulong)a, k, out ulong quotientHi, out ulong quotientLo, out rem);
+        udiv128by64_pow10(out ulong quotientHi, out ulong quotientLo, out rem, (ulong)(a >> 64), (ulong)a, k);
         return pack_128_64x64(quotientHi, quotientLo);
     }
 
@@ -286,10 +286,10 @@ internal static class FixedPointExpLog
         UInt128 a = UInt128.MaxValue;
         if (m > 19)
         {
-            a = divPow10_q128r64_128(a, 19, out _);
+            a = divPow10_q128r64_128(out _, a, 19);
             m -= 19;
         }
-        return divPow10_q128r64_128(a, m, out _);
+        return divPow10_q128r64_128(out _, a, m);
     }
 
     /// <summary>log10(e), the C's 0.43429448190325182765: the same double.</summary>
@@ -299,7 +299,7 @@ internal static class FixedPointExpLog
     /// error is below 6 of the last, and it is 1 or a last bit less, to 10. False, never in
     /// practice, when r is not below ln 10 as computed. o's fraction words are
     /// overwritten.</summary>
-    internal static bool expCore(Span<ulong> o, bool neg, out Fixed192 y, out long kOut)
+    internal static bool expCore(out Fixed192 y, out long kOut, Span<ulong> o, bool neg)
     {
         y = default;
         kOut = 0;
@@ -327,7 +327,7 @@ internal static class FixedPointExpLog
         {
             for (int i = 0; i < 4; i++)
             {
-                r[i] = sub64(f[i], kl[i], b, out b);
+                r[i] = sub64(out b, f[i], kl[i], b);
             }
             whole -= ki + (long)b;
         }
@@ -335,7 +335,7 @@ internal static class FixedPointExpLog
         {
             for (int i = 0; i < 4; i++)
             {
-                r[i] = add64(f[i], kl[i], b, out b);
+                r[i] = add64(out b, f[i], kl[i], b);
             }
             whole += ki + (long)b;
         }
@@ -345,7 +345,7 @@ internal static class FixedPointExpLog
             b = 0;
             for (int i = 0; i < 4; i++)
             {
-                r[i] = add64(r[i], ln10[i], b, out b);
+                r[i] = add64(out b, r[i], ln10[i], b);
             }
             whole += 2 + (long)b;
         }
@@ -355,7 +355,7 @@ internal static class FixedPointExpLog
             b = 0;
             for (int i = 0; i < 4; i++)
             {
-                r[i] = sub64(r[i], ln10[i], b, out b);
+                r[i] = sub64(out b, r[i], ln10[i], b);
             }
             whole -= 2 + (long)b;
         }
@@ -378,16 +378,16 @@ internal static class FixedPointExpLog
         Fixed192 p = of128_fixed192(h);
         for (int n = 8; n >= 2; n--)
         {
-            p = add_fixed192(load_fixed192(FIXED_FACT, n), mul_fixed192(p, s), out _);
+            p = add_fixed192(out _, load_fixed192(FIXED_FACT, n), mul_fixed192(p, s));
         }
-        Fixed192 e = add_fixed192(s, mul_fixed192(sqr_fixed192(s), p), out _);
+        Fixed192 e = add_fixed192(out _, s, mul_fixed192(sqr_fixed192(s), p));
         // Last bits of error, all told: e below 2.7, m below 4.5 (2^-192); a below 1.9, and
         // y below 6 (2^-188). Times 10^33, that is below 2^-75 of a unit in the last place.
         Fixed192 m = load_fixed192(EXP_T3, i3);
-        m = add_fixed192(add_fixed192(m, e, out _), mul_fixed192(m, e), out _);
+        m = add_fixed192(out _, add_fixed192(out _, m, e), mul_fixed192(m, e));
         Fixed192 a = load_fixed192(EXP_T1, (int)i1);
-        a = add_fixed192(a, mul_fixed192(a, load_fixed192(EXP_T2, i2)), out _);
-        y = add_fixed192(a, mul_fixed192(a, m), out _);
+        a = add_fixed192(out _, a, mul_fixed192(a, load_fixed192(EXP_T2, i2)));
+        y = add_fixed192(out _, a, mul_fixed192(a, m));
         kOut = k;
         return true;
     }
@@ -396,13 +396,13 @@ internal static class FixedPointExpLog
     /// whether the fraction after z is above a half; the error is below 2^-window of a unit.
     /// With less1 the result must be at least 10^33 (x at least 77). False when that does
     /// not decide the rounding, or near the ends of the range.</summary>
-    internal static bool expFixed(Span<ulong> o, bool neg, long n, bool less1, int window, out UInt128 zOut,
-                                  out bool aboveHalf, out int e10Out)
+    internal static bool expFixed(out UInt128 zOut, out bool aboveHalf, out int e10Out, Span<ulong> o, bool neg, long n,
+                                  bool less1, int window)
     {
         zOut = 0;
         aboveHalf = false;
         e10Out = 0;
-        if (!expCore(o, neg, out Fixed192 y, out long k))
+        if (!expCore(out Fixed192 y, out long k, o, neg))
         {
             return false;
         }
@@ -458,9 +458,9 @@ internal static class FixedPointExpLog
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static void addFraction(Span<ulong> s, ulong f0, ulong f1, ulong f2)
     {
-        s[0] = add64(s[0], f0, 0, out ulong c);
-        s[1] = add64(s[1], f1, c, out c);
-        s[2] = add64(s[2], f2, c, out c);
+        s[0] = add64(out ulong c, s[0], f0, 0);
+        s[1] = add64(out c, s[1], f1, c);
+        s[2] = add64(out c, s[2], f2, c);
         s[3] += c;
     }
 
@@ -477,14 +477,14 @@ internal static class FixedPointExpLog
         {
             for (int i = 0; i < 4; i++)
             {
-                s[i] = add64(s[i], p[i + 1], b, out b);
+                s[i] = add64(out b, s[i], p[i + 1], b);
             }
         }
         else
         {
             for (int i = 0; i < 4; i++)
             {
-                s[i] = sub64(s[i], p[i + 1], b, out b);
+                s[i] = sub64(out b, s[i], p[i + 1], b);
             }
         }
     }
@@ -556,14 +556,14 @@ internal static class FixedPointExpLog
         for (int n = 12; n >= 2; n--)
         {
             Fixed192 t1 = mul_fixed192(h, f);
-            h = neg ? add_fixed192(load_fixed192(FIXED_INV, n), t1, out _) : sub_fixed192(load_fixed192(FIXED_INV, n), t1);
+            h = neg ? add_fixed192(out _, load_fixed192(FIXED_INV, n), t1) : sub_fixed192(load_fixed192(FIXED_INV, n), t1);
         }
         Fixed192 t = mul_fixed192(z, mul_fixed192(f, h));
         ulong carry = 0;
         Fixed192 y;
         if (neg)
         {
-            y = add_fixed192(z, t, out carry);
+            y = add_fixed192(out carry, z, t);
         }
         else
         {

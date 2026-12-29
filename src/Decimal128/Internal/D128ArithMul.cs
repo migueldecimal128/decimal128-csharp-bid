@@ -103,7 +103,7 @@ internal static class D128ArithMul
         // with no separate classification term. Out-of-window quanta route slow by
         // design.
         long xh = x.bidHi64, yh = y.bidHi64;
-        ulong prodHi = mul64((ulong)x.bidLo64, (ulong)y.bidLo64, out ulong prodLo);
+        ulong prodHi = mul64(out ulong prodLo, (ulong)x.bidLo64, (ulong)y.bidLo64);
         long windowOr = d128_qExpWindowOffset(ushr_64_64(xh, 49)) | d128_qExpWindowOffset(ushr_64_64(yh, 49));
         if ((((ulong)(xh | yh) << 15) | (prodHi >> 48) | ((ulong)windowOr >> 12)) == 0)
         {
@@ -140,14 +140,14 @@ internal static class D128ArithMul
         // The product, four words.
         ulong x0 = (ulong)x.bidLo64, x1 = (ulong)(xh & TTE_HI49);
         ulong y0 = (ulong)y.bidLo64, y1 = (ulong)(yh & TTE_HI49);
-        ulong g00 = mul64(x0, y0, out ulong p0);
-        ulong g01 = mul64(x0, y1, out ulong f01);
-        ulong g10 = mul64(x1, y0, out ulong f10);
-        ulong g11 = mul64(x1, y1, out ulong f11);
-        ulong p1 = add64(g00, f01, 0, out ulong k1);
-        p1 = add64(p1, f10, 0, out ulong k2);
-        ulong p2 = add64(g01, g10, k1, out k1);
-        p2 = add64(p2, f11, k2, out k2);
+        ulong g00 = mul64(out ulong p0, x0, y0);
+        ulong g01 = mul64(out ulong f01, x0, y1);
+        ulong g10 = mul64(out ulong f10, x1, y0);
+        ulong g11 = mul64(out ulong f11, x1, y1);
+        ulong p1 = add64(out ulong k1, g00, f01, 0);
+        p1 = add64(out ulong k2, p1, f10, 0);
+        ulong p2 = add64(out k1, g01, g10, k1);
+        p2 = add64(out k2, p2, f11, k2);
         ulong p3 = g11 + k1 + k2;
 
         // The digits of p, by the bit length and a borrow compare.
@@ -169,9 +169,9 @@ internal static class D128ArithMul
 
         // Biased by half of d = 10^j.
         ulong d0 = p10lo(j), d1 = p10hi(j);
-        p0 = add64(p0, (d0 >> 1) | (d1 << 63), 0, out ulong c);
-        p1 = add64(p1, d1 >> 1, c, out c);
-        p2 = add64(p2, 0, c, out c);
+        p0 = add64(out ulong c, p0, (d0 >> 1) | (d1 << 63), 0);
+        p1 = add64(out c, p1, d1 >> 1, c);
+        p2 = add64(out c, p2, 0, c);
         p3 += c;
 
         // a = floor(p / 2^s), below 2^127.
@@ -186,28 +186,28 @@ internal static class D128ArithMul
         // qe = floor(a * m / 2^128).
         ulong m0 = recip10_128_m((j << 1) & 127);
         ulong m1 = recip10_128_m(((j << 1) | 1) & 127);
-        ulong h00 = mul64(a0, m0, out _);
-        ulong h01 = mul64(a0, m1, out ulong l01);
-        ulong h10 = mul64(a1, m0, out ulong l10);
-        ulong h11 = mul64(a1, m1, out ulong l11);
-        ulong mid = add64(h00, l01, 0, out ulong c1);
-        add64(mid, l10, 0, out ulong c2);
-        ulong q0 = add64(h01, h10, c1, out c1);
-        q0 = add64(q0, l11, c2, out c2);
+        ulong h00 = mul64(out _, a0, m0);
+        ulong h01 = mul64(out ulong l01, a0, m1);
+        ulong h10 = mul64(out ulong l10, a1, m0);
+        ulong h11 = mul64(out ulong l11, a1, m1);
+        ulong mid = add64(out ulong c1, h00, l01, 0);
+        add64(out ulong c2, mid, l10, 0);
+        ulong q0 = add64(out c1, h01, h10, c1);
+        q0 = add64(out c2, q0, l11, c2);
         ulong q1 = h11 + c1 + c2;
 
         // r = p - qe * d, exact in 128 bits; one correction when r >= d.
-        ulong rh = mul64(q0, d0, out ulong rl);
+        ulong rh = mul64(out ulong rl, q0, d0);
         rh += q0 * d1 + q1 * d0;
-        rl = sub64(p0, rl, 0, out c);
-        rh = sub64(p1, rh, c, out _);
-        sub64(rl, d0, 0, out ulong lt);
-        sub64(rh, d1, lt, out lt);
+        rl = sub64(out c, p0, rl, 0);
+        rh = sub64(out _, p1, rh, c);
+        sub64(out ulong lt, rl, d0, 0);
+        sub64(out lt, rh, d1, lt);
         ulong ge = lt ^ 1; // 1 when r >= d
-        q0 = add64(q0, ge, 0, out c);
+        q0 = add64(out c, q0, ge, 0);
         q1 += c;
-        rl = sub64(rl, d0 & (0 - ge), 0, out c);
-        rh = sub64(rh, d1 & (0 - ge), c, out _);
+        rl = sub64(out c, rl, d0 & (0 - ge), 0);
+        rh = sub64(out _, rh, d1 & (0 - ge), c);
         if ((rl | rh) == 0)
         {
             q0 &= ~1UL; // a tie: the even neighbour

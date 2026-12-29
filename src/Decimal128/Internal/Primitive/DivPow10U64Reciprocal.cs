@@ -79,7 +79,7 @@ internal static class DivPow10U64Reciprocal
     /// <summary>(hi:lo) / 10^k with the remainder in rem, for k in [0, 19] and hi &lt; 10^k
     /// (the C's udiv128_pow10).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static ulong udiv128_pow10(ulong hi, ulong lo, int k, out ulong rem)
+    internal static ulong udiv128_pow10(out ulong rem, ulong hi, ulong lo, int k)
     {
         int s = POW10_U64_SHIFT[k & 31];
         ulong d = POW10_U64_DIVISOR[k & 31];
@@ -106,9 +106,9 @@ internal static class DivPow10U64Reciprocal
     /// <summary>(hi:lo) / 10^k with the remainder in rem, for k in [0, 19]: the quotient's two
     /// words (the C's udiv128by64_pow10).</summary>
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    internal static void udiv128by64_pow10(ulong hi, ulong lo, int k, out ulong qhi, out ulong qlo, out ulong rem)
+    internal static void udiv128by64_pow10(out ulong qhi, out ulong qlo, out ulong rem, ulong hi, ulong lo, int k)
     {
-        qhi = udiv128_pow10(0, hi, k, out ulong r);
-        qlo = udiv128_pow10(r, lo, k, out rem);
+        qhi = udiv128_pow10(out ulong r, 0, hi, k);
+        qlo = udiv128_pow10(out rem, r, lo, k);
     }
 }

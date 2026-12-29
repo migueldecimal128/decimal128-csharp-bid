@@ -151,7 +151,7 @@ internal static class D128Log
     // path finds.
     private static d128 logImplFNZ(d128 x, int logBase, Round rounding, context? ctxnull)
     {
-        if (fixedPointLog(x, logBase, rounding, ctxnull, out d128 r))
+        if (fixedPointLog(out d128 r, x, logBase, rounding, ctxnull))
         {
             return r;
         }

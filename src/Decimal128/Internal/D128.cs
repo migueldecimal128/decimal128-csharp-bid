@@ -327,8 +327,8 @@ internal readonly struct d128
     {
         ulong h = (ulong)x.bidHi64;
         ulong c1 = h & ((1UL << 49) - 1UL);
-        FinalizeTte.sub64((ulong)x.bidLo64, (ulong)pow10_128_dw0(34), 0, out ulong b);
-        FinalizeTte.sub64(c1, (ulong)pow10_128_dw1(34), b, out ulong below);
+        FinalizeTte.sub64(out ulong b, (ulong)x.bidLo64, (ulong)pow10_128_dw0(34), 0);
+        FinalizeTte.sub64(out ulong below, c1, (ulong)pow10_128_dw1(34), b);
         return ~((h & (h << 1)) >> 62) & below;
     }
 

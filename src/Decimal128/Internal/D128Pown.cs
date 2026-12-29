@@ -152,8 +152,8 @@ internal static class D128Pown
     /// squaring and multiplying, and returns its word count; inSecond tells which buffer.
     /// The caller has checked that the power fits in EXACT_POWER_MAX_BITS; the two buffers
     /// take turns as the product.</summary>
-    private static int exactCoefficientPower(Span<ulong> first, Span<ulong> second, ReadOnlySpan<ulong> coefficient,
-                                             ulong count, out bool inSecond)
+    private static int exactCoefficientPower(out bool inSecond, Span<ulong> first, Span<ulong> second,
+                                             ReadOnlySpan<ulong> coefficient, ulong count)
     {
         Span<ulong> current = first, next = second;
         coefficient.CopyTo(current);
@@ -191,7 +191,7 @@ internal static class D128Pown
     /// result is the one Go gives. It returns false, and leaves the work to the
     /// multiple-precision path, when the power would not fit in EXACT_POWER_MAX_BITS or when
     /// the result is exact (whose exponent then follows the preferred one).</summary>
-    private static bool pownByExactPower(d128 x, int n, Round rounding, context? ctxnull, out d128 result)
+    private static bool pownByExactPower(out d128 result, d128 x, int n, Round rounding, context? ctxnull)
     {
         result = default;
         UInt128 c = d128_u128(x).Value;
@@ -200,7 +200,7 @@ internal static class D128Pown
         // digits is never exact.
         for (;;)
         {
-            udiv128by64_pow10((ulong)(c >> 64), (ulong)c, 1, out ulong high, out ulong low, out ulong remainder);
+            udiv128by64_pow10(out ulong high, out ulong low, out ulong remainder, (ulong)(c >> 64), (ulong)c, 1);
             if (remainder != 0)
             {
                 break;
@@ -228,8 +228,8 @@ internal static class D128Pown
         Span<ulong> kept = exactPathU64Count.Slice(2 * POWER_BUFFER_U64_COUNT, KEPT_U64_COUNT);
         Span<ulong> ten = exactPathU64Count.Slice(2 * POWER_BUFFER_U64_COUNT + KEPT_U64_COUNT, U64_STRING_MAX_COUNT);
         Span<ulong> coefficient = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
-        int powerU64Count = exactCoefficientPower(first, second, coefficient.Slice(0, coefficientU64Count), count,
-                                               out bool inSecond);
+        int powerU64Count = exactCoefficientPower(out bool inSecond, first, second, coefficient.Slice(0, coefficientU64Count),
+                                               count);
         ReadOnlySpan<ulong> power = (inSecond ? second : first).Slice(0, powerU64Count);
         int powerBits = u64StringBitLength(power);
         long powerExponent = (long)exponent * (long)count;
@@ -327,7 +327,7 @@ internal static class D128Pown
                 case 0:
                     return d128_fromInt64(1);
                 default:
-                    if (pownByExactPower(x, n, rounding, ctxnull, out d128 result))
+                    if (pownByExactPower(out d128 result, x, n, rounding, ctxnull))
                     {
                         return result;
                     }
