@@ -246,7 +246,7 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
     {
         // The text is rendered as UTF-16 (D128Print) and narrowed: it is all ASCII.
         Span<char> scratch = stackalloc char[D128Print.FORMAT_INTO_ROOM];
-        int n = D128Print.d128_formatInto(core, formatStyle(format), scratch);
+        int n = D128Print.d128_formatInto(scratch, core, formatStyle(format));
         if (n > utf8Destination.Length)
         {
             bytesWritten = 0;
@@ -268,11 +268,11 @@ public readonly struct Decimal128 : IEquatable<Decimal128>, IComparable<Decimal1
         int style = formatStyle(format);
         if (destination.Length >= D128Print.FORMAT_INTO_ROOM)
         {
-            charsWritten = D128Print.d128_formatInto(core, style, destination);
+            charsWritten = D128Print.d128_formatInto(destination, core, style);
             return true;
         }
         Span<char> scratch = stackalloc char[D128Print.FORMAT_INTO_ROOM];
-        int n = D128Print.d128_formatInto(core, style, scratch);
+        int n = D128Print.d128_formatInto(scratch, core, style);
         if (n > destination.Length)
         {
             charsWritten = 0;

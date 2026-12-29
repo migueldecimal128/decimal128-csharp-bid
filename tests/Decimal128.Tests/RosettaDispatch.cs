@@ -450,7 +450,7 @@ public partial class Rosetta
     {
         string text = D128Print.d128_format(x, style);
         Span<char> buf = stackalloc char[D128Print.FORMAT_INTO_ROOM];
-        int n = D128Print.d128_formatInto(x, style, buf);
+        int n = D128Print.d128_formatInto(buf, x, style);
         if (!buf.Slice(0, n).SequenceEqual(text))
         {
             return "INTO-MISMATCH:" + text;

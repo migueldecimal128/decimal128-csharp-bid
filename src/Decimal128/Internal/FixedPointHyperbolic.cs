@@ -70,7 +70,7 @@ internal static class FixedPointHyperbolic
     }
 
     /// <summary>s = ln v, for v at least 1: 192 fraction bits and a whole word.</summary>
-    private static void lnOfValue(Base2Float256 v, Span<ulong> s)
+    private static void lnOfValue(Span<ulong> s, Base2Float256 v)
     {
         // v = 2^(e - 1) (1 + f), f being the 192 bits after the first
         Span<ulong> vw = W.words(ref v);
@@ -85,7 +85,7 @@ internal static class FixedPointHyperbolic
 
     /// <summary>s = ln 2|x| for |x| = c 10^q at least 10^30, which is asinh |x| and acosh |x|
     /// but for 1/(4x^2), below 2^-199.</summary>
-    private static void lnOfTwice(UInt128 c, int q, Span<ulong> s)
+    private static void lnOfTwice(Span<ulong> s, UInt128 c, int q)
     {
         ulong hi = (ulong)(c >> 64);
         int e = ((hi != 0) ? 64 + bitLen_u64(hi) : bitLen_u64((ulong)c)) - 1;
@@ -288,7 +288,7 @@ internal static class FixedPointHyperbolic
         Span<ulong> s = stackalloc ulong[4];
         if (sci >= 30) // asinh or acosh: ln 2|x|
         {
-            lnOfTwice(c, q, s);
+            lnOfTwice(s, c, q);
             return roundLog(out result, s, false, neg, rounding, ctxnull);
         }
         Base2Float256 x = decimalValue(c, q), one = W.of(1);
@@ -298,7 +298,7 @@ internal static class FixedPointHyperbolic
         }
         if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH)
         {
-            lnOfValue(W.add(x, W.sqrt(W.add(W.sqr(x), one))), s); // ln(|x| + sqrt(x^2 + 1))
+            lnOfValue(s, W.add(x, W.sqrt(W.add(W.sqr(x), one)))); // ln(|x| + sqrt(x^2 + 1))
             return roundLog(out result, s, false, neg, rounding, ctxnull);
         }
         // |x - 1|, exactly when q is from -34 to 0
@@ -313,10 +313,10 @@ internal static class FixedPointHyperbolic
         }
         if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH) // ln(1 + d + sqrt(d (d + 2))), d = x - 1
         {
-            lnOfValue(W.add(one, W.add(less, W.sqrt(W.mul(less, W.add(less, W.of(2)))))), s);
+            lnOfValue(s, W.add(one, W.add(less, W.sqrt(W.mul(less, W.add(less, W.of(2)))))));
             return roundLog(out result, s, false, false, rounding, ctxnull);
         }
-        lnOfValue(W.div(W.add(one, x), less), s); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
+        lnOfValue(s, W.div(W.add(one, x), less)); // atanh: ln((1 + |x|) / (1 - |x|)) / 2
         return roundLog(out result, s, true, neg, rounding, ctxnull);
     }
 

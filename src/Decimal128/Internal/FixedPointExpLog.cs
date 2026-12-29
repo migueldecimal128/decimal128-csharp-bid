@@ -534,7 +534,7 @@ internal static class FixedPointExpLog
 
     /// <summary>|ln(1 + d * 10^q)| or, when neg, |ln(1 - d * 10^q)|, as m / 2^(the return
     /// value), for d * 10^q below 2^-16. The error is below 2^-187 of it.</summary>
-    internal static int lnNear1(UInt128 d, int q, bool neg, Span<ulong> m)
+    internal static int lnNear1(Span<ulong> m, UInt128 d, int q, bool neg)
     {
         Span<ulong> p = stackalloc ulong[7];
         int sh = ofDecimal_u64Array(p, d, q);

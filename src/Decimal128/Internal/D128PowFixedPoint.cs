@@ -89,7 +89,7 @@ internal static class D128PowFixedPoint
         if (d < (unit >> 16))
         {
             lneg = c < unit;
-            shift = lnNear1(d, q, lneg, m);
+            shift = lnNear1(m, d, q, lneg);
         }
         else
         {

@@ -544,7 +544,7 @@ internal static class FixedPointElementary
                                  context? ctxnull)
     {
         Span<ulong> m = stackalloc ulong[4];
-        int shift = lnNear1(d, q, neg, m);
+        int shift = lnNear1(m, d, q, neg);
         int guess = q + digitLen_u128((ulong)d, (ulong)(d >> 64)) - 1;
         if (logBase == FIXED_POINT_BASE_2)
         {

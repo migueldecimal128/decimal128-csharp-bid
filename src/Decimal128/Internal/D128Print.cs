@@ -82,7 +82,7 @@ internal static class D128Print
             return SMALL_INTEGER_STRINGS[(int)(((ulong)x.bidHi64 >> 63) << 4) + (int)x.bidLo64];
         }
         Span<char> buf = stackalloc char[FORMAT_INTO_ROOM];
-        int len = d128_formatInto(x, formatStyle, buf);
+        int len = d128_formatInto(buf, x, formatStyle);
         return new string(buf.Slice(0, len));
     }
 
@@ -97,7 +97,7 @@ internal static class D128Print
     // many chars it wrote: the same text as `d128_format`. dst must hold at least
     // FORMAT_INTO_ROOM chars; chars past the returned length may be overwritten. No
     // terminator is written.
-    internal static int d128_formatInto(d128 x, int formatStyle, Span<char> dst)
+    internal static int d128_formatInto(Span<char> dst, d128 x, int formatStyle)
     {
         verify("d128_formatInto: dst needs FORMAT_INTO_ROOM chars", (dst.Length >= FORMAT_INTO_ROOM));
         // Plain text of a one-word canonical finite coefficient (AUTO and ENGINEERING
@@ -114,16 +114,16 @@ internal static class D128Print
                 p = CH_MINUS; // overwritten by the first digit unless the sign is set
                 return renderDecimal8Digits(ref p, s, (ulong)x.bidLo64, -qExp);
             }
-            return renderDecimalGeneral(x, formatStyle, dst);
+            return renderDecimalGeneral(dst, x, formatStyle);
         }
-        return renderDecimalFull(x, formatStyle, dst);
+        return renderDecimalFull(dst, x, formatStyle);
     }
 
     // d128_formatInto past the 8-digit path for a one-word canonical finite x, in its
     // own frame (inlined there, the 8-digit path's vector code slowed these 9..20-digit
     // values by 10-18%): the plain text, or renderDecimalFull.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int renderDecimalGeneral(d128 x, int formatStyle, Span<char> dst)
+    private static int renderDecimalGeneral(Span<char> dst, d128 x, int formatStyle)
     {
         int qExp = d128_qExp(x);
         if (qExp <= 0)
@@ -140,7 +140,7 @@ internal static class D128Print
                 return renderDecimalU64(ref p, s, c, n, -qExp);
             }
         }
-        return renderDecimalFull(x, formatStyle, dst);
+        return renderDecimalFull(dst, x, formatStyle);
     }
 
     // ---- 8-digit path: coefficient below 10^8, qExp from -6 to 0 ----
@@ -224,7 +224,7 @@ internal static class D128Print
 
     // d128_formatInto's paths past the one-word plain one, in their own frame.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int renderDecimalFull(d128 x, int formatStyle, Span<char> output)
+    private static int renderDecimalFull(Span<char> output, d128 x, int formatStyle)
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite one calls this entry again.
@@ -233,19 +233,19 @@ internal static class D128Print
             x = d128_canonicalized(x);
             if (d128_isFinite(x))
             {
-                return renderDecimalFull(x, formatStyle, output);
+                return renderDecimalFull(output, x, formatStyle);
             }
         }
         output[0] = CH_MINUS; // routines overwrite it for non-negative values
         if (d128_isFinite(x))
         {
-            return toFiniteString(d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle, output);
+            return toFiniteString(output, d128_signFlag(x), d128_qExp(x), d128_u128(x), formatStyle);
         }
         if (formatStyle == FORMAT_INTEL_LIBBID)
         {
-            return toIntelLibbidNonFinite(x, output);
+            return toIntelLibbidNonFinite(output, x);
         }
-        return toNonFiniteString(x, output);
+        return toNonFiniteString(output, x);
     }
 
     // Writes exactly `count` digits of u128 ending at p[end - 1].
@@ -255,7 +255,7 @@ internal static class D128Print
         Utf16_2Digits.renderU128(ref MemoryMarshal.GetReference(p), end, u128.dw0, u128.dw1, count);
     }
 
-    private static int toNonFiniteString(d128 x, Span<char> p)
+    private static int toNonFiniteString(Span<char> p, d128 x)
     {
         int signBit = d128_signBit(x);
         if (d128_isInfinite(x))
@@ -276,37 +276,37 @@ internal static class D128Print
         return prefLen + digitLen;
     }
 
-    private static int toFiniteString(bool sign, int qExp, U128 u128, int formatStyle, Span<char> p)
+    private static int toFiniteString(Span<char> p, bool sign, int qExp, U128 u128, int formatStyle)
     {
         int digitLen = digitLen_int_128(u128.dw0, u128.dw1);
         int eExp = qExp + ((digitLen == 0) ? 0 : digitLen - 1);
         if (formatStyle == FORMAT_COEFFICIENT_QEXP)
         {
-            return toCoefficientQExpString(sign, qExp, u128, digitLen, p);
+            return toCoefficientQExpString(p, sign, qExp, u128, digitLen);
         }
         if (formatStyle == FORMAT_INTEL_LIBBID)
         {
-            return toIntelLibbidString(sign, qExp, u128, digitLen, p);
+            return toIntelLibbidString(p, sign, qExp, u128, digitLen);
         }
         if (formatStyle != FORMAT_EXPONENTIAL)
         {
             if (qExp == 0)
             {
-                return toIntegerString(sign, u128, digitLen, p);
+                return toIntegerString(p, sign, u128, digitLen);
             }
             if (qExp < 0 && eExp >= MIN_PLAIN_EXPONENT)
             {
-                return toDecimalPointString(sign, qExp, u128, digitLen, p);
+                return toDecimalPointString(p, sign, qExp, u128, digitLen);
             }
             if (formatStyle == FORMAT_ENGINEERING)
             {
-                return toEngineeringString(sign, eExp, u128, digitLen, p);
+                return toEngineeringString(p, sign, eExp, u128, digitLen);
             }
         }
-        return toExponentialString(sign, eExp, u128, digitLen, p);
+        return toExponentialString(p, sign, eExp, u128, digitLen);
     }
 
-    private static int toIntegerString(bool sign, U128 u128, int digitLen, Span<char> p)
+    private static int toIntegerString(Span<char> p, bool sign, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
         int n = Math.Max(digitLen, 1);
@@ -314,7 +314,7 @@ internal static class D128Print
         return signLen + n;
     }
 
-    private static int toDecimalPointString(bool sign, int qExp, U128 u128, int digitLen, Span<char> p)
+    private static int toDecimalPointString(Span<char> p, bool sign, int qExp, U128 u128, int digitLen)
     {
         int f = -qExp;
         int signLen = sign ? 1 : 0;
@@ -346,7 +346,7 @@ internal static class D128Print
         renderU64(ref MemoryMarshal.GetReference(p), off + n, (ulong)e, n);
     }
 
-    private static int toExponentialString(bool sign, int eExp, U128 u128, int digitLen, Span<char> p)
+    private static int toExponentialString(Span<char> p, bool sign, int eExp, U128 u128, int digitLen)
     {
         int eExpMask = eExp >> 31;
         int eExpAbs = (eExp ^ eExpMask) - eExpMask;
@@ -369,7 +369,7 @@ internal static class D128Print
         return totalLen;
     }
 
-    private static int toEngineeringString(bool sign, int eExp, U128 u128, int digitLen, Span<char> p)
+    private static int toEngineeringString(Span<char> p, bool sign, int eExp, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
         bool isZero = digitLen == 0;
@@ -437,7 +437,7 @@ internal static class D128Print
         return totalLen;
     }
 
-    private static int toCoefficientQExpString(bool sign, int qExp, U128 u128, int digitLen, Span<char> p)
+    private static int toCoefficientQExpString(Span<char> p, bool sign, int qExp, U128 u128, int digitLen)
     {
         int signLen = sign ? 1 : 0;
         int qExpAbs = (qExp < 0) ? -qExp : qExp;
@@ -456,15 +456,15 @@ internal static class D128Print
 
     // FORMAT_INTEL_LIBBID, the text of Intel libbid's bid128_to_string: the coefficient and
     // qExp form with a sign always, + or -.
-    private static int toIntelLibbidString(bool sign, int qExp, U128 u128, int digitLen, Span<char> p)
+    private static int toIntelLibbidString(Span<char> p, bool sign, int qExp, U128 u128, int digitLen)
     {
         p[0] = sign ? CH_MINUS : CH_PLUS;
-        return 1 + toCoefficientQExpString(false, qExp, u128, digitLen, p.Slice(1));
+        return 1 + toCoefficientQExpString(p.Slice(1), false, qExp, u128, digitLen);
     }
 
     // FORMAT_INTEL_LIBBID's infinities and NaNs: +Inf, -Inf, +NaN, -NaN, +SNaN, -SNaN. A
     // NaN's payload is not shown, as bid128_to_string does not show it.
-    private static int toIntelLibbidNonFinite(d128 x, Span<char> p)
+    private static int toIntelLibbidNonFinite(Span<char> p, d128 x)
     {
         int signBit = d128_signBit(x);
         int index = d128_isInfinite(x) ? 0 : (d128_isNotSignaling(x) ? 2 : 4);
