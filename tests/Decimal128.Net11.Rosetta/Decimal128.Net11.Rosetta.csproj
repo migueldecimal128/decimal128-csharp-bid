@@ -41,7 +41,7 @@
   <ItemGroup>
     <!--
       The source-independent Rosetta front-end is SHARED, not forked: these two
-      files are compiled by the net10 Decimal128.Tests project (they live in its
+      files are compiled by the Decimal128.Tests project (they live in its
       directory) and LINKED here so the net11 diff runs the SAME parsers, model,
       skip lists, operand codec, and rounding bridge. Only the dispatch differs.
       [CallerFilePath] in RosettaFrontEnd.ResolveResourcesPath resolves to the
