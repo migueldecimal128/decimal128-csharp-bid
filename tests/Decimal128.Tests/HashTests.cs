@@ -162,6 +162,33 @@ public class HashTests
         }
     }
 
+    // d128_hash64 agrees with ==: cohort members, both zeros and every NaN hash
+    // alike; a few values that differ hash apart.
+    [Fact]
+    public void Hash64AgreesWithEquality()
+    {
+        string[][] groups =
+        {
+            new[] { "1", "1.00", "100E-2" },
+            new[] { "0", "-0", "0E+10" },
+            new[] { "NaN", "-NaN", "sNaN", "NaN123" },
+            new[] { "5E6144", "50E6143", "5000000000000000000000000000000000E6111" },
+        };
+        foreach (string[] g in groups)
+        {
+            ulong h0 = D128HashKey.d128_hash64(d(g[0]));
+            for (int i = 1; i < g.Length; i++)
+            {
+                Assert.True(D128HashKey.d128_hash64(d(g[i])) == h0, $"hash64({g[i]}) != hash64({g[0]})");
+            }
+        }
+        (string, string)[] pairs = { ("1", "-1"), ("1", "10"), ("Inf", "-Inf"), ("0", "1E-6176") };
+        foreach ((string a, string b) in pairs)
+        {
+            Assert.False(D128HashKey.d128_hash64(d(a)) == D128HashKey.d128_hash64(d(b)), $"{a} and {b} hash alike");
+        }
+    }
+
     // Equals is key equality: reflexive even for NaN, so a hash set finds a NaN
     // again, while == keeps IEEE semantics.
     [Fact]
