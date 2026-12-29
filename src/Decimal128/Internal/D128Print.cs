@@ -86,13 +86,6 @@ internal static class D128Print
         return new string(buf.Slice(0, len));
     }
 
-    // Copy a literal into p; returns its length.
-    private static int copyLiteral(Span<char> p, string s)
-    {
-        s.AsSpan().CopyTo(p);
-        return s.Length;
-    }
-
     // Writes the text of `x` in `formatStyle` (a `FORMAT_*` code) into dst and returns how
     // many chars it wrote: the same text as `d128_format`. dst must hold at least
     // FORMAT_INTO_ROOM chars; chars past the returned length may be overwritten. No
@@ -167,33 +160,6 @@ internal static class D128Print
     // Char indices 0..7 as ushort lanes.
     private static readonly Vector128<ushort> CHAR_INDEX = Vector128.Create((ushort)0, 1, 2, 3, 4, 5, 6, 7);
 
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static int renderDecimal8Digits(ref char p, int s, ulong c, int f)
-    {
-        uint hi = (uint)c / 10000;
-        Vector128<byte> digits = Vector128.Create(utf16_4Digits(hi), utf16_4Digits((uint)c - hi * 10000)).AsByte();
-        ulong c1 = c | 1;
-        int t = (64 - BitOperations.LeadingZeroCount(c1)) * 1233 >> 12;
-        int n = t + (c1 >= (ulong)pow10_128_dw0(t) ? 1 : 0); // digits, 1 for zero
-        // Digits shown: the significant ones, and zeros up to the units place when the
-        // point is to the left of them (0.05, 0.00).
-        int shown = (n > f + 1) ? n : f + 1;
-        int ip = shown - f;
-        int dot = (f + 7) >> 3; // 1 if f is not zero
-        Vector128<ushort> ipv = Vector128.Create((ushort)ip);
-        // Source char k = j + 8 - shown, less one past the point; as byte indices 2k, 2k + 1.
-        Vector128<ushort> k = CHAR_INDEX + Vector128.Create((ushort)(8 - shown))
-            + Vector128.GreaterThan(CHAR_INDEX, ipv); // all ones (-1) past the point
-        Vector128<ushort> byteIdx = (k + k) | ((k + k + Vector128<ushort>.One) << 8);
-        Vector128<byte> moved = Vector128.Shuffle(digits, byteIdx.AsByte());
-        Vector128<ushort> withDot = Vector128.ConditionalSelect(
-            Vector128.Equals(CHAR_INDEX, ipv), Vector128.Create((ushort)CH_DOT), moved.AsUInt16());
-        int total = shown + dot;
-        Unsafe.WriteUnaligned(ref Unsafe.As<char, byte>(ref Unsafe.Add(ref p, s)), withDot);
-        Unsafe.Add(ref p, s + total - 1) = (char)digits.AsUInt16().GetElement(7);
-        return s + total;
-    }
-
     // Plain output of an n-digit (n >= 1, 1 for zero) one-word coefficient c with f
     // digits after the point, after a sign of length s: writes p, returns the length.
     // With f < n the integer and fraction digits are split by one divide by 10^f; with
@@ -220,6 +186,33 @@ internal static class D128Print
         Unsafe.Add(ref p, s + ip) = CH_DOT;
         renderU64(ref p, s + n + 1, c - ipart * pf, f);
         return s + n + 1;
+    }
+
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static int renderDecimal8Digits(ref char p, int s, ulong c, int f)
+    {
+        uint hi = (uint)c / 10000;
+        Vector128<byte> digits = Vector128.Create(utf16_4Digits(hi), utf16_4Digits((uint)c - hi * 10000)).AsByte();
+        ulong c1 = c | 1;
+        int t = (64 - BitOperations.LeadingZeroCount(c1)) * 1233 >> 12;
+        int n = t + (c1 >= (ulong)pow10_128_dw0(t) ? 1 : 0); // digits, 1 for zero
+        // Digits shown: the significant ones, and zeros up to the units place when the
+        // point is to the left of them (0.05, 0.00).
+        int shown = (n > f + 1) ? n : f + 1;
+        int ip = shown - f;
+        int dot = (f + 7) >> 3; // 1 if f is not zero
+        Vector128<ushort> ipv = Vector128.Create((ushort)ip);
+        // Source char k = j + 8 - shown, less one past the point; as byte indices 2k, 2k + 1.
+        Vector128<ushort> k = CHAR_INDEX + Vector128.Create((ushort)(8 - shown))
+            + Vector128.GreaterThan(CHAR_INDEX, ipv); // all ones (-1) past the point
+        Vector128<ushort> byteIdx = (k + k) | ((k + k + Vector128<ushort>.One) << 8);
+        Vector128<byte> moved = Vector128.Shuffle(digits, byteIdx.AsByte());
+        Vector128<ushort> withDot = Vector128.ConditionalSelect(
+            Vector128.Equals(CHAR_INDEX, ipv), Vector128.Create((ushort)CH_DOT), moved.AsUInt16());
+        int total = shown + dot;
+        Unsafe.WriteUnaligned(ref Unsafe.As<char, byte>(ref Unsafe.Add(ref p, s)), withDot);
+        Unsafe.Add(ref p, s + total - 1) = (char)digits.AsUInt16().GetElement(7);
+        return s + total;
     }
 
     // d128_formatInto's paths past the one-word plain one, in their own frame.
@@ -253,6 +246,13 @@ internal static class D128Print
     private static void renderU128(Span<char> p, int end, U128 u128, int count)
     {
         Utf16_2Digits.renderU128(ref MemoryMarshal.GetReference(p), end, u128.dw0, u128.dw1, count);
+    }
+
+    // Copy a literal into p; returns its length.
+    private static int copyLiteral(Span<char> p, string s)
+    {
+        s.AsSpan().CopyTo(p);
+        return s.Length;
     }
 
     private static int toNonFiniteString(Span<char> p, d128 x)

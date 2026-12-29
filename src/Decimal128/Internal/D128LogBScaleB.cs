@@ -381,62 +381,6 @@ internal static class D128LogBScaleB
         return finalize_128_ctxnull(sign, qTarget, reduced, qr.residue, rounding, ctxnull);
     }
 
-    // quantize(x, y) for a finite x and a finite y whose exponent qTarget is d
-    // places above x's, 1 <= d <= 34, in any direction but Round05Up: the
-    // coefficient loses its d lowest digits, rounded in the direction, and the
-    // result takes y's exponent and x's sign. The quotient is below 10^33, so the
-    // rounded coefficient is below 10^34, and qTarget is a valid operand's
-    // exponent, so nothing overflows or underflows: no digit count and no
-    // finalize. A zero x gives the zero of x's sign at qTarget, as the general
-    // body does. x is a canonical Case A finite (coefficient below 10^34) and y a
-    // Case A finite. The remainder is exact, so half of 10^d (10^d is even) decides
-    // the nearest directions with one comparison. Inexact is signaled on ctxnull
-    // when the discarded digits are not zero.
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static d128 quantizeCoarser_ctxnull(d128 x, int qTarget, int d, Round rounding, context? ctxnull)
-    {
-        bool sign = d128.d128_signFlag(x);
-        ulong c0 = (ulong)x.bidLo64, c1 = (ulong)d128.d128_hi49(x);
-        ulong q0, q1, r0, r1, h0, h1;
-        if (c1 == 0 && d <= 19)
-        {
-            // One word: the entry's reciprocal multiply, exact for every c0 < 2^64.
-            ulong p = (ulong)pow10_128_dw0(d);
-            q0 = Math.BigMul(c0 >> d, recip5_64_m(d), out _) >> recip5_64_s(d); q1 = 0;
-            r0 = c0 - q0 * p; r1 = 0;
-            h0 = p >> 1; h1 = 0;
-        }
-        else
-        {
-            divPow10Recip_128(out q0, out q1, out r0, out r1, c0, c1, d);
-            ulong p0 = (ulong)pow10_128_dw0(d), p1 = (ulong)pow10_128_dw1(d);
-            h0 = (p0 >> 1) | (p1 << 63);
-            h1 = p1 >> 1;
-        }
-        bool nonzero = (r0 | r1) != 0;
-        bool above = r1 > h1 || (r1 == h1 && r0 > h0);
-        bool half = r1 == h1 && r0 == h0;
-        bool up;
-        switch (rounding)
-        {
-            case Round.ROUND_TIES_TO_EVEN: up = above || (half && (q0 & 1) != 0); break;
-            case Round.ROUND_TIES_TO_AWAY: up = above || half; break;
-            case Round.ROUND_TOWARD_ZERO: up = false; break;
-            case Round.ROUND_TOWARD_POSITIVE: up = nonzero && !sign; break;
-            case Round.ROUND_TOWARD_NEGATIVE: up = nonzero && sign; break;
-            default: up = nonzero; break; // ROUND_AWAY_FROM_ZERO
-        }
-        ulong u = up ? 1UL : 0UL;
-        q0 += u;
-        q1 += q0 < u ? 1UL : 0UL;
-        d128 z = d128.d128Pack(sign, qTarget, (long)q0, (long)q1);
-        if (nonzero && ctxnull != null)
-        {
-            return ctxSignalInexact_ctxnull(ctxnull, z);
-        }
-        return z;
-    }
-
     // q = floor(c / 10^k) and r = c mod 10^k, exactly, for a 128-bit c (words c0
     // low, c1 high) and 0 <= k <= 38. With m_k = floor((2^128 - 1) / 10^k)
     // (RECIP10_128) the estimate floor(c * m_k / 2^128) is q or q - 1, so one
@@ -495,6 +439,62 @@ internal static class D128LogBScaleB
             rl -= d0;
         }
         q0 = lo4; q1 = hi; r0 = rl; r1 = 0;
+    }
+
+    // quantize(x, y) for a finite x and a finite y whose exponent qTarget is d
+    // places above x's, 1 <= d <= 34, in any direction but Round05Up: the
+    // coefficient loses its d lowest digits, rounded in the direction, and the
+    // result takes y's exponent and x's sign. The quotient is below 10^33, so the
+    // rounded coefficient is below 10^34, and qTarget is a valid operand's
+    // exponent, so nothing overflows or underflows: no digit count and no
+    // finalize. A zero x gives the zero of x's sign at qTarget, as the general
+    // body does. x is a canonical Case A finite (coefficient below 10^34) and y a
+    // Case A finite. The remainder is exact, so half of 10^d (10^d is even) decides
+    // the nearest directions with one comparison. Inexact is signaled on ctxnull
+    // when the discarded digits are not zero.
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static d128 quantizeCoarser_ctxnull(d128 x, int qTarget, int d, Round rounding, context? ctxnull)
+    {
+        bool sign = d128.d128_signFlag(x);
+        ulong c0 = (ulong)x.bidLo64, c1 = (ulong)d128.d128_hi49(x);
+        ulong q0, q1, r0, r1, h0, h1;
+        if (c1 == 0 && d <= 19)
+        {
+            // One word: the entry's reciprocal multiply, exact for every c0 < 2^64.
+            ulong p = (ulong)pow10_128_dw0(d);
+            q0 = Math.BigMul(c0 >> d, recip5_64_m(d), out _) >> recip5_64_s(d); q1 = 0;
+            r0 = c0 - q0 * p; r1 = 0;
+            h0 = p >> 1; h1 = 0;
+        }
+        else
+        {
+            divPow10Recip_128(out q0, out q1, out r0, out r1, c0, c1, d);
+            ulong p0 = (ulong)pow10_128_dw0(d), p1 = (ulong)pow10_128_dw1(d);
+            h0 = (p0 >> 1) | (p1 << 63);
+            h1 = p1 >> 1;
+        }
+        bool nonzero = (r0 | r1) != 0;
+        bool above = r1 > h1 || (r1 == h1 && r0 > h0);
+        bool half = r1 == h1 && r0 == h0;
+        bool up;
+        switch (rounding)
+        {
+            case Round.ROUND_TIES_TO_EVEN: up = above || (half && (q0 & 1) != 0); break;
+            case Round.ROUND_TIES_TO_AWAY: up = above || half; break;
+            case Round.ROUND_TOWARD_ZERO: up = false; break;
+            case Round.ROUND_TOWARD_POSITIVE: up = nonzero && !sign; break;
+            case Round.ROUND_TOWARD_NEGATIVE: up = nonzero && sign; break;
+            default: up = nonzero; break; // ROUND_AWAY_FROM_ZERO
+        }
+        ulong u = up ? 1UL : 0UL;
+        q0 += u;
+        q1 += q0 < u ? 1UL : 0UL;
+        d128 z = d128.d128Pack(sign, qTarget, (long)q0, (long)q1);
+        if (nonzero && ctxnull != null)
+        {
+            return ctxSignalInexact_ctxnull(ctxnull, z);
+        }
+        return z;
     }
 
     // floor((2^128 - 1) / 10^k), 0 <= k <= 38, low word then high word. Generated

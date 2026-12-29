@@ -199,21 +199,6 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
         return norm(q, BN + 2, a.e, a.neg);
     }
 
-    /// <summary>a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no
-    /// divide</summary>
-    internal static Base2Float<TWords> divPow10w(Base2Float<TWords> a, int k)
-    {
-        WideBuffer buffer = default;
-        Span<ulong> q = ((Span<ulong>)buffer).Slice(0, BN + 2);
-        Span<ulong> aw = words(ref a);
-        ulong r = 0;
-        for (int i = BN + 1; i >= 0; i--)
-        {
-            q[i] = udiv128_pow10(out r, r, (i >= 2) ? aw[i - 2] : 0, k);
-        }
-        return norm(q, BN + 2, a.e, a.neg);
-    }
-
     internal static Base2Float<TWords> negate(Base2Float<TWords> a)
     {
         a.neg = !a.neg;
@@ -323,6 +308,21 @@ internal abstract class Base2FloatArithmetic<TWords> where TWords : struct, IWid
     internal static Base2Float<TWords> div(Base2Float<TWords> a, Base2Float<TWords> b)
     {
         return mul(a, inv(b));
+    }
+
+    /// <summary>a / 10^k, k from 0 to 19: divw by 10^k with reciprocal multiplies, no
+    /// divide</summary>
+    internal static Base2Float<TWords> divPow10w(Base2Float<TWords> a, int k)
+    {
+        WideBuffer buffer = default;
+        Span<ulong> q = ((Span<ulong>)buffer).Slice(0, BN + 2);
+        Span<ulong> aw = words(ref a);
+        ulong r = 0;
+        for (int i = BN + 1; i >= 0; i--)
+        {
+            q[i] = udiv128_pow10(out r, r, (i >= 2) ? aw[i - 2] : 0, k);
+        }
+        return norm(q, BN + 2, a.e, a.neg);
     }
 
     /// <summary>a * 10^j</summary>

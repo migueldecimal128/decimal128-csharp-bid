@@ -299,17 +299,6 @@ internal static class D128ArithCompare
         return (int)((order & ~signsDiffer) | (signOrder & signsDiffer));
     }
 
-    // Whether x and y have equal high words that hold no coefficient bits and no 11
-    // prefix: finite Case A encodings, one-word (so canonical), the same sign and
-    // exponent. The BID form of d128_add_tte's inline test in the UBD ports; the 11
-    // prefix (an infinity, a NaN or a Case B pattern) sets bit 62 of xh & (xh << 1).
-    [MethodImpl(MethodImplOptions.AggressiveInlining)]
-    private static bool sameHi64_coeff64(d128 x, d128 y)
-    {
-        ulong xh = (ulong)d128_rawHi64(x);
-        return ((xh ^ (ulong)d128_rawHi64(y)) | (xh << 15) | (xh & (xh << 1) & (1UL << 62))) == 0;
-    }
-
     // -1, 0 or 1 for x and y that pass `sameHi64_coeff64`. The coefficients compare
     // as they are, reversed for a negative sign (two zeros of one sign are equal).
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
@@ -319,6 +308,17 @@ internal static class D128ArithCompare
         int order = (xCoefficient > yCoefficient ? 1 : 0) - (xCoefficient < yCoefficient ? 1 : 0);
         int negative = (int)((ulong)d128_rawHi64(x) >> 63);
         return (order ^ -negative) + negative;
+    }
+
+    // Whether x and y have equal high words that hold no coefficient bits and no 11
+    // prefix: finite Case A encodings, one-word (so canonical), the same sign and
+    // exponent. The BID form of d128_add_tte's inline test in the UBD ports; the 11
+    // prefix (an infinity, a NaN or a Case B pattern) sets bit 62 of xh & (xh << 1).
+    [MethodImpl(MethodImplOptions.AggressiveInlining)]
+    private static bool sameHi64_coeff64(d128 x, d128 y)
+    {
+        ulong xh = (ulong)d128_rawHi64(x);
+        return ((xh ^ (ulong)d128_rawHi64(y)) | (xh << 15) | (xh & (xh << 1) & (1UL << 62))) == 0;
     }
 
     // The quiet compare past the inline tests: the pairs that are not both one-word, by
