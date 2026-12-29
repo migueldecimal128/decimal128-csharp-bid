@@ -11,15 +11,11 @@
       - deliberately EXCLUDED from Decimal128.slnx, so `dotnet test` on the
         solution and the port's CI never see it;
       - a console Exe with its own run.sh, invoked only on purpose;
-      - targets net11.0 (System.Numerics.Decimal128 ships in the .NET 11
-        runtime); SDK 10 CANNOT target net11.0, so even accidental inclusion
-        fails to build under CI's SDK rather than silently contaminating.
+      - targets net11.0, like the port it references (System.Numerics.Decimal128
+        ships in the .NET 11 runtime).
 
-    It references the port (net10.0) as a backward-compatible dependency — a
-    net11.0 consumer of a net10.0 library — hence SuppressTfmSupportBuildWarnings.
-
-    Build/run with the .NET 11 preview SDK ONLY:
-        DOTNET_ROOT="$HOME/dotnet/current" ~/dotnet/current/dotnet run -c Release
+    Build/run with the .NET 11 SDK:
+        dotnet run -c Release
     or just:  ./run.sh
   -->
 
@@ -29,7 +25,6 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <IsPackable>false</IsPackable>
-    <SuppressTfmSupportBuildWarnings>true</SuppressTfmSupportBuildWarnings>
     <!-- Assembly name must match the InternalsVisibleTo grant in the port. -->
     <AssemblyName>Decimal128.Net11.Rosetta</AssemblyName>
   </PropertyGroup>

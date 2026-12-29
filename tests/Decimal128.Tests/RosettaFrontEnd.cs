@@ -13,7 +13,7 @@ namespace Decimal128.Tests;
 
 // Source-independent Rosetta FRONT-END (data model + four parsers + include/exclude
 // maps + skip lists + operand codec + rounding-token bridge). Declared as a partial
-// of Rosetta so the net10 core dispatch (RosettaDispatch.cs) calls these unchanged;
+// of Rosetta so the core dispatch (RosettaDispatch.cs) calls these unchanged;
 // ALSO linked into Decimal128.Net11.Rosetta, which drives the same cases against
 // System.Numerics.Decimal128. Nothing here touches the core dispatch or flags.
 public partial class Rosetta

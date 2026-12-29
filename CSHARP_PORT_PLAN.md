@@ -15,7 +15,7 @@ decimal128 — NOT a wrapper over `decimal128-c`. Governed by
 
 - **D-CS1 — Namespace & Solution Layout**: Solution at `Decimal128.slnx`, main project `src/Decimal128`, tests `tests/Decimal128.Tests`, benchmarks `benchmark/Decimal128.Benchmarks`. Namespace is `Decimal128` for public wrapper APIs, and `Decimal128.Internal` for internal tiers.
 - **D-CS2 — Dword Signedness**: Signed `long` (signed 64-bit) represents dwords. Cast to `ulong` or `System.UInt128` inside primitive bodies.
-- **D-CS3 — Native 128-bit**: Target is `.NET 10`. We use C#'s native `System.UInt128` in the primitive layer.
+- **D-CS3 — Native 128-bit**: Target is `.NET 11`. We use C#'s native `System.UInt128` in the primitive layer.
 - **D-CS4 — Memory Model**: Value-return. All result aggregates (`Quot128Residue`, `Quot256Rem64`, `U128`, `U256`, `Decimal128`) are returned by value as C# `readonly struct`s. No thread-local fill-in pool.
 - **D-CS5 — U128 Representation**: A `readonly struct U128` wrapping `System.UInt128`, exposing `long dw0` and `long dw1` properties for Core.
 - **D-CS6 — verify / demand / impossible**:
