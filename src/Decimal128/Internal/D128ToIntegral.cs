@@ -195,17 +195,17 @@ internal static class D128ToIntegral
         0x000000000033ec47UL, 0x000000000005313aUL, 0x00000000000084ecUL, 0UL,
     };
 
-    // The direct path (decimal128-c dc8b876; Go's ubdRoundToIntegralRnd128 and its word
-    // path): a finite x with k = -qExp fraction digits is divided by 10^k once, and the
-    // quotient rounded by comparing the remainder with half of 10^k. No digit count and
-    // no general finalize: the result is at exponent 0 and below 10^33 + 1, so it never
-    // overflows or needs a second rounding. A one-word coefficient with k <= 19 divides by
-    // the reciprocal multiply of the inline quantize (RECIP5_64); a two-word one with
-    // k <= 34 by divRemPow10_recip128 or, for k >= 20, a one-word reciprocal and one
-    // correction. Past those, the coefficient (below 2^64 or 10^34) is under half of 10^k,
-    // so the quotient is 0 and only the directed roundings can make it 1. An integral
-    // finite x is returned unchanged. Returns false for Round05Up and every x that is not
-    // canonical finite, which the general body takes.
+    // The direct path: a finite x with k = -qExp fraction digits is divided by 10^k once,
+    // and the quotient rounded by comparing the remainder with half of 10^k. No digit
+    // count and no general finalize: the result is at exponent 0 and below 10^33 + 1, so
+    // it never overflows or needs a second rounding. A one-word coefficient with k <= 19
+    // divides by the reciprocal multiply of the inline quantize (recip5_64); a two-word
+    // one with k <= 34 by one word of floor(2^128 / 10^k) (k >= 20) or by
+    // divRemPow10_recip128. Past those, the coefficient (below 2^64 or 10^34) is under
+    // half of 10^k, so the quotient is 0 and only the directed roundings can make it 1.
+    // An integral finite x is returned unchanged. Round05Up and the specials are not
+    // taken here: roundToIntegralGeneral takes them. In C#: a finite x that is not
+    // canonical is not taken here either.
     [MethodImpl(MethodImplOptions.AggressiveInlining)]
     private static bool roundToIntegralDirect(out d128 z, d128 x, Round rounding, context? ctxnull, bool suppressInexact)
     {
@@ -291,7 +291,8 @@ internal static class D128ToIntegral
         return true;
     }
 
-    // The general body: Round05Up and every operand that is not canonical finite.
+    // The rest: Round05Up and the specials (the direct path takes every finite x in the
+    // other directions). In C#: every x that is not canonical too.
     [MethodImpl(MethodImplOptions.NoInlining)]
     private static d128 roundToIntegralGeneral(d128 x, Round rounding, context? ctxnull, bool suppressInexact)
     {
