@@ -31,13 +31,13 @@ namespace Decimal128.Internal;
 
 internal static class D128Hyperbolic
 {
-    private static d128 hyperbolic(HyperbolicFunction fn, d128 x, Round rounding, context? ctxnull)
+    private static d128 hyperbolicImpl(HyperbolicFunction fn, d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = hyperbolic(fn, x, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = hyperbolicImpl(fn, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
@@ -47,7 +47,7 @@ internal static class D128Hyperbolic
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
             {
-                return hyperbolic(fn, x, rounding, ctxnull);
+                return hyperbolicImpl(fn, x, rounding, ctxnull);
             }
         }
         if (d128.d128_isNaN(x))
@@ -137,113 +137,113 @@ internal static class D128Hyperbolic
 
     internal static d128 d128_sinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, rounding, ctxnull);
     }
     internal static d128 d128_sinh_tte(d128 x)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_sinh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, rnd, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, rnd, null);
     }
     internal static d128 d128_sinh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH, x, ctx.round, ctx);
     }
 
     // --- cosh ---
 
     internal static d128 d128_cosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, rounding, ctxnull);
     }
     internal static d128 d128_cosh_tte(d128 x)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_cosh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, rnd, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, rnd, null);
     }
     internal static d128 d128_cosh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH, x, ctx.round, ctx);
     }
 
     // --- tanh ---
 
     internal static d128 d128_tanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, rounding, ctxnull);
     }
     internal static d128 d128_tanh_tte(d128 x)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_tanh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, rnd, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, rnd, null);
     }
     internal static d128 d128_tanh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH, x, ctx.round, ctx);
     }
 
     // --- asinh ---
 
     internal static d128 d128_asinh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, rounding, ctxnull);
     }
     internal static d128 d128_asinh_tte(d128 x)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_asinh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, rnd, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, rnd, null);
     }
     internal static d128 d128_asinh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ASINH, x, ctx.round, ctx);
     }
 
     // --- acosh ---
 
     internal static d128 d128_acosh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, rounding, ctxnull);
     }
     internal static d128 d128_acosh_tte(d128 x)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_acosh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, rnd, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, rnd, null);
     }
     internal static d128 d128_acosh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH, x, ctx.round, ctx);
     }
 
     // --- atanh ---
 
     internal static d128 d128_atanh_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, rounding, ctxnull);
     }
     internal static d128 d128_atanh_tte(d128 x)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, Round.ROUND_TIES_TO_EVEN, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_atanh_rnd(d128 x, Round rnd)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, rnd, null);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, rnd, null);
     }
     internal static d128 d128_atanh_ctx(d128 x, context ctx)
     {
-        return hyperbolic(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx);
+        return hyperbolicImpl(HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH, x, ctx.round, ctx);
     }
 }

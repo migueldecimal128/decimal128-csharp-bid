@@ -50,13 +50,13 @@ internal static class D128TrigPi
         return D128LogBScaleB.d128_fromInt64QExp_ctxnull(neg ? -1 : 1, 0, ctxnull);
     }
 
-    private static d128 trigPi(TrigPiFunction fn, d128 x, Round rounding, context? ctxnull)
+    private static d128 trigPiImpl(TrigPiFunction fn, d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = trigPi(fn, x, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = trigPiImpl(fn, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
@@ -66,7 +66,7 @@ internal static class D128TrigPi
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
             {
-                return trigPi(fn, x, rounding, ctxnull);
+                return trigPiImpl(fn, x, rounding, ctxnull);
             }
         }
         if (d128.d128_isNaN(x))
@@ -159,56 +159,56 @@ internal static class D128TrigPi
 
     internal static d128 d128_sinPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, rounding, ctxnull);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, rounding, ctxnull);
     }
     internal static d128 d128_sinPi_tte(d128 x)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_sinPi_rnd(d128 x, Round rnd)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, rnd, null);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, rnd, null);
     }
     internal static d128 d128_sinPi_ctx(d128 x, context ctx)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, ctx.round, ctx);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_SIN, x, ctx.round, ctx);
     }
 
     // --- cosPi ---
 
     internal static d128 d128_cosPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, rounding, ctxnull);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, rounding, ctxnull);
     }
     internal static d128 d128_cosPi_tte(d128 x)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_cosPi_rnd(d128 x, Round rnd)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, rnd, null);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, rnd, null);
     }
     internal static d128 d128_cosPi_ctx(d128 x, context ctx)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, ctx.round, ctx);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_COS, x, ctx.round, ctx);
     }
 
     // --- tanPi ---
 
     internal static d128 d128_tanPi_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, rounding, ctxnull);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, rounding, ctxnull);
     }
     internal static d128 d128_tanPi_tte(d128 x)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_tanPi_rnd(d128 x, Round rnd)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, rnd, null);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, rnd, null);
     }
     internal static d128 d128_tanPi_ctx(d128 x, context ctx)
     {
-        return trigPi(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, ctx.round, ctx);
+        return trigPiImpl(TrigPiFunction.TRIG_PI_FUNCTION_TAN, x, ctx.round, ctx);
     }
 }

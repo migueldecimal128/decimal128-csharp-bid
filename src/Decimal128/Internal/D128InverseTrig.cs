@@ -122,7 +122,7 @@ internal static class D128InverseTrig
 
     /// <summary>The angle of the point ((-1)^left xc 10^xq, yc 10^yq), both nonzero and finite,
     /// with the sign neg, in radians or, if pi, in half-revolutions; not an exact result.</summary>
-    private static d128 angle(bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc, int xq, Round rounding,
+    private static d128 inverseTrigImpl(bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc, int xq, Round rounding,
                               context? ctxnull)
     {
         int ny = digitLen_u128((ulong)yc, (ulong)(yc >> 64)), nx = digitLen_u128((ulong)xc, (ulong)(xc >> 64));
@@ -223,7 +223,7 @@ internal static class D128InverseTrig
         {
             return fixedNudge(neg, c, q, false, rounding, ctxnull); // x - x^3/3
         }
-        return angle(pi, neg, false, c, q, UInt128.One, 0, rounding, ctxnull);
+        return inverseTrigImpl(pi, neg, false, c, q, UInt128.One, 0, rounding, ctxnull);
     }
 
     /// <summary>asin, acos or their half-revolution forms</summary>
@@ -413,7 +413,7 @@ internal static class D128InverseTrig
                 }
             }
         }
-        return angle(pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
+        return inverseTrigImpl(pi, neg, left, yc, yq, xc, xq, rounding, ctxnull);
     }
 
     // --- asin ---

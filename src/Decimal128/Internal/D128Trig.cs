@@ -28,13 +28,13 @@ namespace Decimal128.Internal;
 
 internal static class D128Trig
 {
-    private static d128 trig(TrigFunction fn, d128 x, Round rounding, context? ctxnull)
+    private static d128 trigImpl(TrigFunction fn, d128 x, Round rounding, context? ctxnull)
     {
         if (rounding == Round.ROUND_05_UP)
         {
             // Cold route: toward zero, then fix the last digit (Round05Up.cs).
             context tz = newContextRound(Round.ROUND_TOWARD_ZERO);
-            d128 t = trig(fn, x, Round.ROUND_TOWARD_ZERO, tz);
+            d128 t = trigImpl(fn, x, Round.ROUND_TOWARD_ZERO, tz);
             return round05Up_finish_ctxnull(t, tz.flags, ctxnull);
         }
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
@@ -44,7 +44,7 @@ internal static class D128Trig
             x = d128.d128_canonicalized(x);
             if (d128.d128_isFinite(x))
             {
-                return trig(fn, x, rounding, ctxnull);
+                return trigImpl(fn, x, rounding, ctxnull);
             }
         }
         if (d128.d128_isNaN(x))
@@ -91,56 +91,56 @@ internal static class D128Trig
 
     internal static d128 d128_sin_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_SIN, x, rounding, ctxnull);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_SIN, x, rounding, ctxnull);
     }
     internal static d128 d128_sin_tte(d128 x)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_SIN, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_SIN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_sin_rnd(d128 x, Round rnd)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_SIN, x, rnd, null);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_SIN, x, rnd, null);
     }
     internal static d128 d128_sin_ctx(d128 x, context ctx)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_SIN, x, ctx.round, ctx);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_SIN, x, ctx.round, ctx);
     }
 
     // --- cos ---
 
     internal static d128 d128_cos_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_COS, x, rounding, ctxnull);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_COS, x, rounding, ctxnull);
     }
     internal static d128 d128_cos_tte(d128 x)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_COS, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_COS, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_cos_rnd(d128 x, Round rnd)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_COS, x, rnd, null);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_COS, x, rnd, null);
     }
     internal static d128 d128_cos_ctx(d128 x, context ctx)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_COS, x, ctx.round, ctx);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_COS, x, ctx.round, ctx);
     }
 
     // --- tan ---
 
     internal static d128 d128_tan_rnd_ctxnull(d128 x, Round rounding, context? ctxnull)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_TAN, x, rounding, ctxnull);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_TAN, x, rounding, ctxnull);
     }
     internal static d128 d128_tan_tte(d128 x)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_TAN, x, Round.ROUND_TIES_TO_EVEN, null);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_TAN, x, Round.ROUND_TIES_TO_EVEN, null);
     }
     internal static d128 d128_tan_rnd(d128 x, Round rnd)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_TAN, x, rnd, null);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_TAN, x, rnd, null);
     }
     internal static d128 d128_tan_ctx(d128 x, context ctx)
     {
-        return trig(TrigFunction.TRIG_FUNCTION_TAN, x, ctx.round, ctx);
+        return trigImpl(TrigFunction.TRIG_FUNCTION_TAN, x, ctx.round, ctx);
     }
 }
