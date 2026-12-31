@@ -92,8 +92,8 @@ internal static class D128RSqrt
         return d128.d128_zero(false, 0); // rSqrt(+inf) = +0, no exception
     }
 
-    // The number of words of w[0 .. n) up to its top nonzero one.
-    private static int wordCount(ReadOnlySpan<ulong> w, int n)
+    // The number of words of w[0 ..< n] up to its top nonzero one, at least 1.
+    private static int significantU64Indicator(ReadOnlySpan<ulong> w, int n)
     {
         while ((n > 1) && (w[n - 1] == 0))
         {
@@ -103,7 +103,7 @@ internal static class D128RSqrt
     }
 
     // Whether w (n words) is a multiple of 10^k, k at most 19.
-    private static bool multipleOfPow10(ReadOnlySpan<ulong> w, int n, int k)
+    private static bool isMultipleOfPow10(ReadOnlySpan<ulong> w, int n, int k)
     {
         ulong rem = 0;
         for (int i = n - 1; i >= 0; i--)
@@ -136,7 +136,7 @@ internal static class D128RSqrt
         pow10_4(out t1[0], out t1[1], out t1[2], out t1[3], m1);
         pow10_4(out t2[0], out t2[1], out t2[2], out t2[3], m2);
         mul_u64Array(n, t1, 4, t2, 4);
-        int nn = wordCount(n, 8), nc = wordCount(c, 2);
+        int nn = significantU64Indicator(n, 8), nc = significantU64Indicator(c, 2);
         // R = floor(N / c), below 10^76 < 2^253, and whether anything is left over.
         Span<ulong> quotient = stackalloc ulong[MultiPrecisionElementary.U64_STRING_MAX_COUNT];
         quotient.Clear();
@@ -192,7 +192,7 @@ internal static class D128RSqrt
             // Exact if the digits the rounding dropped were zeros; then the preferred exponent
             // -floor(Q(x)/2), or as near as 34 digits allow.
             int sd = digitLen_u128(s[0], s[1]); // s <= 10^38 < 2^127
-            if (sd > 34 && !multipleOfPow10(s, 2, sd - 34))
+            if (sd > 34 && !isMultipleOfPow10(s, 2, sd - 34))
             {
                 return result;
             }
