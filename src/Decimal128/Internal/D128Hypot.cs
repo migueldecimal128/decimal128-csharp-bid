@@ -18,6 +18,7 @@
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointExpLog;
+using static Decimal128.Internal.MulPow10;
 using static Decimal128.Internal.context;
 using static Decimal128.Internal.Round05Up;
 using static Decimal128.Internal.DivPow10U64Reciprocal;
@@ -106,25 +107,10 @@ internal static class D128Hypot
         UInt128 padded = c;
         if (pad > 0)
         {
-            Span<ulong> t = stackalloc ulong[4];
-            timesPow10(t, padded, pad);
-            padded = new UInt128(t[1], t[0]);
+            U128 scaled = mulPow10_128_128((long)(ulong)padded, (long)(ulong)(padded >> 64), pad);
+            padded = new UInt128((ulong)scaled.dw1, (ulong)scaled.dw0);
         }
         return d128.d128Pack(false, q - pad, (long)(ulong)padded, (long)(ulong)(padded >> 64));
-    }
-
-    // r = c * 10^k, below 2^256.
-    private static void timesPow10(Span<ulong> r, UInt128 c, int k)
-    {
-        Span<ulong> t = stackalloc ulong[4];
-        Span<ulong> p = stackalloc ulong[6];
-        Span<ulong> cw = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
-        pow10_4(out t[0], out t[1], out t[2], out t[3], k);
-        mul_u64Array(p, t, 4, cw, 2);
-        for (int i = 0; i < 4; i++)
-        {
-            r[i] = p[i];
-        }
     }
 
     // r = floor(sqrt(n)), of at most 188 bits, and whether it is exact.
@@ -228,9 +214,8 @@ internal static class D128Hypot
         if (sa - sb >= 20) // a, and a relative 10^-38 at most
         {
             int k = 34 - (sa - qa);
-            Span<ulong> t = stackalloc ulong[4];
-            timesPow10(t, a, k);
-            return hypotResult(new UInt128(t[1], t[0]), qa - k, Residue.RESIDUE_LT_HALF, rounding, ctxnull);
+            U128 padded = mulPow10_128_128((long)(ulong)a, (long)(ulong)(a >> 64), k);
+            return hypotResult(new UInt128((ulong)padded.dw1, (ulong)padded.dw0), qa - k, Residue.RESIDUE_LT_HALF, rounding, ctxnull);
         }
         // Both as whole numbers of 10^e, below 10^54, with at least 36 digits in the larger.
         int low = (qa < qb) ? qa : qb, e = low;
@@ -244,8 +229,16 @@ internal static class D128Hypot
         Span<ulong> s = stackalloc ulong[6];
         Span<ulong> r = stackalloc ulong[3];
         ulong c = 0;
-        timesPow10(u, a, qa - e);
-        timesPow10(v, b, qb - e);
+        U256 ua = mulPow10_256_128((long)(ulong)a, (long)(ulong)(a >> 64), qa - e);
+        U256 vb = mulPow10_256_128((long)(ulong)b, (long)(ulong)(b >> 64), qb - e);
+        u[0] = (ulong)ua.dw0;
+        u[1] = (ulong)ua.dw1;
+        u[2] = (ulong)ua.dw2;
+        u[3] = (ulong)ua.dw3;
+        v[0] = (ulong)vb.dw0;
+        v[1] = (ulong)vb.dw1;
+        v[2] = (ulong)vb.dw2;
+        v[3] = (ulong)vb.dw3;
         sqr_u64Array(p, u, 3);
         sqr_u64Array(s, v, 3);
         for (int i = 0; i < 6; i++)
