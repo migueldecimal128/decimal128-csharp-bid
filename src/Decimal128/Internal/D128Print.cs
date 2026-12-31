@@ -217,7 +217,7 @@ internal static class D128Print
 
     // d128_formatInto's paths past the one-word plain one, in their own frame.
     [MethodImpl(MethodImplOptions.NoInlining)]
-    private static int renderDecimalFull(Span<char> ascii, d128 x, int formatStyle)
+    internal static int renderDecimalFull(Span<char> ascii, d128 x, int formatStyle)
     {
         // D8 (decimal128-c-bid): canonical finite operands fall through; any other
         // operand is canonicalized, and a now-finite one calls this entry again.
