@@ -1,36 +1,33 @@
 // SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
-
-// The fixed-point constants of the trigonometric functions (FixedPointTrig.cs), least
-// significant word first, 192 fraction bits, rounded to nearest, and the decimal constants
-// of the special values of atan and atan2.
+// Fixed-point constants of the trigonometric functions (FixedPointTrig.cs), least significant word
+// first, 192 fraction bits, rounded to nearest: decimal128-c (core/include/FixedPointTrigTables.h,
+// written by core/tools/make_fixed_point_trig_tables.py from python-flint 0.9.0, 640 bits),
+// transcribed by a script -- do not hand-edit.
 //
-// Copied by a script, not by hand, from decimal128-c 853412f
-// (core/include/FixedPointTrigTables.h, which core/tools/make_fixed_point_trig_tables.py
-// wrote from python-flint 0.9.0 at 640 bits) -- do not hand-edit.
-//
-// In C#: each table is a ReadOnlySpan over data in the assembly image, as in
-// ElementaryTables.cs; a two-dimensional C table is stored row after row, and its ROW_WORDS
-// constant gives the length of a row. The C's pack_128_64x64(hi, lo) constants are UInt128s.
+// In C#: the C's [n][3] tables are flat, three words a row (load_fixed192 takes row i); its
+// TRIG_DEC_*_C macros are UInt128 constants.
 
 namespace Decimal128.Internal;
 
 internal static class FixedPointTrigTables
 {
     // pi / 4
-    internal static ReadOnlySpan<ulong> TRIG_PI_OVER_4 => [
-        0x29024e088a67cc74UL, 0xc4c6628b80dc1cd1UL, 0xc90fdaa22168c234UL,
+    internal static ReadOnlySpan<ulong> TRIG_PI_OVER_4 =>
+    [
+        0x29024e088a67cc74UL, 0xc4c6628b80dc1cd1UL, 0xc90fdaa22168c234UL
     ];
 
     // 1/pi, 512 fraction bits, rounded down
-    internal static ReadOnlySpan<ulong> TRIG_INV_PI => [
+    internal static ReadOnlySpan<ulong> TRIG_INV_PI =>
+    [
         0x74411afa975da242UL, 0x7f0ef58e5894d39fUL, 0x0324977504e8c90eUL, 0xdb92371d2126e970UL,
-        0xff28b1d5ef5de2b0UL, 0x6db14acc9e21c820UL, 0xfe13abe8fa9a6ee0UL, 0x517cc1b727220a94UL,
+        0xff28b1d5ef5de2b0UL, 0x6db14acc9e21c820UL, 0xfe13abe8fa9a6ee0UL, 0x517cc1b727220a94UL
     ];
 
     // sin(pi j / 1024), j from 0 to 256
-    internal const int TRIG_SIN_ROW_WORDS = 3; // 257 rows
-    internal static ReadOnlySpan<ulong> TRIG_SIN => [
+    internal static ReadOnlySpan<ulong> TRIG_SIN =>
+    [
         0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
         0x6519d644d66eee78UL, 0x57480f7956b64707UL, 0x00c90fc5f66525d2UL,
         0x548e66218b87e818UL, 0xab967fe6b7a9b037UL, 0x01921f0fe6700711UL,
@@ -287,12 +284,12 @@ internal static class FixedPointTrigTables
         0x1a3e627841b79ae9UL, 0x5d6635109164f740UL, 0xb35879fa959c323cUL,
         0x58eb7d5315df01f2UL, 0xa156468ef6c18c60UL, 0xb3e7bc248d78802eUL,
         0xa16308d13450a56cUL, 0x4a85350f69018c54UL, 0xb4768f550ce389fdUL,
-        0x1d6f60ba893ba84dUL, 0x597d89b3754abe9fUL, 0xb504f333f9de6484UL,
+        0x1d6f60ba893ba84dUL, 0x597d89b3754abe9fUL, 0xb504f333f9de6484UL
     ];
 
     // 1 - cos(pi j / 1024), j from 0 to 256
-    internal const int TRIG_VERS_ROW_WORDS = 3; // 257 rows
-    internal static ReadOnlySpan<ulong> TRIG_VERS => [
+    internal static ReadOnlySpan<ulong> TRIG_VERS =>
+    [
         0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
         0x7da787655fccfb30UL, 0xcfcebc8281334621UL, 0x00004ef4ef17f16aUL,
         0xcea46626f9a18e97UL, 0xc71cef8861201397UL, 0x00013bd38bab6d94UL,
@@ -549,12 +546,12 @@ internal static class FixedPointTrigTables
         0xc9c8a43d29dc0e41UL, 0x14d2d7106bc23773UL, 0x49528085aa819b0dUL,
         0xb87b2e7b79a52337UL, 0x1583fea0ed467808UL, 0x49df9461f3ec576dUL,
         0x675f41668ca71748UL, 0x8c822d7db49f72edUL, 0x4a6d189680eb22b5UL,
-        0xe2909f4576c457b3UL, 0xa682764c8ab54160UL, 0x4afb0ccc06219b7bUL,
+        0xe2909f4576c457b3UL, 0xa682764c8ab54160UL, 0x4afb0ccc06219b7bUL
     ];
 
     // atan((2j + 1) / 128), j from 0 to 63: the arctangents of the midpoints of the steps of 1/64
-    internal const int TRIG_ATAN_MID_ROW_WORDS = 3; // 64 rows
-    internal static ReadOnlySpan<ulong> TRIG_ATAN_MID => [
+    internal static ReadOnlySpan<ulong> TRIG_ATAN_MID =>
+    [
         0x8ed0ad402e345e00UL, 0xd00c46a3f77cc15eUL, 0x01fffd555bbba972UL,
         0x8dd4fb816aaedaa3UL, 0xce7603f5cab5251bUL, 0x05ffb80612970d6bUL,
         0x184ecc9b220db88cUL, 0x918538b230da72f6UL, 0x09feb2f8b4e4ec8bUL,
@@ -618,12 +615,12 @@ internal static class FixedPointTrigTables
         0x1812b904e3b003f2UL, 0x838827fe361448e7UL, 0xc1ddf62e6f711098UL,
         0xce4aa623cab62fb5UL, 0xf5ad957f4bc61565UL, 0xc3f68756e2d1510aUL,
         0x6f74b5da8a15c194UL, 0x480edb8866516455UL, 0xc606c8a2e7a4eb7dUL,
-        0x3b7d29bec708214dUL, 0xccbcac0791ef71d4UL, 0xc80ed9f7778c3ad0UL,
+        0x3b7d29bec708214dUL, 0xccbcac0791ef71d4UL, 0xc80ed9f7778c3ad0UL
     ];
 
     // 1/(2k + 1), k from 0 to 14 (entry 0 unused)
-    internal const int TRIG_ODD_INV_ROW_WORDS = 3; // 15 rows
-    internal static ReadOnlySpan<ulong> TRIG_ODD_INV => [
+    internal static ReadOnlySpan<ulong> TRIG_ODD_INV =>
+    [
         0x0000000000000000UL, 0x0000000000000000UL, 0x0000000000000000UL,
         0x5555555555555555UL, 0x5555555555555555UL, 0x5555555555555555UL,
         0x3333333333333333UL, 0x3333333333333333UL, 0x3333333333333333UL,
@@ -638,17 +635,17 @@ internal static class FixedPointTrigTables
         0x90b21642c8590b21UL, 0x42c8590b21642c85UL, 0x0b21642c8590b216UL,
         0x3d70a3d70a3d70a4UL, 0xa3d70a3d70a3d70aUL, 0x0a3d70a3d70a3d70UL,
         0x25ed097b425ed098UL, 0xed097b425ed097b4UL, 0x097b425ed097b425UL,
-        0xdcb08d3dcb08d3ddUL, 0xd3dcb08d3dcb08d3UL, 0x08d3dcb08d3dcb08UL,
+        0xdcb08d3dcb08d3ddUL, 0xd3dcb08d3dcb08d3UL, 0x08d3dcb08d3dcb08UL
     ];
 
-    // pi/2, 3pi/4 and pi as c * 10^-33 and pi/4 as c * 10^-34, c their first 34 digits, and whether the rest
-    // is above a half of the last digit: the special values of atan and atan2 (fixedNudge rounds them)
-    internal static UInt128 TRIG_DEC_PI_OVER_4_C => new UInt128(0x0001833b2f5af8a3UL, 0x52dbd57c41610ee5UL);
-    internal static UInt128 TRIG_DEC_PI_OVER_2_C => new UInt128(0x00004d723cabcb53UL, 0xdd5f2ab27379cfc7UL);
-    internal static UInt128 TRIG_DEC_3PI_OVER_4_C => new UInt128(0x0000742b5b01b0fdUL, 0xcc0ec00bad36b7abUL);
-    internal static UInt128 TRIG_DEC_PI_C => new UInt128(0x00009ae4795796a7UL, 0xbabe5564e6f39f8eUL);
+    // pi/2, 3pi/4 and pi as c * 10^-33 and pi/4 as c * 10^-34, c their first 34 digits, and whether the
+    // rest is above a half of the last digit: the special values of atan and atan2 (fixedNudge rounds them)
+    internal static readonly UInt128 TRIG_DEC_PI_OVER_4_C = new UInt128(0x0001833b2f5af8a3UL, 0x52dbd57c41610ee5UL);
     internal const bool TRIG_DEC_PI_OVER_4_ABOVE_HALF = false;
+    internal static readonly UInt128 TRIG_DEC_PI_OVER_2_C = new UInt128(0x00004d723cabcb53UL, 0xdd5f2ab27379cfc7UL);
     internal const bool TRIG_DEC_PI_OVER_2_ABOVE_HALF = false;
+    internal static readonly UInt128 TRIG_DEC_3PI_OVER_4_C = new UInt128(0x0000742b5b01b0fdUL, 0xcc0ec00bad36b7abUL);
     internal const bool TRIG_DEC_3PI_OVER_4_ABOVE_HALF = false;
+    internal static readonly UInt128 TRIG_DEC_PI_C = new UInt128(0x00009ae4795796a7UL, 0xbabe5564e6f39f8eUL);
     internal const bool TRIG_DEC_PI_ABOVE_HALF = true;
 }
