@@ -1,30 +1,31 @@
 // SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
-
-// The base-2 float kernel: Base2Float384, then Base2Float768 (Base2FloatArithmetic.cs), for the
-// results the fixed-point paths cannot decide. Slow, simple and right: exp, ln, the rounding
-// test, the hyperbolic functions, the trig functions and the inverse trig functions (angle), to
-// which the half-revolution forms are added. Each operation is right to a few last bits;
-// BASE2_FLOAT_SAFE_BIT_COUNT leaves 80 bits for all of them.
+// The base-2 float kernel: 6 words, then 12 (Base2FloatArithmetic.cs), for the results the
+// fixed-point paths cannot decide. Slow, simple and right: ported from decimal128-c
+// (core/src/Base2FloatKernel.c and core/include/Base2FloatKernel.h), itself ported from
+// decimal128-c-libbid 648b420 (src/bid_wide.c, src/bid_wide_impl.h), which checks it against a
+// 20,000-bit oracle: exp, ln, the rounding test, the hyperbolic functions, its trig functions
+// and its inverse trig functions (angle), to which the half-revolution forms are added.
+// Each operation is right to a few last bits; base2FloatSafeBitCount leaves 80 bits for all
+// of them.
 //
-// Ported from decimal128-c (core/src/Base2FloatKernel.c, core/src/Base2FloatKernelBody.h
-// and core/include/Base2FloatKernel.h), which ported it from decimal128-c-libbid 648b420
-// (src/bid_wide.c, src/bid_wide_impl.h); c-libbid checks it against a 20,000-bit oracle.
-//
-// In C#: C includes the body once for each width (384 and 768); here Base2FloatKernel<TWords> holds
-// it, derived from Base2FloatArithmetic<TWords> (Base2FloatArithmetic.cs) for its
-// functions' names, and Base2FloatKernel takes 6 words, then 12.
+// In C#: the C's functions name_base2Float(bn, ...) are static functions here with the C's
+// names, and they call the arithmetic's (Base2FloatArithmetic.cs) by their C names.
+// atan, floor, log and sqrt are Math.Atan, Math.Floor, Math.Log and Math.Sqrt; addCarry64 is
+// add64.
 
+using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Finalize;
 using static Decimal128.Internal.FinalizeTte;
 using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.MultiPrecisionElementary;
-using static Decimal128.Internal.Verify;
 using static Decimal128.Internal.Base2FloatTables;
 using static Decimal128.Internal.DivPow10U64Reciprocal;
+using static Decimal128.Internal.Base2FloatArithmetic;
 
 namespace Decimal128.Internal;
 
+/// <summary>The hyperbolic functions (the C's HyperbolicFunction).</summary>
 internal enum HyperbolicFunction
 {
     HYPERBOLIC_FUNCTION_SINH,
@@ -36,7 +37,7 @@ internal enum HyperbolicFunction
 }
 
 /// <summary>The half-revolution kernels: sin, cos, tan and cot of pi g, for g in (0, 1/4] after
-/// the exact reduction of D128TrigPi.cs.</summary>
+/// the exact reduction of D128TrigPi.cs (the C's TrigPiFunction).</summary>
 internal enum TrigPiFunction
 {
     TRIG_PI_FUNCTION_SIN,
@@ -45,6 +46,7 @@ internal enum TrigPiFunction
     TRIG_PI_FUNCTION_COT
 }
 
+/// <summary>sin, cos and tan (the C's TrigFunction).</summary>
 internal enum TrigFunction
 {
     TRIG_FUNCTION_SIN,
@@ -52,6 +54,7 @@ internal enum TrigFunction
     TRIG_FUNCTION_TAN
 }
 
+/// <summary>The inverse functions as the angle of a point (the C's ArcFunction).</summary>
 internal enum ArcFunction
 {
     ARC_FUNCTION_ATAN2,
@@ -61,17 +64,17 @@ internal enum ArcFunction
 
 internal static class Base2FloatKernel
 {
-    /// <summary>fn of x = (-1)^neg c 10^q, correctly rounded, with every flag. |x| below 10^5
-    /// for sinh and cosh; not 0, and inside the domain (acosh: x > 1; atanh: |x| &lt; 1); not
-    /// an exact result.</summary>
+    /// <summary>fn of x = (-1)^neg c 10^q, correctly rounded, with every flag. |x| below 10^5 for
+    /// sinh and cosh; not 0, and inside the domain (acosh: x &gt; 1; atanh: |x| &lt; 1); not an
+    /// exact result.</summary>
     internal static d128 base2FloatHyperbolic(HyperbolicFunction fn, bool neg, UInt128 c, int q, Round rounding,
                                               context? ctxnull)
     {
-        if (Base2FloatKernel<WideWords6>.hyperbolic(out d128 r, fn, neg, c, q, rounding, ctxnull))
+        if (hyperbolic(6, out d128 r, fn, neg, c, q, rounding, ctxnull))
         {
             return r;
         }
-        if (Base2FloatKernel<WideWords12>.hyperbolic(out r, fn, neg, c, q, rounding, ctxnull))
+        if (hyperbolic(12, out r, fn, neg, c, q, rounding, ctxnull))
         {
             return r;
         }
@@ -79,18 +82,17 @@ internal static class Base2FloatKernel
         return d128.D128_QNAN0;
     }
 
-    /// <summary>fn of pi g, g = n 10^-k / 2^a (n nonzero, k at least 1, a 0 or 1) in (0, 1/4],
-    /// with the sign neg, correctly rounded, with every flag. Never an exact result
-    /// (D128TrigPi.cs takes those), and for cos, g at least 10^-18 (D128TrigPi.cs nudges 1 below
-    /// that).</summary>
+    /// <summary>fn of pi g, g = n 10^-k / 2^a (n nonzero, k at least 1, a 0 or 1) in (0, 1/4], with
+    /// the sign neg, correctly rounded, with every flag. Never an exact result (D128TrigPi.cs takes
+    /// those), and for cos, g at least 10^-18 (D128TrigPi.cs nudges 1 below that).</summary>
     internal static d128 base2FloatTrigPi(TrigPiFunction fn, bool neg, UInt128 n, int k, int a, Round rounding,
                                           context? ctxnull)
     {
-        if (Base2FloatKernel<WideWords6>.trigPi(out d128 r, fn, neg, n, k, a, rounding, ctxnull))
+        if (trigPi(6, out d128 r, fn, neg, n, k, a, rounding, ctxnull))
         {
             return r;
         }
-        if (Base2FloatKernel<WideWords12>.trigPi(out r, fn, neg, n, k, a, rounding, ctxnull))
+        if (trigPi(12, out r, fn, neg, n, k, a, rounding, ctxnull))
         {
             return r;
         }
@@ -102,11 +104,11 @@ internal static class Base2FloatKernel
     /// correctly rounded, with every flag.</summary>
     internal static d128 base2FloatTrig(TrigFunction fn, bool xneg, UInt128 c, int q, Round rounding, context? ctxnull)
     {
-        if (Base2FloatKernel<WideWords6>.trig(out d128 r, fn, xneg, c, q, rounding, ctxnull))
+        if (trig(6, out d128 r, fn, xneg, c, q, rounding, ctxnull))
         {
             return r;
         }
-        if (Base2FloatKernel<WideWords12>.trig(out r, fn, xneg, c, q, rounding, ctxnull))
+        if (trig(12, out r, fn, xneg, c, q, rounding, ctxnull))
         {
             return r;
         }
@@ -114,113 +116,123 @@ internal static class Base2FloatKernel
         return d128.D128_QNAN0;
     }
 
-    /// <summary>The angle of the point (x, y), x = (-1)^left xc 10^xq and y = yc 10^yq, in
-    /// radians, or in half-revolutions if pi, with the sign neg, correctly rounded, with every
-    /// flag: atan2 (atan is atan2(y, 1)); for asin, y = c 10^q is the argument and x the root of 1
-    /// - y^2; for acos, x is |argument| and y the root of 1 - x^2. Not both of x and y are 0; asin
-    /// and acos of an argument below 1 in magnitude; never an exact result.</summary>
+    /// <summary>The angle of the point (x, y), x = (-1)^left xc 10^xq and y = yc 10^yq, in radians,
+    /// or in half-revolutions if pi, with the sign neg, correctly rounded, with every flag: atan2
+    /// (atan is atan2(y, 1)); for asin, y = c 10^q is the argument and x the root of 1 - y^2; for
+    /// acos, x is |argument| and y the root of 1 - x^2. Not both of x and y are 0; asin and acos of
+    /// an argument below 1 in magnitude; never an exact result.</summary>
     internal static d128 base2FloatAngle(ArcFunction fn, bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc,
                                          int xq, Round rounding, context? ctxnull)
     {
-        if (Base2FloatKernel<WideWords6>.angle(out d128 r, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull))
+        if (angle(6, out d128 r, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull))
         {
             return r;
         }
-        if (Base2FloatKernel<WideWords12>.angle(out r, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull))
+        if (angle(12, out r, fn, pi, neg, left, yc, yq, xc, xq, rounding, ctxnull))
         {
             return r;
         }
         verify("12 words round every result", false);
         return d128.D128_QNAN0;
     }
-}
 
-internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
-    where TWords : struct, IWideWords
-{
-    private static int BASE2_FLOAT_SAFE_BIT_COUNT => 64 * BN - 80;
-
-    private static Base2Float<TWords> exp(Base2Float<TWords> a) // |a| below 2^20
+    /// <summary>The bits of a bn-word result that are right: 80 are left for the error of the
+    /// operations.</summary>
+    private static int base2FloatSafeBitCount(int bn)
     {
-        if (isZero(a) || (a.e < -64 * BN))
+        return 64 * bn - 80;
+    }
+
+    /// <summary>|a| below 2^20</summary>
+    private static Base2Float exp(int bn, Base2Float a)
+    {
+        if (isZero(bn, a) || (a.e < -64 * bn))
         {
-            return add(of(1), a);
+            return add(bn, of(bn, 1), a);
         }
-        int k = (int)Math.Floor(toDouble((a.e < -900) ? of(0) : a) * 1.4426950408889634 + 0.5);
-        Base2Float<TWords> r = sub(a, scale(mulw(load(BASE2_FLOAT_LN2, 0), (ulong)((k < 0) ? -k : k)), 0));
+        int k = (int)Math.Floor(
+            toDouble(bn, (a.e < -900) ? of(bn, 0) : a) * 1.4426950408889634 +
+            0.5);
+        Base2Float r = sub(bn, a, scale(
+                   mulw(bn, load(bn, BASE2_FLOAT_LN2, 0), (ulong)((k < 0) ? -k : k)),
+                   0));
         if (k < 0)
         {
-            r = add(a, mulw(load(BASE2_FLOAT_LN2, 0), (ulong)-k));
+            r = add(bn, a, mulw(bn, load(bn, BASE2_FLOAT_LN2, 0), (ulong)-k));
         }
         r.e -= 12;
-        Base2Float<TWords> s = of(1);
-        for (int n = 64 * BN / 12; n >= 1; n--)
+        Base2Float s = of(bn, 1);
+        for (int n = 64 * bn / 12; n >= 1; n--)
         {
-            s = add(of(1), divw(mul(s, r), (ulong)n));
+            s = add(bn, of(bn, 1),
+                divw(bn, mul(bn, s, r), (ulong)n));
         }
         for (int i = 0; i < 12; i++)
         {
-            s = sqr(s);
+            s = sqr(bn, s);
         }
         return scale(s, k);
     }
 
-    private static Base2Float<TWords> ln(Base2Float<TWords> a) // a > 0
+    /// <summary>a &gt; 0</summary>
+    private static Base2Float ln(int bn, Base2Float a)
     {
         int k = a.e;
         a.e = 0;
-        if (toDouble(a) < 0.7)
+        if (toDouble(bn, a) < 0.7)
         {
             a.e = 1;
             k--;
         }
-        Base2Float<TWords> y = ofDouble(Math.Log(toDouble(a)));
-        Base2Float<TWords> t = sub(mul(a, exp(negate(y))), of(1)), s = of(0);
-        if (!isZero(t))
+        Base2Float y = ofDouble(bn, Math.Log(toDouble(bn, a)));
+        Base2Float t = sub(bn, mul(bn, a, exp(bn, negate(y))),
+            of(bn, 1));
+        Base2Float s = of(bn, 0);
+        if (!isZero(bn, t))
         {
-            for (int n = 64 * BN / -t.e + 2; n >= 1; n--)
+            for (int n = 64 * bn / -t.e + 2; n >= 1; n--)
             {
-                s = sub(divw(of(1), (ulong)n), mul(t, s));
+                s = sub(bn, divw(bn, of(bn, 1), (ulong)n),
+                    mul(bn, t, s));
             }
-            s = mul(s, t);
+            s = mul(bn, s, t);
         }
-        Base2Float<TWords> l = mulw(load(BASE2_FLOAT_LN2, 0), (ulong)((k < 0) ? -k : k));
+        Base2Float l = mulw(bn, load(bn, BASE2_FLOAT_LN2, 0),
+                                                      (ulong)((k < 0) ? -k : k));
         l.neg = k < 0;
         // Near 1, where they would cancel, k is 0.
-        return add(l, add(y, s));
+        return add(bn, l, add(bn, y, s));
     }
 
     /// <summary>Rounds v, whose error is below 2^(v.e - safe). False when undecided; 12 words
     /// take the result as it is.</summary>
-    private static bool round(out d128 result, Base2Float<TWords> v, int safe, Round rounding, context? ctxnull)
+    private static bool round(int bn, out d128 result, Base2Float v, int safe, Round rounding, context? ctxnull)
     {
         result = default;
-        if (isZero(v) || ((safe < 130) && (BN != 12)))
+        if (isZero(bn, v) || ((safe < 130) && (bn != 12)))
         {
             return false;
         }
         bool neg = v.neg;
         v.neg = false;
         int d = (int)Math.Floor(((double)v.e - 1) * 0.30102999566398120);
-        WideBuffer oBuffer = default, aBuffer = default;
-        Span<ulong> o = ((Span<ulong>)oBuffer).Slice(0, BN + 2);
-        Span<ulong> a = ((Span<ulong>)aBuffer).Slice(0, BN + 2);
+        Span<ulong> o = stackalloc ulong[14];
+        Span<ulong> a = stackalloc ulong[14];
         Span<ulong> f = stackalloc ulong[4];
         for (int tries = 0; tries < 4; tries++)
         {
-            Base2Float<TWords> y = pow10(v, 33 - d);
+            Base2Float y = pow10(bn, v, 33 - d);
             if ((y.e < 100) || (y.e > 127))
             {
                 return false; // y is near 10^33 to 10^34
             }
             a.Clear();
-            Span<ulong> yw = words(ref y);
-            for (int i = 0; i < BN; i++)
+            for (int i = 0; i < bn; i++)
             {
-                a[i] = yw[i];
+                a[i] = y.w[i];
             }
-            // the value is a / 2^(64 BN - y.e): the integer, and the 256 bits below it
-            shr_u64Array(o, 6, a, BN, (64 * BN - y.e - 256 < 0) ? 0 : 64 * BN - y.e - 256);
+            // the value is a / 2^(64 bn - y.e): the integer, and the 256 bits below it
+            shr_u64Array(o, 6, a, bn, (64 * bn - y.e - 256 < 0) ? 0 : 64 * bn - y.e - 256);
             UInt128 z = new UInt128(o[5], o[4]);
             if (z >= powerOfTen128(34))
             {
@@ -249,7 +261,7 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
                 all0 |= f[i] & mask;
                 all1 &= f[i] | ~mask;
             }
-            if (((window < 8) || (all0 == 0) || (all1 == ones)) && (BN != 12))
+            if (((window < 8) || (all0 == 0) || (all1 == ones)) && (bn != 12))
             {
                 return false;
             }
@@ -261,39 +273,44 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
     }
 
     /// <summary>|x| = c 10^q, below 10^5 for sinh and cosh.</summary>
-    internal static bool hyperbolic(out d128 result, HyperbolicFunction fn, bool neg, UInt128 c, int q, Round rounding,
+    internal static bool hyperbolic(int bn, out d128 result, HyperbolicFunction fn, bool neg, UInt128 c, int q, Round rounding,
                                     context? ctxnull)
     {
-        Base2Float<TWords> x = pow10(of128(c), q), one = of(1), v;
-        int safe = BASE2_FLOAT_SAFE_BIT_COUNT;
+        Base2Float x = pow10(bn, of128(bn, c), q),
+                  one = of(bn, 1), v;
+        int safe = base2FloatSafeBitCount(bn);
         if ((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH) || (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH)
             || (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH))
         {
-            Base2Float<TWords> e = exp(x), i = inv(e), sum = add(e, i), diff = sub(e, i);
+            Base2Float e = exp(bn, x), i = inv(bn, e), sum = add(bn, e, i),
+                      diff = sub(bn, e, i);
             if (fn != HyperbolicFunction.HYPERBOLIC_FUNCTION_COSH)
             {
                 safe -= e.e - diff.e; // for a small x
             }
-            v = (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH) ? div(diff, sum)
-                : scale((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH) ? diff : sum, -1);
+            v = (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_TANH)
+                    ? div(bn, diff, sum)
+                    : scale((fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_SINH) ? diff : sum, -1);
         }
         else
         {
             // |x - 1| exactly, for x near 1
             UInt128 unit = ((q <= 0) && (q >= -34)) ? powerOfTen128(-q) : UInt128.Zero;
-            Base2Float<TWords> less = (unit != UInt128.Zero)
-                                         ? pow10(of128((unit < c) ? c - unit : unit - c), q)
-                                         : sub(x, one);
+            Base2Float less = (unit != UInt128.Zero)
+                                 ? pow10(bn, of128(bn, (unit < c) ? c - unit : unit - c), q)
+                                 : sub(bn, x, one);
             less.neg = false;
             if (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ATANH)
             {
-                v = scale(ln(div(add(one, x), less)), -1);
+                v = scale(
+                    ln(bn, div(bn, add(bn, one, x), less)), -1);
             }
             else
             {
-                Base2Float<TWords> sq = (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH) ? mul(less, add(x, one))
-                                                                         : add(sqr(x), one);
-                v = ln(add(x, sqrt(sq)));
+                Base2Float sq = (fn == HyperbolicFunction.HYPERBOLIC_FUNCTION_ACOSH)
+                                   ? mul(bn, less, add(bn, x, one))
+                                   : add(bn, sqr(bn, x), one);
+                v = ln(bn, add(bn, x, sqrt(bn, sq)));
             }
             if (v.e < 0)
             {
@@ -301,47 +318,47 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
             }
         }
         v.neg = neg;
-        return round(out result, v, safe, rounding, ctxnull);
+        return round(bn, out result, v, safe, rounding, ctxnull);
     }
 
     /// <summary>sin a, for 0 &lt;= a &lt;= pi/2</summary>
-    private static Base2Float<TWords> sin(Base2Float<TWords> a)
+    private static Base2Float sin(int bn, Base2Float a)
     {
-        Base2Float<TWords> q = sqr(a), s = of(1);
-        for (int n = 12 * BN + 12; n >= 1; n--)
+        Base2Float q = sqr(bn, a), s = of(bn, 1);
+        for (int n = 12 * bn + 12; n >= 1; n--)
         {
-            s = sub(of(1), divw(mul(q, s), (ulong)(2 * n * (2 * n + 1))));
+            s = sub(bn, of(bn, 1), divw(bn, mul(bn, q, s), (ulong)(2 * n * (2 * n + 1))));
         }
-        return mul(a, s);
+        return mul(bn, a, s);
     }
 
-    /// <summary>fn of pi g, g = n 10^-k / 2^a in (0, 1/4]: sin pi g, and cos pi g as sin pi (1/2
-    /// - g).</summary>
-    internal static bool trigPi(out d128 result, TrigPiFunction fn, bool neg, UInt128 n, int k, int a, Round rounding,
+    /// <summary>fn of pi g, g = n 10^-k / 2^a in (0, 1/4]: sin pi g, and cos pi g as sin pi (1/2 -
+    /// g).</summary>
+    internal static bool trigPi(int bn, out d128 result, TrigPiFunction fn, bool neg, UInt128 n, int k, int a, Round rounding,
                                 context? ctxnull)
     {
-        Base2Float<TWords> g = scale(pow10(of128(n), -k), -a), pi = load(BASE2_FLOAT_PI, 2);
-        Base2Float<TWords> sn = sin(mul(pi, g)), v = sn;
+        Base2Float g = scale(pow10(bn, of128(bn, n), -k), -a), pi = load(bn, BASE2_FLOAT_PI, 2);
+        Base2Float sn = sin(bn, mul(bn, pi, g)), v = sn;
         if (fn != TrigPiFunction.TRIG_PI_FUNCTION_SIN)
         {
-            Base2Float<TWords> cs = sin(mul(pi, sub(scale(of(1), -1), g)));
+            Base2Float cs = sin(bn, mul(bn, pi, sub(bn, scale(of(bn, 1), -1), g)));
             v = (fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) ? cs
-                : (fn == TrigPiFunction.TRIG_PI_FUNCTION_TAN) ? div(sn, cs) : div(cs, sn);
+                : (fn == TrigPiFunction.TRIG_PI_FUNCTION_TAN) ? div(bn, sn, cs) : div(bn, cs, sn);
         }
         v.neg = neg;
-        return round(out result, v, BASE2_FLOAT_SAFE_BIT_COUNT, rounding, ctxnull);
+        return round(bn, out result, v, base2FloatSafeBitCount(bn), rounding, ctxnull);
     }
 
     /// <summary>x / pi, plus 1/2 if asked, is k + f. Returns f's distance to the nearest integer,
     /// whether k is odd, whether f is above 1/2, and 1/2 less that distance. |x| = c 10^q at least
-    /// 10^-21. The 7 words beyond BN cover 126 bits that a distance can lose, 70 for a small x, and
+    /// 10^-21. The 7 words beyond bn cover 126 bits that a distance can lose, 70 for a small x, and
     /// c's 113.</summary>
-    private static Base2Float<TWords> turns(out bool odd, out bool above, out Base2Float<TWords> toHalf, UInt128 c, int q,
-                                           bool plusHalf)
+    private static Base2Float turns(int bn, out bool odd, out bool above, out Base2Float toHalf, UInt128 c, int q,
+                                    bool plusHalf)
     {
         Span<ulong> w = stackalloc ulong[BASE2_FLOAT_INV_PI_WORDS + 2];
         Span<ulong> cw = stackalloc ulong[2] { (ulong)c, (ulong)(c >> 64) };
-        int n = BN + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
+        int n = bn + 7 + ((q > 0) ? q * 10 / 192 + 1 : 0); // log2(10) / 64 is below 10 / 192
         mul_u64Array(w, BASE2_FLOAT_INV_PI.Slice(BASE2_FLOAT_INV_PI_WORDS - n), n, cw, 2);
         for (; q < 0; q += 19)
         {
@@ -356,14 +373,17 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
                 break;
             }
         }
-        for (; q > 0; q -= 19) // only the lowest word of the integer is kept
+        for (; q > 0; q -= 19)
         {
+            // only the lowest word of the integer is kept
             ulong t = p10lo((q < 19) ? q : 19), carry = 0;
             for (int i = 0; i <= n; i++)
             {
                 ulong hi = mul64(out ulong lo, w[i], t);
-                w[i] = add64(out ulong cy, lo, carry, 0);
-                carry = hi + cy;
+                lo += carry;
+                hi += (lo < carry) ? 1UL : 0UL;
+                w[i] = lo;
+                carry = hi;
             }
         }
         if (plusHalf)
@@ -377,75 +397,75 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
         {
             neg_u64Array(w, n);
         }
-        Base2Float<TWords> d = norm(w, n, 0, false);
+        Base2Float d = norm(bn, w, n, 0, false);
         neg_u64Array(w, n);
         w[n - 1] ^= 1UL << 63;
-        toHalf = norm(w, n, 0, false);
+        toHalf = norm(bn, w, n, 0, false);
         return d;
     }
 
     /// <summary>sin, cos or tan of x = (-1)^xneg c 10^q: decimal128-c-libbid's trig.</summary>
-    internal static bool trig(out d128 result, TrigFunction fn, bool xneg, UInt128 c, int q, Round rounding,
+    internal static bool trig(int bn, out d128 result, TrigFunction fn, bool xneg, UInt128 c, int q, Round rounding,
                               context? ctxnull)
     {
-        Base2Float<TWords> pi = load(BASE2_FLOAT_PI, 2);
-        Base2Float<TWords> v = sin(mul(pi, turns(out bool odd, out bool above, out Base2Float<TWords> toHalf, c,
-                                                q, fn == TrigFunction.TRIG_FUNCTION_COS)));
+        Base2Float pi = load(bn, BASE2_FLOAT_PI, 2),
+                  v = sin(bn, mul(bn, pi, turns(bn, out bool odd, out bool above, out Base2Float toHalf, c, q,
+                                        fn == TrigFunction.TRIG_FUNCTION_COS)));
         if (fn == TrigFunction.TRIG_FUNCTION_TAN)
         {
-            v = div(v, sin(mul(pi, toHalf)));
+            v = div(bn, v, sin(bn, mul(bn, pi, toHalf)));
         }
         v.neg = (fn == TrigFunction.TRIG_FUNCTION_SIN) ? (xneg != odd)
             : (fn == TrigFunction.TRIG_FUNCTION_COS) ? odd : (xneg != above);
-        return round(out result, v, BASE2_FLOAT_SAFE_BIT_COUNT, rounding, ctxnull);
+        return round(bn, out result, v, base2FloatSafeBitCount(bn), rounding, ctxnull);
     }
 
     /// <summary>atan t, for 0 &lt;= t &lt;= 1: y + atan((t cos y - sin y) / (cos y + t sin y)), y =
-    /// atan t in double. A t below 2^-64 BN is its own arctangent to more than BN words (atan t = t
+    /// atan t in double. A t below 2^-64 bn is its own arctangent to more than bn words (atan t = t
     /// - t^3/3 + ...).</summary>
-    private static Base2Float<TWords> atan(Base2Float<TWords> t)
+    private static Base2Float atan(int bn, Base2Float t)
     {
-        if (isZero(t) || (t.e < -64 * BN))
+        if (isZero(bn, t) || (t.e < -64 * bn))
         {
             return t;
         }
-        Base2Float<TWords> y = ofDouble(Math.Atan(toDouble(t)));
-        if (!isZero(y))
+        Base2Float y = ofDouble(bn, Math.Atan(toDouble(bn, t)));
+        if (!isZero(bn, y))
         {
-            Base2Float<TWords> sn = sin(y), cs = sin(sub(load(BASE2_FLOAT_PI, 1), y));
-            t = div(sub(mul(t, cs), sn), add(cs, mul(t, sn)));
+            Base2Float sn = sin(bn, y), cs = sin(bn, sub(bn, load(bn, BASE2_FLOAT_PI, 1), y));
+            t = div(bn, sub(bn, mul(bn, t, cs), sn), add(bn, cs, mul(bn, t, sn)));
         }
-        if (isZero(t))
+        if (isZero(bn, t))
         {
             return y;
         }
-        Base2Float<TWords> q = sqr(t), s = of(0); // t is below 2^-45
-        for (int n = 64 * BN / (-2 * t.e) + 2; n >= 0; n--)
+        Base2Float q = sqr(bn, t), s = of(bn, 0); // t is below 2^-45
+        for (int n = 64 * bn / (-2 * t.e) + 2; n >= 0; n--)
         {
-            s = sub(divw(of(1), (ulong)(2 * n + 1)), mul(q, s));
+            s = sub(bn, divw(bn, of(bn, 1), (ulong)(2 * n + 1)), mul(bn, q, s));
         }
-        return add(y, mul(t, s));
+        return add(bn, y, mul(bn, t, s));
     }
 
-    /// <summary>The angle of the point (xc 10^xq, yc 10^yq), or of (-xc 10^xq, yc 10^yq) if left,
-    /// in radians, or divided by pi if pi. Not both are 0. For asin and acos, where one of them is
-    /// at most 1 (the other's c and q are not used), the other is the root of 1 less its square,
-    /// which is exact for an argument near 1.</summary>
-    internal static bool angle(out d128 result, ArcFunction fn, bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc,
+    /// <summary>The angle of the point (xc 10^xq, yc 10^yq), or of (-xc 10^xq, yc 10^yq) if left, in
+    /// radians, or divided by pi if pi. Not both are 0. For asin and acos, where one of them is at
+    /// most 1 (the other's c and q are not used), the other is the root of 1 less its square, which
+    /// is exact for an argument near 1.</summary>
+    internal static bool angle(int bn, out d128 result, ArcFunction fn, bool pi, bool neg, bool left, UInt128 yc, int yq, UInt128 xc,
                                int xq, Round rounding, context? ctxnull)
     {
-        Base2Float<TWords> y = pow10(of128(yc), yq), x = pow10(of128(xc), xq), one = of(1);
+        Base2Float y = pow10(bn, of128(bn, yc), yq), x = pow10(bn, of128(bn, xc), xq), one = of(bn, 1);
         if (fn != ArcFunction.ARC_FUNCTION_ATAN2)
         {
-            Base2Float<TWords> a = (fn == ArcFunction.ARC_FUNCTION_ASIN) ? y : x;
+            Base2Float a = (fn == ArcFunction.ARC_FUNCTION_ASIN) ? y : x;
             UInt128 c = (fn == ArcFunction.ARC_FUNCTION_ASIN) ? yc : xc;
             int q = (fn == ArcFunction.ARC_FUNCTION_ASIN) ? yq : xq;
-            Base2Float<TWords> less = sub(one, a);
+            Base2Float less = sub(bn, one, a);
             if ((q <= 0) && (q >= -34))
             {
-                less = pow10(of128(powerOfTen128(-q) - c), q); // exact, near 1
+                less = pow10(bn, of128(bn, powerOfTen128(-q) - c), q); // exact, near 1
             }
-            Base2Float<TWords> root = sqrt(mul(less, add(one, a)));
+            Base2Float root = sqrt(bn, mul(bn, less, add(bn, one, a)));
             if (fn == ArcFunction.ARC_FUNCTION_ASIN)
             {
                 x = root;
@@ -455,24 +475,24 @@ internal abstract class Base2FloatKernel<TWords> : Base2FloatArithmetic<TWords>
                 y = root;
             }
         }
-        Base2Float<TWords> d = sub(x, y), v, half = load(BASE2_FLOAT_PI, 1);
+        Base2Float d = sub(bn, x, y), v, half = load(bn, BASE2_FLOAT_PI, 1);
         if (d.neg)
         {
-            v = sub(half, atan(div(x, y)));
+            v = sub(bn, half, atan(bn, div(bn, x, y)));
         }
         else
         {
-            v = atan(div(y, x));
+            v = atan(bn, div(bn, y, x));
         }
         if (left)
         {
-            v = sub(load(BASE2_FLOAT_PI, 2), v);
+            v = sub(bn, load(bn, BASE2_FLOAT_PI, 2), v);
         }
         if (pi)
         {
-            v = div(v, load(BASE2_FLOAT_PI, 2));
+            v = div(bn, v, load(bn, BASE2_FLOAT_PI, 2));
         }
         v.neg = neg;
-        return round(out result, v, BASE2_FLOAT_SAFE_BIT_COUNT, rounding, ctxnull);
+        return round(bn, out result, v, base2FloatSafeBitCount(bn), rounding, ctxnull);
     }
 }

@@ -19,8 +19,8 @@
 //
 // In C#: C's unsigned __int128 is UInt128; the C's Fixed192 and its *_fixed192
 // functions are those of FixedPointExpLog.cs; the C's word buffers are stackalloc'd spans, and its
-// out-pointers are out parameters, as in FixedPointHyperbolic.cs. W is the C's 256-bit W(name)
-// and Base2Float256 its Base2Float. The C's hexadecimal floating-point constants are the exact
+// out-pointers are out parameters, as in FixedPointHyperbolic.cs. W holds the C's
+// name_base2Float functions, called here with 4 words. The C's hexadecimal floating-point constants are the exact
 // powers of two below.
 
 using static Decimal128.Internal.ElementaryTables;
@@ -30,8 +30,7 @@ using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.FixedPointTrigTables;
 using static Decimal128.Internal.Base2FloatTables;
-using W = Decimal128.Internal.Base2FloatArithmetic<Decimal128.Internal.WideWords4>;
-using Base2Float256 = Decimal128.Internal.Base2Float<Decimal128.Internal.WideWords4>;
+using W = Decimal128.Internal.Base2FloatArithmetic;
 using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
@@ -48,12 +47,11 @@ internal static class FixedPointTrig
 
     /// <summary>v times 10^e10, v at least 10^-42 and below 2^128, rounded, its relative error
     /// being below 2^-(window + 114) (a 34-digit value is below 2^113 units).</summary>
-    private static bool roundValue(out d128 result, Base2Float256 v, int e10, int window, bool neg, Round rounding,
+    private static bool roundValue(out d128 result, Base2Float v, int e10, int window, bool neg, Round rounding,
                                    context? ctxnull)
     {
         result = default;
-        Span<ulong> vw = W.words(ref v);
-        Span<ulong> m = stackalloc ulong[5] { 0, vw[0], vw[1], vw[2], vw[3] }; // v = m / 2^(320 - v.e)
+        Span<ulong> m = stackalloc ulong[5] { 0, v.w[0], v.w[1], v.w[2], v.w[3] }; // v = m / 2^(320 - v.e)
         int guess = (int)Math.Floor(((double)v.e - 1) * 0.30102999566398120);
         if (!fixedDecimal(out UInt128 z, out bool aboveHalf, m, 5, 320 - v.e, ref guess, window))
         {
@@ -65,23 +63,23 @@ internal static class FixedPointTrig
 
     /// <summary>sin t / t = 1 - t^2/3! + t^4/5! - ..., for t below 2^-9.9: ten terms leave out less
     /// than 2^-250.</summary>
-    private static Base2Float256 sinOverT(Base2Float256 t2)
+    private static Base2Float sinOverT(Base2Float t2)
     {
-        Base2Float256 one = W.of(1), s = one;
+        Base2Float one = W.of(4, 1), s = one;
         for (ulong n = 10; n >= 1; n--)
         {
-            s = W.sub(one, W.divw(W.mul(t2, s), (2 * n) * (2 * n + 1)));
+            s = W.sub(4, one, W.divw(4, W.mul(4, t2, s), (2 * n) * (2 * n + 1)));
         }
         return s;
     }
 
     /// <summary>cos t = 1 - t^2/2! + t^4/4! - ...</summary>
-    private static Base2Float256 cosSeries(Base2Float256 t2)
+    private static Base2Float cosSeries(Base2Float t2)
     {
-        Base2Float256 one = W.of(1), s = one;
+        Base2Float one = W.of(4, 1), s = one;
         for (ulong n = 10; n >= 1; n--)
         {
-            s = W.sub(one, W.divw(W.mul(t2, s), (2 * n - 1) * (2 * n)));
+            s = W.sub(4, one, W.divw(4, W.mul(4, t2, s), (2 * n - 1) * (2 * n)));
         }
         return s;
     }
@@ -214,7 +212,7 @@ internal static class FixedPointTrig
             }
             // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
             // tan a little above
-            Base2Float256 v = W.divPow10w(W.scale(W.mul(W.load(BASE2_FLOAT_PI, 2), W.of128(n)), -a), 2);
+            Base2Float v = W.divPow10w(4, W.scale(W.mul(4, W.load(4, BASE2_FLOAT_PI, 2), W.of128(4, n)), -a), 2);
             return roundValue(out result, v, 2 - k, 130, neg, rounding, ctxnull);
         }
         Span<ulong> o = stackalloc ulong[7];
@@ -484,17 +482,17 @@ internal static class FixedPointTrig
         // The series in x itself, each 4-word step within 2^-252 of it: R above 244, so the window
         // can be 130, as for the hyperbolic functions near 0. It must be that wide for a short x,
         // whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
-        Base2Float256 x = W.pow10(W.of128(c), q), x2 = W.sqr(x), v;
+        Base2Float x = W.pow10(4, W.of128(4, c), q), x2 = W.sqr(4, x), v;
         switch (fn)
         {
             case TrigFunction.TRIG_FUNCTION_SIN:
-                v = W.mul(x, sinOverT(x2));
+                v = W.mul(4, x, sinOverT(x2));
                 break;
             case TrigFunction.TRIG_FUNCTION_COS:
                 v = cosSeries(x2);
                 break;
             default:
-                v = W.div(W.mul(x, sinOverT(x2)), cosSeries(x2));
+                v = W.div(4, W.mul(4, x, sinOverT(x2)), cosSeries(x2));
                 break;
         }
         return roundValue(out result, v, 0, 130, (fn == TrigFunction.TRIG_FUNCTION_COS) ? false : xneg, rounding,
@@ -755,27 +753,27 @@ internal static class FixedPointTrig
         // be exact in 34 digits (asin 6E-16 = 6E-16 + 3.6E-47 + ...). t below 10^-3: 13 terms leave out
         // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the window
         // 130.
-        Base2Float256 t = W.div(W.pow10(W.of128(yc), q), W.of128(xc)), t2 = W.sqr(t), one = W.of(1), s;
+        Base2Float t = W.div(4, W.pow10(4, W.of128(4, yc), q), W.of128(4, xc)), t2 = W.sqr(4, t), one = W.of(4, 1), s;
         if (asin) // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
         {
             s = one;
             for (ulong k = 13; k >= 1; k--)
             {
-                s = W.add(one, W.divw(W.mulw(W.mul(t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1)));
+                s = W.add(4, one, W.divw(4, W.mulw(4, W.mul(4, t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1)));
             }
         }
         else // atan t = t (1 - t^2/3 + t^4/5 - ...)
         {
-            s = W.divw(one, 27);
+            s = W.divw(4, one, 27);
             for (ulong k = 12;; k--)
             {
-                s = W.sub(W.divw(one, 2 * k + 1), W.mul(t2, s));
+                s = W.sub(4, W.divw(4, one, 2 * k + 1), W.mul(4, t2, s));
                 if (k == 0)
                 {
                     break;
                 }
             }
         }
-        return roundValue(out result, W.mul(t, s), 0, 130, neg, rounding, ctxnull);
+        return roundValue(out result, W.mul(4, t, s), 0, 130, neg, rounding, ctxnull);
     }
 }
