@@ -29,6 +29,10 @@ using static Decimal128.Internal.D128Parse;
 using static Decimal128.Internal.D128Pow;
 using static Decimal128.Internal.D128Powr;
 using static Decimal128.Internal.D128Hypot;
+using static Decimal128.Internal.D128Hyperbolic;
+using static Decimal128.Internal.D128InverseTrig;
+using static Decimal128.Internal.D128Trig;
+using static Decimal128.Internal.D128TrigPi;
 using static Decimal128.Internal.D128RSqrt;
 using static Decimal128.Internal.D128Pown;
 using static Decimal128.Internal.D128LogBScaleB;
@@ -183,6 +187,78 @@ public class ResultDigestTests
         {
             return d128_rSqrt_rnd_ctxnull(digestDecimal(rng), mode, ctx);
         }
+        if (op == "sinh")
+        {
+            return d128_sinh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "cosh")
+        {
+            return d128_cosh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "tanh")
+        {
+            return d128_tanh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "asinh")
+        {
+            return d128_asinh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "acosh")
+        {
+            return d128_acosh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "atanh")
+        {
+            return d128_atanh_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "sin")
+        {
+            return d128_sin_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "cos")
+        {
+            return d128_cos_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "tan")
+        {
+            return d128_tan_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "asin")
+        {
+            return d128_asin_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "acos")
+        {
+            return d128_acos_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "atan")
+        {
+            return d128_atan_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "sinPi")
+        {
+            return d128_sinPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "cosPi")
+        {
+            return d128_cosPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "tanPi")
+        {
+            return d128_tanPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "asinPi")
+        {
+            return d128_asinPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "acosPi")
+        {
+            return d128_acosPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
+        if (op == "atanPi")
+        {
+            return d128_atanPi_rnd_ctxnull(digestDecimal(rng), mode, ctx);
+        }
         if (op == "log")
         {
             return d128_log_rnd_ctxnull(digestDecimal(rng), mode, ctx);
@@ -250,6 +326,15 @@ public class ResultDigestTests
         if (op == "quantize")
         {
             return d128_quantize_rnd_ctxnull(x, y, mode, ctx);
+        }
+        // The first operand drawn is the first argument: atan2(y, x) is called with (x, y) here.
+        if (op == "atan2")
+        {
+            return d128_atan2_rnd_ctxnull(x, y, mode, ctx);
+        }
+        if (op == "atan2Pi")
+        {
+            return d128_atan2Pi_rnd_ctxnull(x, y, mode, ctx);
         }
         if (op == "fma")
         {
