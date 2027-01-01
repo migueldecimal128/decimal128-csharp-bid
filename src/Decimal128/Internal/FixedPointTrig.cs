@@ -1,27 +1,23 @@
 // SPDX-FileCopyrightText: 2026 MiguelDecimal128
 // SPDX-License-Identifier: MIT
-
-// The trigonometric functions in fixed point. The half-revolution kernels: sin and cos of pi g
-// from a table of step 1/1024 and short series in 192 bits; for g below 2^-12 the series alone,
-// on pi g normalized; tan and cot as sin times a Newton reciprocal of cos, and the reverse. sin,
-// cos and tan of x through |x| / pi with 512 bits of 1/pi, its integer part split off exactly and
-// its fraction folded as for the half-revolution forms, then the same kernels. The inverse
-// functions: the angle of a point (x, y) from a table of atan((2j + 1)/128), j from 0 to 63, one
-// division and a short series; for y/x below 2^-11 the series alone; asin and acos through the
-// root of 1 - a^2 by a Newton reciprocal root. Near 0, the series in x itself in a 4-word binary
-// floating point (Base2FloatArithmetic.cs). Like FixedPointHyperbolic.cs's function, each
-// returns true with the correctly rounded result and its flags in ctxnull when its error bound
-// decides the rounding, and false, with no result and no flags, when it does not; the caller then
-// takes the base-2 float kernel (Base2FloatKernel.cs).
+// The trigonometric functions in fixed point.
+//
+// The half-revolution kernels: sin and cos of pi g from a table of step 1/1024 and short series in
+// 192 bits; for g below 2^-12 the series alone, on pi g normalized; tan and cot as sin times a
+// Newton reciprocal of cos, and the reverse. sin, cos and tan of x reduce |x| / pi with 512 bits of
+// 1/pi to the same kernels. The inverse functions are the angle of a point (x, y), from a table of
+// atan((2j + 1)/128), j from 0 to 63, one division and a short series; for y/x below 2^-11 the
+// series alone; asin and acos through the root of 1 - a^2 by a Newton reciprocal root. Like
+// FixedPointHyperbolic.cs's functions, each returns true with the correctly rounded result and its
+// flags in ctxnull when its error bound decides the rounding, and false, with no result and no
+// flags, when it does not; the caller then takes the base-2 float kernel (Base2FloatKernel.cs).
 //
 // Ported from decimal128-c (core/src/FixedPointTrig.c and core/include/FixedPointTrig.h). The
 // tables are in FixedPointTrigTables.cs.
 //
-// In C#: C's unsigned __int128 is UInt128; the C's Fixed192 and its *_fixed192
-// functions are those of FixedPointExpLog.cs; the C's word buffers are stackalloc'd spans, and its
-// out-pointers are out parameters, as in FixedPointHyperbolic.cs. W holds the C's
-// name_base2Float functions, called here with 4 words. The C's hexadecimal floating-point constants are the exact
-// powers of two below.
+// In C#: the C's name_base2Float functions are Base2FloatArithmetic's, called with 4 words
+// by their C names; subBorrow64 is sub64. Its word buffers are stackalloc'd spans, its
+// out-pointers out parameters; floor and sqrt are Math.Floor and Math.Sqrt.
 
 using static Decimal128.Internal.ElementaryTables;
 using static Decimal128.Internal.FinalizeTte;
@@ -30,20 +26,20 @@ using static Decimal128.Internal.FixedPointExpLog;
 using static Decimal128.Internal.MultiPrecisionElementary;
 using static Decimal128.Internal.FixedPointTrigTables;
 using static Decimal128.Internal.Base2FloatTables;
-using W = Decimal128.Internal.Base2FloatArithmetic;
+using static Decimal128.Internal.Base2FloatArithmetic;
 using static Decimal128.Internal.DivPow10U64Reciprocal;
 
 namespace Decimal128.Internal;
 
 internal static class FixedPointTrig
 {
-    // 2^64, 2^-64 and 2^-128, exactly (the C's 0x1p64, 0x1p-64 and 0x1p-128).
-    private const double TWO_TO_THE_64 = 18446744073709551616.0;
-    private const double TWO_TO_THE_MINUS_64 = 1.0 / 18446744073709551616.0;
-    private const double TWO_TO_THE_MINUS_128 = TWO_TO_THE_MINUS_64 * TWO_TO_THE_MINUS_64;
+    // The C's 0x1p-64, 0x1p-128 and 0x1p64, exactly.
+    private const double TWO_TO_MINUS_64 = 1.0 / 18446744073709551616.0;
+    private const double TWO_TO_MINUS_128 = TWO_TO_MINUS_64 * TWO_TO_MINUS_64;
+    private const double TWO_TO_64 = 18446744073709551616.0;
 
-    private static readonly Fixed192 zero = new Fixed192(0, 0, 0);
-    private static readonly Fixed192 allOnes = new Fixed192(ulong.MaxValue, ulong.MaxValue, ulong.MaxValue);
+    private static readonly Fixed192 FIXED_ZERO = new Fixed192(0, 0, 0);
+    private static readonly Fixed192 FIXED_ALMOST_ONE = new Fixed192(ulong.MaxValue, ulong.MaxValue, ulong.MaxValue);
 
     /// <summary>v times 10^e10, v at least 10^-42 and below 2^128, rounded, its relative error
     /// being below 2^-(window + 114) (a 34-digit value is below 2^113 units).</summary>
@@ -61,14 +57,14 @@ internal static class FixedPointTrig
         return true;
     }
 
-    /// <summary>sin t / t = 1 - t^2/3! + t^4/5! - ..., for t below 2^-9.9: ten terms leave out less
-    /// than 2^-250.</summary>
+    /// <summary>sin t / t = 1 - t^2/3! + t^4/5! - ..., for t below 2^-9.9: ten terms leave out
+    /// less than 2^-250.</summary>
     private static Base2Float sinOverT(Base2Float t2)
     {
-        Base2Float one = W.of(4, 1), s = one;
+        Base2Float one = of(4, 1), s = one;
         for (ulong n = 10; n >= 1; n--)
         {
-            s = W.sub(4, one, W.divw(4, W.mul(4, t2, s), (2 * n) * (2 * n + 1)));
+            s = sub(4, one, divw(4, mul(4, t2, s), (2 * n) * (2 * n + 1)));
         }
         return s;
     }
@@ -76,10 +72,10 @@ internal static class FixedPointTrig
     /// <summary>cos t = 1 - t^2/2! + t^4/4! - ...</summary>
     private static Base2Float cosSeries(Base2Float t2)
     {
-        Base2Float one = W.of(4, 1), s = one;
+        Base2Float one = of(4, 1), s = one;
         for (ulong n = 10; n >= 1; n--)
         {
-            s = W.sub(4, one, W.divw(4, W.mul(4, t2, s), (2 * n - 1) * (2 * n)));
+            s = sub(4, one, divw(4, mul(4, t2, s), (2 * n - 1) * (2 * n)));
         }
         return s;
     }
@@ -105,7 +101,7 @@ internal static class FixedPointTrig
         return new Fixed192(a.w0 << z, (a.w1 << z) | (a.w0 >> (64 - z)), (a.w2 << z) | (a.w1 >> (64 - z)));
     }
 
-    /// <summary>a shifted right by s, s at least 0 (the C's shr_fixed192).</summary>
+    /// <summary>a shifted right by s, s at least 0.</summary>
     private static Fixed192 shr_fixed192(Fixed192 a, int s)
     {
         Span<ulong> aw = stackalloc ulong[3] { a.w0, a.w1, a.w2 };
@@ -119,11 +115,12 @@ internal static class FixedPointTrig
     /// are low, so Y never passes 1. The result is low by below 4 last bits.</summary>
     private static Fixed192 halfReciprocal(Fixed192 d)
     {
-        double y = 0.5 / ((double)d.w2 * TWO_TO_THE_MINUS_64 + (double)d.w1 * TWO_TO_THE_MINUS_128);
-        Fixed192 r = new Fixed192(0, 0, (y >= 1) ? ulong.MaxValue : (ulong)(y * TWO_TO_THE_64));
+        double y = 0.5 / ((double)d.w2 * TWO_TO_MINUS_64 + (double)d.w1 * TWO_TO_MINUS_128);
+        Fixed192 r = new Fixed192(0, 0, (y >= 1) ? ulong.MaxValue : (ulong)(y * TWO_TO_64));
         Fixed192 half = new Fixed192(0, 0, 1UL << 63);
-        for (int i = 0; i < 2; i++) // r += 2 r (1/2 - d r)
+        for (int i = 0; i < 2; i++)
         {
+            // r += 2 r (1/2 - d r)
             Fixed192 p = mul_fixed192(d, r);
             if ((p.w2 >> 63) != 0)
             {
@@ -137,10 +134,9 @@ internal static class FixedPointTrig
         return r;
     }
 
-    /// <summary>From s2 = s^2, below 2^-16.7: p = 1/3! - s^2/5! + ... + s^14/17! and q = 1/2! -
-    /// s^2/4! + ... + s^14/16!, so that sin s = s - s s^2 p and vers s = 1 - cos s = s^2 q. They
-    /// leave out s^19/19! and s^18/18!, below 2^-215 and 2^-202, and are low by below 4 last
-    /// bits.</summary>
+    /// <summary>From s2 = s^2, below 2^-16.7: p = 1/3! - s^2/5! + ... + s^14/17! and q = 1/2! - s^2/4!
+    /// + ... + s^14/16!, so that sin s = s - s s^2 p and vers s = 1 - cos s = s^2 q. They leave out
+    /// s^19/19! and s^18/18!, below 2^-215 and 2^-202, and are low by below 4 last bits.</summary>
     private static void sinVersSeries(out Fixed192 p, out Fixed192 q, Fixed192 s2)
     {
         p = load_fixed192(FIXED_FACT, 17);
@@ -155,8 +151,8 @@ internal static class FixedPointTrig
         }
     }
 
-    /// <summary>The rotation by the angle A = pi j / 1024 of the table: from sin s and vers s = 1 -
-    /// cos s to sin(A + s) and vers(A + s), with sin A and vers A from the table.
+    /// <summary>The rotation by an angle A of the table: from sin s and vers s = 1 - cos s to sin(A
+    /// + s) and vers(A + s), with sin A and vers A from the table.
     ///   sin(A + s) = sin A - sin A vers s + sin s - vers A sin s
     ///   vers(A + s) = vers A + vers s - vers A vers s + sin A sin s
     /// Every term is in [0, 1), and the sums are too; the arithmetic wraps, so the order is
@@ -166,17 +162,17 @@ internal static class FixedPointTrig
         Fixed192 sa = load_fixed192(TRIG_SIN, j), va = load_fixed192(TRIG_VERS, j);
         Fixed192 s = add_fixed192(out _, sub_fixed192(sa, mul_fixed192(sa, vs)),
                                      sub_fixed192(sn, mul_fixed192(va, sn)));
-        Fixed192 v = add_fixed192(out _, sub_fixed192(add_fixed192(out _, va, vs), mul_fixed192(va, vs)),
-                                     mul_fixed192(sa, sn));
+        Fixed192 v = add_fixed192(out _,
+                                     sub_fixed192(add_fixed192(out _, va, vs), mul_fixed192(va, vs)), mul_fixed192(sa, sn));
         sn = s;
         vs = v;
     }
 
-    /// <summary>m / 2^sh times 10^e10, m three words, rounded: sh at least 0 is made at least 192
-    /// by three words below m. A negative sh (from a large tan or cot) leaves m / 2^sh a whole
-    /// number, with no fraction bits to round by: fixedDecimal, which cannot take that shift, would
-    /// decline it, below 10^34 as within any window of 0 and above it as more than 34 digits. It
-    /// is declined here.</summary>
+    /// <summary>m / 2^sh times 10^e10, m three words, rounded: sh at least 0 is made at least 192 by
+    /// three words below m. A negative sh (from a large tan or cot) leaves m / 2^sh a whole number,
+    /// with no fraction bits to round by: fixedDecimal, which cannot take that shift, would decline
+    /// it, below 10^34 as within any window of 0 and above it as more than 34 digits. It is declined
+    /// here.</summary>
     private static bool roundWords(out d128 result, Fixed192 m, int sh, int e10, int window, bool neg,
                                    Round rounding, context? ctxnull)
     {
@@ -202,17 +198,17 @@ internal static class FixedPointTrig
                                           Round rounding, context? ctxnull)
     {
         int sci = digitLen_u128((ulong)n, (ulong)(n >> 64)) - k; // g is below 10^sci
-        if (sci <= -40) // the series' second term is below 10^-79 of the first
+        if (sci <= -40)
         {
-            // not taken: see the caller
+            // the series' second term is below 10^-79 of the first
             if ((fn != TrigPiFunction.TRIG_PI_FUNCTION_SIN) && (fn != TrigPiFunction.TRIG_PI_FUNCTION_TAN))
             {
                 result = default;
-                return false;
+                return false; // not taken: see the caller
             }
             // pi n / 2^a / 100, times 10^(2 - k), below 10^33 for fixedDecimal: sin a little below,
             // tan a little above
-            Base2Float v = W.divPow10w(4, W.scale(W.mul(4, W.load(4, BASE2_FLOAT_PI, 2), W.of128(4, n)), -a), 2);
+            Base2Float v = divPow10w(4, scale(mul(4, load(4, BASE2_FLOAT_PI, 2), of128(4, n)), -a), 2);
             return roundValue(out result, v, 2 - k, 130, neg, rounding, ctxnull);
         }
         Span<ulong> o = stackalloc ulong[7];
@@ -220,8 +216,8 @@ internal static class FixedPointTrig
         return trigPiOfU64Array(out result, fn, neg, o, 7, sh, 250, rounding, ctxnull);
     }
 
-    /// <summary>fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least
-    /// 2^255, its relative error below 2^-rel.</summary>
+    /// <summary>fn of pi g, g = o / 2^sh in (0, 1/4], o of no words (at most 10) and at least 2^255,
+    /// its relative error below 2^-rel.</summary>
     private static bool trigPiOfU64Array(out d128 result, TrigPiFunction fn, bool neg, ReadOnlySpan<ulong> o, int no, int sh,
                                       int rel, Round rounding, context? ctxnull)
     {
@@ -234,18 +230,21 @@ internal static class FixedPointTrig
             top--;
         }
         int bits = 64 * top + bitLen_u64(o[top]); // g in [2^(bits - 1 - sh), 2^(bits - sh))
-        int zg = sh - bits;                       // g = G 2^-zg, G in [1/2, 1)
-        if ((fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) && (zg >= 61)) // 1 - (pi g)^2/2, below a tenth of a unit from 1
+        int zg = sh - bits; // g = G 2^-zg, G in [1/2, 1)
+        if ((fn == TrigPiFunction.TRIG_PI_FUNCTION_COS) && (zg >= 61))
         {
+            // 1 - (pi g)^2/2, below a tenth of a unit from 1
             result = fixedNudge(neg, UInt128.One, 0, false, rounding, ctxnull);
             return true;
         }
-        if (zg >= 13) // g below 2^-12: t = pi g = T 2^(2 - zg), T = (pi/4) G in [0.39, 0.79)
+        if (zg >= 13)
         {
+            // g below 2^-12: t = pi g = T 2^(2 - zg), T = (pi/4) G in [0.39, 0.79)
             Span<ulong> gw = stackalloc ulong[3];
             shr_u64Array(gw, 3, o, no, bits - 192); // G's 192 bits, low by below 1
             Fixed192 t = mul_fixed192(load_fixed192(TRIG_PI_OVER_4, 0), new Fixed192(gw[0], gw[1], gw[2]));
-            Fixed192 t2 = shr_fixed192(sqr_fixed192(t), 2 * zg - 4); // t^2 = tt 2^(4 - 2 zg), 2 zg - 4 at least 22
+            Fixed192 tt = sqr_fixed192(t); // t^2 = tt 2^(4 - 2 zg), 2 zg - 4 at least 22
+            Fixed192 t2 = shr_fixed192(tt, 2 * zg - 4);
             sinVersSeries(out p, out q, t2);
             sn = sub_fixed192(t, mul_fixed192(t, mul_fixed192(t2, p)));
             vs = mul_fixed192(t2, q);
@@ -282,18 +281,20 @@ internal static class FixedPointTrig
             return false;
         }
         // 1 - vers; for a g below about 2^-96 vers is 0 in 192 bits, and 1 - 2^-192 stands for 1
-        Fixed192 c = ((vs.w0 | vs.w1 | vs.w2) == 0) ? allOnes : sub_fixed192(zero, vs);
+        Fixed192 c = ((vs.w0 | vs.w1 | vs.w2) == 0) ? FIXED_ALMOST_ONE : sub_fixed192(FIXED_ZERO, vs);
         switch (fn)
         {
             case TrigPiFunction.TRIG_PI_FUNCTION_SIN:
                 return roundWords(out result, sn, 192 + zs, 0, (cap < 62) ? cap : 62, neg, rounding, ctxnull);
             case TrigPiFunction.TRIG_PI_FUNCTION_COS:
                 return roundWords(out result, c, 192, 0, (cap < 72) ? cap : 72, neg, rounding, ctxnull);
-            case TrigPiFunction.TRIG_PI_FUNCTION_TAN: // sin / cos = 2 sin (1/(2 cos))
+            case TrigPiFunction.TRIG_PI_FUNCTION_TAN:
+                // sin / cos = 2 sin (1/(2 cos))
                 return roundWords(out result, mul_fixed192(sn, halfReciprocal(c)), 191 + zs, 0, (cap < 62) ? cap : 62,
                                   neg, rounding, ctxnull);
-            default: // cos / sin, sin normalized to [1/2, 1) by z
+            default:
             {
+                // cos / sin, sin normalized to [1/2, 1) by z
                 int z = 64 - bitLen_u64(sn.w2);
                 return roundWords(out result, mul_fixed192(c, halfReciprocal(shl_fixed192(sn, z))), 191 - z - zs,
                                   0, (cap < 62) ? cap : 62, neg, rounding, ctxnull);
@@ -314,11 +315,11 @@ internal static class FixedPointTrig
         }
         ulong q2 = udiv128_pow10(out ulong r2, 0, (ulong)q, k - 19); // q is below 10^15
         odd = (q2 & 1) != 0;
-        return (UInt128)r2 * t + r;
+        ulong hi = mul64(out ulong lo, r2, t);
+        return new UInt128(hi, lo) + r;
     }
 
     // Ten-word numbers, least significant word first.
-
     private static void shl1_640(Span<ulong> r, ReadOnlySpan<ulong> a)
     {
         for (int i = 9; i > 0; i--)
@@ -350,8 +351,8 @@ internal static class FixedPointTrig
     }
 
     /// <summary>fn of pi g for g = G / (2^(512 + a) 10^k), G of ten words, whose error is below
-    /// 2^(128 + a) of its last places: G scaled by 10^-k as ofDecimal_u64Array does
-    /// (FixedPointExpLog.cs), its relative error then 2^-250 more.</summary>
+    /// 2^(128 + a) of its last places: G scaled by 10^-k as ofDecimal_u64Array does (FixedPointExpLog.cs),
+    /// its relative error then 2^-250 more.</summary>
     private static bool trigPiOfFraction(out d128 result, TrigPiFunction fn, bool neg, ReadOnlySpan<ulong> g, int a,
                                          int k, Round rounding, context? ctxnull)
     {
@@ -366,10 +367,10 @@ internal static class FixedPointTrig
             return false;
         }
         int bits = 64 * top + bitLen_u64(g[top]);
-        if (bits < 256) // too near a multiple of pi/2 for 192 bits
+        if (bits < 256)
         {
             result = default;
-            return false;
+            return false; // too near a multiple of pi/2 for 192 bits
         }
         int rel = bits - 1 - 128 - a;
         if (rel > 250)
@@ -377,6 +378,8 @@ internal static class FixedPointTrig
             rel = 250;
         }
         Span<ulong> a4 = stackalloc ulong[4];
+        Span<ulong> o = stackalloc ulong[9];
+        Span<ulong> t5 = stackalloc ulong[5];
         shr_u64Array(a4, 4, g, 10, bits - 256); // the top 256 bits, low by below 2^-255 of them
         if (k == 0)
         {
@@ -384,8 +387,6 @@ internal static class FixedPointTrig
         }
         int j = (15 + k) >> 4;
         Span<ulong> m = stackalloc ulong[1] { p10lo(16 * j - k) };
-        Span<ulong> t5 = stackalloc ulong[5];
-        Span<ulong> o = stackalloc ulong[9];
         mul_u64Array(t5, a4, 4, m, 1);
         mul_u64Array(o, t5, 5, FIXED_P10.Slice(FIXED_P10_ROW_U64_COUNT * j, FIXED_P10_ROW_U64_COUNT), 4);
         return trigPiOfU64Array(out result, fn, neg, o, 9, FIXED_P10_SHIFT[j] + 768 + a - bits, rel, rounding, ctxnull);
@@ -393,26 +394,28 @@ internal static class FixedPointTrig
 
     /// <summary>sin, cos or tan of x = (-1)^xneg c 10^q, |x| at least 10^-20 and, for q above 0, c
     /// 10^q below 2^128: |x| / pi with 512 bits of 1/pi, its integer part split off exactly and its
-    /// fraction folded as fixedPointTrigPi's caller does, then the same kernels. The bits a
-    /// fraction loses near a multiple of pi/2 narrow the rounding window, so that a result it
-    /// cannot decide goes to the base-2 float kernel (base2FloatTrig).</summary>
+    /// fraction folded as fixedPointTrigPi's caller does, then the same kernels. The bits a fraction
+    /// loses near a multiple of pi/2 narrow the rounding window, so that a result it cannot decide
+    /// goes to the base-2 float kernel (base2FloatTrig).</summary>
     internal static bool fixedPointTrig(out d128 result, TrigFunction fn, bool xneg, UInt128 c, int q, Round rounding,
                                         context? ctxnull)
     {
-        // |x| / pi = c 10^q / pi = y / (2^512 10^k): y low by below X 2^-512 of a unit, below 2^128 last
-        // places.
+        // |x| / pi = c 10^q / pi = y / (2^512 10^k): y low by below X 2^-512 of a unit, below 2^128
+        // last places.
         UInt128 x = c;
         for (int i = q; i > 0; i -= 19)
         {
             ulong t = p10lo((i < 19) ? i : 19);
-            x = (UInt128)(ulong)x * t + new UInt128((ulong)(x >> 64) * t, 0);
+            ulong hi = mul64(out ulong lo, (ulong)x, t);
+            x = new UInt128(hi + (ulong)(x >> 64) * t, lo);
         }
         int k = (q < 0) ? -q : 0;
         Span<ulong> y = stackalloc ulong[10];
         Span<ulong> xw = stackalloc ulong[2] { (ulong)x, (ulong)(x >> 64) };
         mul_u64Array(y, TRIG_INV_PI, 8, xw, 2);
-        if (k > 34) // |x| below 1/10: g = |x| / pi
+        if (k > 34)
         {
+            // |x| below 1/10: g = |x| / pi
             TrigPiFunction kn0 = (fn == TrigFunction.TRIG_FUNCTION_SIN) ? TrigPiFunction.TRIG_PI_FUNCTION_SIN
                                  : (fn == TrigFunction.TRIG_FUNCTION_COS) ? TrigPiFunction.TRIG_PI_FUNCTION_COS
                                  : TrigPiFunction.TRIG_PI_FUNCTION_TAN;
@@ -441,8 +444,9 @@ internal static class FixedPointTrig
         bool neg = (fn == TrigFunction.TRIG_FUNCTION_SIN) ? (xneg != odd)
                    : (fn == TrigFunction.TRIG_FUNCTION_COS) ? odd : xneg;
         shl1_640(n2, n);
-        if (lt_640(d, n2)) // f above 1/2: sin pi (1 - f) = sin pi f, cos and tan change sign
+        if (lt_640(d, n2))
         {
+            // f above 1/2: sin pi (1 - f) = sin pi f, cos and tan change sign
             sub_640(n, d, n);
             shl1_640(n2, n);
             if (fn != TrigFunction.TRIG_FUNCTION_SIN)
@@ -473,8 +477,8 @@ internal static class FixedPointTrig
         return trigPiOfFraction(out result, kn, neg, g, 1, k, rounding, ctxnull);
     }
 
-    /// <summary>The same for |x| from 10^-20 to below 10^-3, in a 4-word binary floating point and
-    /// a window of 130 bits, for the short x whose series' first terms are exact in 34 digits and so
+    /// <summary>The same for |x| from 10^-20 to below 10^-3, in a 4-word binary floating point and a
+    /// window of 130 bits, for the short x whose series' first terms are exact in 34 digits and so
     /// leave the result too near a rounding boundary for fixedPointTrig.</summary>
     internal static bool fixedPointTrigNearZero(out d128 result, TrigFunction fn, bool xneg, UInt128 c, int q,
                                                 Round rounding, context? ctxnull)
@@ -482,27 +486,29 @@ internal static class FixedPointTrig
         // The series in x itself, each 4-word step within 2^-252 of it: R above 244, so the window
         // can be 130, as for the hyperbolic functions near 0. It must be that wide for a short x,
         // whose first terms can be exact in 34 digits: cos 1E-15 = 1 - 5E-31 + 4.2E-62.
-        Base2Float x = W.pow10(4, W.of128(4, c), q), x2 = W.sqr(4, x), v;
+        Base2Float x = pow10(4, of128(4, c), q), x2 = sqr(4, x), v;
         switch (fn)
         {
             case TrigFunction.TRIG_FUNCTION_SIN:
-                v = W.mul(4, x, sinOverT(x2));
+                v = mul(4, x, sinOverT(x2));
                 break;
             case TrigFunction.TRIG_FUNCTION_COS:
                 v = cosSeries(x2);
                 break;
             default:
-                v = W.div(4, W.mul(4, x, sinOverT(x2)), cosSeries(x2));
+                v = div(4, mul(4, x, sinOverT(x2)), cosSeries(x2));
                 break;
         }
         return roundValue(out result, v, 0, 130, (fn == TrigFunction.TRIG_FUNCTION_COS) ? false : xneg, rounding,
                           ctxnull);
     }
 
-    // ---- The inverse functions: the angle of a point (x, y), from atan((2j + 1)/128) and one division.
+    // ---- The inverse functions: the angle of a point (x, y), from atan((2j + 1)/128) and one
+    // division.
 
     // The terms of the arctangent series: for r below 2^-6.9 (the table's steps), 14 leave out below
-    // r^31/31 < 2^-216 of r; for t below 2^-11 (the small arguments), 9 leave out below t^20 < 2^-220.
+    // r^31/31 < 2^-216 of r; for t below 2^-11 (the small arguments), 9 leave out below t^20 <
+    // 2^-220.
     private const int ATAN_TABLE_TERMS = 14;
     private const int ATAN_SMALL_TERMS = 9;
 
@@ -522,9 +528,10 @@ internal static class FixedPointTrig
     /// 2^-189 of it.</summary>
     private static void decimalToBinary(out Fixed192 m, out int e, UInt128 c, int q)
     {
-        Span<ulong> mw = stackalloc ulong[3];
-        if (q < 0) // c 10^q = p / 2^sh, p at least 2^255 (c at least 1, 10^q's words normalized)
+        Span<ulong> r = stackalloc ulong[3];
+        if (q < 0)
         {
+            // c 10^q = p / 2^sh, p at least 2^255 (c at least 1, 10^q's words normalized)
             Span<ulong> p = stackalloc ulong[7];
             int sh = ofDecimal_u64Array(p, c, q), ptop = 6;
             while (p[ptop] == 0)
@@ -532,13 +539,14 @@ internal static class FixedPointTrig
                 ptop--;
             }
             int pbits = 64 * ptop + bitLen_u64(p[ptop]);
-            shr_u64Array(mw, 3, p, 7, pbits - 192);
-            m = new Fixed192(mw[0], mw[1], mw[2]);
+            shr_u64Array(r, 3, p, 7, pbits - 192);
+            m = new Fixed192(r[0], r[1], r[2]);
             e = pbits - sh;
             return;
         }
-        if ((q == 0) && (c == UInt128.One)) // 1, as atan's x
+        if ((q == 0) && (c == UInt128.One))
         {
+            // 1, as atan's x
             m = new Fixed192(0, 0, 1UL << 63);
             e = 1;
             return;
@@ -563,8 +571,8 @@ internal static class FixedPointTrig
             top--;
         }
         int bits = 64 * top + bitLen_u64(w[top]);
-        shr_u64Array(mw, 3, w, 9, bits - 192);
-        m = new Fixed192(mw[0], mw[1], mw[2]);
+        shr_u64Array(r, 3, w, 9, bits - 192);
+        m = new Fixed192(r[0], r[1], r[2]);
         e = bits - 192;
     }
 
@@ -574,8 +582,7 @@ internal static class FixedPointTrig
     /// little.</summary>
     private static Fixed192 atanOfTable(Fixed192 y, Fixed192 x)
     {
-        double t = ((double)y.w2 + (double)y.w1 * TWO_TO_THE_MINUS_64) /
-                   ((double)x.w2 + (double)x.w1 * TWO_TO_THE_MINUS_64);
+        double t = ((double)y.w2 + (double)y.w1 * TWO_TO_MINUS_64) / ((double)x.w2 + (double)x.w1 * TWO_TO_MINUS_64);
         uint j = (uint)(t * 64);
         if (j > 63)
         {
@@ -586,7 +593,7 @@ internal static class FixedPointTrig
         bool below = (num.w2 >> 63) != 0; // y/x below c
         if (below)
         {
-            num = sub_fixed192(zero, num);
+            num = sub_fixed192(FIXED_ZERO, num);
         }
         Fixed192 den = add_fixed192(out _, x, mul_fixed192(c, y)); // in [1/4, 1)
         int s = 1;
@@ -597,28 +604,28 @@ internal static class FixedPointTrig
         }
         Fixed192 r = shl_fixed192(mul_fixed192(num, halfReciprocal(den)), s);
         Fixed192 a = atanSeries(r, sqr_fixed192(r), ATAN_TABLE_TERMS);
-        return below ? sub_fixed192(load_fixed192(TRIG_ATAN_MID, (int)j), a)
-                     : add_fixed192(out _, load_fixed192(TRIG_ATAN_MID, (int)j), a);
+        return below ? sub_fixed192(load_fixed192(TRIG_ATAN_MID, (int)j), a) : add_fixed192(out _, load_fixed192(TRIG_ATAN_MID, (int)j), a);
     }
 
     /// <summary>The angle of the point (x, y) or, if left, (-x, y), x = xm 2^(ex - 192) and y = ym
-    /// 2^(ey - 192) above 0, xm and ym with their top bits set, each within 2^-186 of it; in
-    /// radians, or divided by pi if pi; times 10^e10, with the sign neg, rounded.</summary>
+    /// 2^(ey - 192) above 0, xm and ym with their top bits set, each within 2^-186 of it; in radians,
+    /// or divided by pi if pi; times 10^e10, with the sign neg, rounded.</summary>
     private static bool angleRound(out d128 result, bool pi, bool neg, bool left, Fixed192 ym, int ey, Fixed192 xm,
                                    int ex, int e10, Round rounding, context? ctxnull)
     {
-        bool swap = (ey > ex) ||
-                    ((ey == ex) && ((ym.w2 > xm.w2) ||
-                                    ((ym.w2 == xm.w2) && ((ym.w1 > xm.w1) || ((ym.w1 == xm.w1) && (ym.w0 > xm.w0))))));
-        if (swap) // the angle is pi/2 less atan(x/y)
+        bool swap = (ey > ex) || ((ey == ex) && ((ym.w2 > xm.w2) || ((ym.w2 == xm.w2) && ((ym.w1 > xm.w1) ||
+                                                                       ((ym.w1 == xm.w1) && (ym.w0 > xm.w0))))));
+        if (swap)
         {
+            // the angle is pi/2 less atan(x/y)
             (ym, xm) = (xm, ym);
             (ey, ex) = (ex, ey);
         }
         int d = ey - ex, zt; // y/x below 2^(d + 1)
-        Fixed192 phi; // atan(y/x) = phi 2^-(192 + zt)
-        if (d <= -12)        // below 2^-11: the series alone, on y/x normalized
+        Fixed192 phi;  // atan(y/x) = phi 2^-(192 + zt)
+        if (d <= -12)
         {
+            // below 2^-11: the series alone, on y/x normalized
             Fixed192 t = mul_fixed192(ym, halfReciprocal(xm)); // ym / (2 xm) in (1/4, 1)
             int s = ((t.w2 >> 63) != 0) ? 0 : 1;
             t = shl_fixed192(t, s);
@@ -637,8 +644,9 @@ internal static class FixedPointTrig
             v = phi;
             sh = 192 + zt;
         }
-        else // 190 fraction bits: TRIG_PI_OVER_4 is pi in them
+        else
         {
+            // 190 fraction bits: TRIG_PI_OVER_4 is pi in them
             Fixed192 pi190 = load_fixed192(TRIG_PI_OVER_4, 0), p = shr_fixed192(phi, zt + 2);
             v = swap ? sub_fixed192(shr_fixed192(pi190, 1), p) : p;
             if (left)
@@ -649,7 +657,8 @@ internal static class FixedPointTrig
         }
         if (pi)
         {
-            v = mul_fixed192(v, load_fixed192(TRIG_INV_PI.Slice(5), 0)); // 1/pi in 192 bits, low by below 1
+            // 1/pi in 192 bits, low by below 1
+            v = mul_fixed192(v, load_fixed192(TRIG_INV_PI.Slice(5), 0));
         }
         // Error. y/x is within 2^-185 of it (each part within 2^-186), and atan changes relatively less
         // than its argument; the series and the reductions add below 8 last bits of 2^-192 and of the
@@ -659,9 +668,9 @@ internal static class FixedPointTrig
         return roundWords(out result, v, sh, e10, 56, neg, rounding, ctxnull);
     }
 
-    /// <summary>The angle of the point (xc, yc 10^q) or, if left, (-xc, yc 10^q), yc and xc
-    /// nonzero, in radians or, if pi, in half-revolutions, times 10^e10, with the sign neg. q from
-    /// -73 to 73.</summary>
+    /// <summary>The angle of the point (xc, yc 10^q) or, if left, (-xc, yc 10^q), yc and xc nonzero,
+    /// in radians or, if pi, in half-revolutions, times 10^e10, with the sign neg. q from -73 to
+    /// 73.</summary>
     internal static bool fixedPointAngle(out d128 result, bool pi, bool neg, bool left, UInt128 yc, UInt128 xc, int q,
                                          int e10, Round rounding, context? ctxnull)
     {
@@ -674,15 +683,15 @@ internal static class FixedPointTrig
     /// 106 -&gt; 212 bits, s += 2 s (1/4 - v s^2). Within 4 last bits.</summary>
     private static Fixed192 halfRootReciprocal(Fixed192 v)
     {
-        double y = 0.5 / Math.Sqrt((double)v.w2 * TWO_TO_THE_MINUS_64 + (double)v.w1 * TWO_TO_THE_MINUS_128);
-        Fixed192 s = new Fixed192(0, 0, (y >= 1) ? ulong.MaxValue : (ulong)(y * TWO_TO_THE_64));
+        double y = 0.5 / Math.Sqrt((double)v.w2 * TWO_TO_MINUS_64 + (double)v.w1 * TWO_TO_MINUS_128);
+        Fixed192 s = new Fixed192(0, 0, (y >= 1) ? ulong.MaxValue : (ulong)(y * TWO_TO_64));
         Fixed192 quarter = new Fixed192(0, 0, 1UL << 62);
         for (int i = 0; i < 2; i++)
         {
             Fixed192 e = sub_fixed192(mul_fixed192(v, sqr_fixed192(s)), quarter); // v s^2 - 1/4, small
             if ((e.w2 >> 63) != 0)
             {
-                s = add_fixed192(out _, s, shl1_fixed192(mul_fixed192(s, sub_fixed192(zero, e))));
+                s = add_fixed192(out _, s, shl1_fixed192(mul_fixed192(s, sub_fixed192(FIXED_ZERO, e))));
             }
             else
             {
@@ -698,11 +707,12 @@ internal static class FixedPointTrig
                                              Round rounding, context? ctxnull)
     {
         decimalToBinary(out Fixed192 am, out int ea, c, q);
-        // 1 - a^2 = vm 2^(ev - 192)
         Fixed192 vm;
         int ev;
-        if (q + digitLen_u128((ulong)c, (ulong)(c >> 64)) == 0) // a from 1/10 to 1: (1 - a)(1 + a), 1 - a exact
+        // 1 - a^2 = vm 2^(ev - 192)
+        if (q + digitLen_u128((ulong)c, (ulong)(c >> 64)) == 0)
         {
+            // a from 1/10 to 1: (1 - a)(1 + a), 1 - a exact
             UInt128 one = powerOfTen128(-q);
             decimalToBinary(out Fixed192 um, out int eu, one - c, q);
             decimalToBinary(out Fixed192 wm, out int ew, one + c, q);
@@ -714,11 +724,12 @@ internal static class FixedPointTrig
                 ev--;
             }
         }
-        else // a below 1/10, a^2 below 1/100; for an a below about 2^-96, a^2 is 0 in 192 bits, and
-             // 1 - 2^-192 stands for 1
+        else
         {
+            // a below 1/10, a^2 below 1/100; for an a below about 2^-96, a^2 is 0 in 192 bits, and
+            // 1 - 2^-192 stands for 1
             Fixed192 a2 = shr_fixed192(sqr_fixed192(am), -2 * ea);
-            vm = ((a2.w0 | a2.w1 | a2.w2) == 0) ? allOnes : sub_fixed192(zero, a2);
+            vm = ((a2.w0 | a2.w1 | a2.w2) == 0) ? FIXED_ALMOST_ONE : sub_fixed192(FIXED_ZERO, a2);
             ev = 0;
         }
         // its root, rm 2^(er - 192): v in [1/4, 1) times 2^(an even power)
@@ -729,8 +740,9 @@ internal static class FixedPointTrig
         }
         Fixed192 rm = shl1_fixed192(mul_fixed192(vm, halfRootReciprocal(vm))); // 2 v / (2 sqrt v), in [1/2, 1)
         int er = ev / 2;
-        if ((rm.w2 >> 63) == 0) // only for a v of 1/4 less its last bits
+        if ((rm.w2 >> 63) == 0)
         {
+            // only for a v of 1/4 less its last bits
             rm = shl1_fixed192(rm);
             er--;
         }
@@ -743,37 +755,39 @@ internal static class FixedPointTrig
     }
 
     /// <summary>asin (if asin) or atan of t = (yc / xc) 10^q, |t| from 10^-41 to below 10^-3, with
-    /// the sign neg, in a 4-word binary floating point and a window of 130 bits, for the short t
-    /// that leave the result too near a rounding boundary for fixedPointAngle and
+    /// the sign neg, in a 4-word binary floating point and a window of 130 bits, for the short t that
+    /// leave the result too near a rounding boundary for fixedPointAngle and
     /// fixedPointArcSinCos.</summary>
     internal static bool fixedPointArcNearZero(out d128 result, bool asin, bool neg, UInt128 yc, UInt128 xc, int q,
                                                Round rounding, context? ctxnull)
     {
         // As fixedPointTrigNearZero: the series in t = y/x itself, for a short t whose first terms can
         // be exact in 34 digits (asin 6E-16 = 6E-16 + 3.6E-47 + ...). t below 10^-3: 13 terms leave out
-        // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the window
-        // 130.
-        Base2Float t = W.div(4, W.pow10(4, W.of128(4, yc), q), W.of128(4, xc)), t2 = W.sqr(4, t), one = W.of(4, 1), s;
-        if (asin) // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
+        // below t^28 < 2^-279 of it; each 4-word step is within 2^-252, so R is above 244 and the
+        // window 130.
+        Base2Float t = div(4, pow10(4, of128(4, yc), q), of128(4, xc)), t2 = sqr(4, t), one = of(4, 1), s;
+        if (asin)
         {
+            // asin t = t (1 + t^2/6 (1 + 9 t^2/20 (1 + ...))), the ratios (2k - 1)^2 / (2k (2k + 1))
             s = one;
             for (ulong k = 13; k >= 1; k--)
             {
-                s = W.add(4, one, W.divw(4, W.mulw(4, W.mul(4, t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1)));
+                s = add(4, one, divw(4, mulw(4, mul(4, t2, s), (2 * k - 1) * (2 * k - 1)), (2 * k) * (2 * k + 1)));
             }
         }
-        else // atan t = t (1 - t^2/3 + t^4/5 - ...)
+        else
         {
-            s = W.divw(4, one, 27);
+            // atan t = t (1 - t^2/3 + t^4/5 - ...)
+            s = divw(4, one, 27);
             for (ulong k = 12;; k--)
             {
-                s = W.sub(4, W.divw(4, one, 2 * k + 1), W.mul(4, t2, s));
+                s = sub(4, divw(4, one, 2 * k + 1), mul(4, t2, s));
                 if (k == 0)
                 {
                     break;
                 }
             }
         }
-        return roundValue(out result, W.mul(4, t, s), 0, 130, neg, rounding, ctxnull);
+        return roundValue(out result, mul(4, t, s), 0, 130, neg, rounding, ctxnull);
     }
 }
