@@ -101,13 +101,19 @@ internal static class FixedPointTrig
         return new Fixed192(a.w0 << z, (a.w1 << z) | (a.w0 >> (64 - z)), (a.w2 << z) | (a.w1 >> (64 - z)));
     }
 
+    /// <summary>a[0 ..&lt; na] &gt;&gt; s, its low three words.</summary>
+    private static Fixed192 ofU64ArrayShifted_fixed192(ReadOnlySpan<ulong> a, int na, int s)
+    {
+        Span<ulong> r = stackalloc ulong[3];
+        shr_u64Array(r, 3, a, na, s);
+        return new Fixed192(r[0], r[1], r[2]);
+    }
+
     /// <summary>a shifted right by s, s at least 0.</summary>
     private static Fixed192 shr_fixed192(Fixed192 a, int s)
     {
-        Span<ulong> aw = stackalloc ulong[3] { a.w0, a.w1, a.w2 };
-        Span<ulong> r = stackalloc ulong[3];
-        shr_u64Array(r, 3, aw, 3, s);
-        return new Fixed192(r[0], r[1], r[2]);
+        Span<ulong> w = stackalloc ulong[3] { a.w0, a.w1, a.w2 };
+        return ofU64ArrayShifted_fixed192(w, 3, s);
     }
 
     /// <summary>1/(2d) for d in [0.5, 1), in (0.5, 1): two Newton steps from a double, 53 -&gt; 106
@@ -240,9 +246,8 @@ internal static class FixedPointTrig
         if (zg >= 13)
         {
             // g below 2^-12: t = pi g = T 2^(2 - zg), T = (pi/4) G in [0.39, 0.79)
-            Span<ulong> gw = stackalloc ulong[3];
-            shr_u64Array(gw, 3, o, no, bits - 192); // G's 192 bits, low by below 1
-            Fixed192 t = mul_fixed192(load_fixed192(TRIG_PI_OVER_4, 0), new Fixed192(gw[0], gw[1], gw[2]));
+            Fixed192 gw = ofU64ArrayShifted_fixed192(o, no, bits - 192); // G's 192 bits, low by below 1
+            Fixed192 t = mul_fixed192(load_fixed192(TRIG_PI_OVER_4, 0), gw);
             Fixed192 tt = sqr_fixed192(t); // t^2 = tt 2^(4 - 2 zg), 2 zg - 4 at least 22
             Fixed192 t2 = shr_fixed192(tt, 2 * zg - 4);
             sinVersSeries(out p, out q, t2);
@@ -528,7 +533,6 @@ internal static class FixedPointTrig
     /// 2^-189 of it.</summary>
     private static void decimalToBinary(out Fixed192 m, out int e, UInt128 c, int q)
     {
-        Span<ulong> r = stackalloc ulong[3];
         if (q < 0)
         {
             // c 10^q = p / 2^sh, p at least 2^255 (c at least 1, 10^q's words normalized)
@@ -539,8 +543,7 @@ internal static class FixedPointTrig
                 ptop--;
             }
             int pbits = 64 * ptop + bitLen_u64(p[ptop]);
-            shr_u64Array(r, 3, p, 7, pbits - 192);
-            m = new Fixed192(r[0], r[1], r[2]);
+            m = ofU64ArrayShifted_fixed192(p, 7, pbits - 192);
             e = pbits - sh;
             return;
         }
@@ -571,8 +574,7 @@ internal static class FixedPointTrig
             top--;
         }
         int bits = 64 * top + bitLen_u64(w[top]);
-        shr_u64Array(r, 3, w, 9, bits - 192);
-        m = new Fixed192(r[0], r[1], r[2]);
+        m = ofU64ArrayShifted_fixed192(w, 9, bits - 192);
         e = bits - 192;
     }
 
